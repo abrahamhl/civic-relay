@@ -131,3 +131,24 @@ test('sincronización automática: corre al tener red, reintenta con retroceso e
   fail = false; await step(); assert.equal(timers[0].ms, 1000, 'tras éxito vuelve al intervalo');
   auto.stop();
 });
+
+test('rol gateway: recoge la última copia sin vaciar el relé; un teléfono normal no', async () => {
+  const R = await threeRelays();
+  try {
+    const now = Date.now();
+    const [a, b] = await Promise.all([generateIdentity(), generateIdentity()]);
+    const env = await sealMessage({ sender: a, recipient: b.publicIdentity, body: 'gateway', priority: 3, ttlS: 3600, now });
+    R.nl.store.put(env, { now, copies: 1 });
+    const gw = createBundleStore({ owner: 'gateway-vecino' });
+    const r = await syncWithRelay({ store: gw, url: R.uNL, role: 'gateway' });
+    assert.equal(r.ok, true, r.error);
+    assert.equal(r.downloaded, 1);
+    assert.equal(gw.has(env.header.id), true);
+    assert.equal(R.nl.store.has(env.header.id), true, 'el relé conserva la última copia');
+    const phone = createBundleStore({ owner: 'telefono-cualquiera' });
+    const r2 = await syncWithRelay({ store: phone, url: R.uNL });
+    assert.equal(r2.ok, true, r2.error);
+    assert.equal(r2.downloaded, 0, 'un teléfono normal no recibe la última copia');
+    assert.equal(phone.has(env.header.id), false);
+  } finally { await R.close(); }
+});

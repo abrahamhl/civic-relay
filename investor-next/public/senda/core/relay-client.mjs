@@ -50,15 +50,20 @@ async function postJson(fetchImpl, url, body, timeoutMs) {
  * @param {object} p
  * @param {ReturnType<import('./bundle.mjs').createBundleStore>} p.store
  * @param {string} p.url  base del relé (sin /sync)
- * @param {'phone'|'relay'} [p.role] quién llama; un relé que federa usa 'relay'
+ * @param {'phone'|'relay'|'gateway'} [p.role] quién llama; un relé que federa usa 'relay'; una pasarela
+ *   con enlace troncal (móvil de un vecino con Internet, Punto SENDA) usa 'gateway': el relé le entrega
+ *   también la última copia sin borrarla, para que pueda hacer eco a otro país.
+ * @param {string} [p.clientId] identificador efímero para que el relé no despierte a este mismo cliente
+ *   con su propia subida (el SSE de actividad excluye ese id).
  * @returns {Promise<{url:string, ok:boolean, error?:string, forMe:object[], newBroadcasts:object[], uploaded:number, downloaded:number, bytesUp:number, bytesDown:number, rttMs:number, rounds:number}>}
  */
-export async function syncWithRelay({ store, url, fetchImpl = globalThis.fetch, now = () => Date.now(), clock = () => Date.now(), timeoutMs = 20_000, maxBytes = 1024 * 1024, role = 'phone' }) {
+export async function syncWithRelay({ store, url, fetchImpl = globalThis.fetch, now = () => Date.now(), clock = () => Date.now(), timeoutMs = 20_000, maxBytes = 1024 * 1024, role = 'phone', clientId = '' }) {
   const t0 = clock();
+  const cid = String(clientId ?? '').slice(0, 64);
   const out = { url, ok: false, forMe: [], newBroadcasts: [], uploaded: 0, downloaded: 0, bytesUp: 0, bytesDown: 0, rttMs: 0, rounds: 0 };
   try {
     // Ronda 1: resumen → lo que me falta + resumen del relé.
-    const b1 = { summary: store.summary(), wantSummary: true, role, envelopes: [], receipts: [], broadcasts: [] };
+    const b1 = { summary: store.summary(), wantSummary: true, role, clientId: cid, envelopes: [], receipts: [], broadcasts: [] };
     out.bytesUp += bytesOf(b1);
     const r1 = await postJson(fetchImpl, url, b1, timeoutMs); out.rounds = 1;
     out.bytesDown += bytesOf(r1);
@@ -69,7 +74,7 @@ export async function syncWithRelay({ store, url, fetchImpl = globalThis.fetch, 
     const relaySummary = r1.summary && Array.isArray(r1.summary.ids) ? r1.summary : EMPTY;
     const res = store.reserveFor(relaySummary, { now: now(), maxBytes, infrastructure: true });
     if (res.envelopes.length || res.receipts.length || res.broadcasts.length) {
-      const b2 = { summary: store.summary(), role, envelopes: res.envelopes, receipts: res.receipts, broadcasts: res.broadcasts };
+      const b2 = { summary: store.summary(), role, clientId: cid, envelopes: res.envelopes, receipts: res.receipts, broadcasts: res.broadcasts };
       out.bytesUp += bytesOf(b2);
       let r2;
       try { r2 = await postJson(fetchImpl, url, b2, timeoutMs); } catch (e) { res.rollback(); throw e; }
@@ -87,6 +92,29 @@ export async function syncWithRelay({ store, url, fetchImpl = globalThis.fetch, 
   }
   out.rttMs = clock() - t0;
   return out;
+}
+
+/**
+ * Se suscribe al SSE de actividad de un relé. Solo recibe «hay algo nuevo»: el contenido sigue cifrado.
+ * Si el navegador no tiene EventSource (Node < 22), devuelve { supported: false } y la app sigue con el
+ * sondeo periódico; no se finge una conexión que no existe.
+ * @param {object} p
+ * @param {string} p.url base del relé
+ * @param {string} [p.clientId]
+ * @param {(event:object)=>void} p.onActivity
+ * @param {typeof EventSource} [p.EventSourceImpl]
+ * @param {(status:object)=>void} [p.onStatus]
+ * @returns {{close:()=>void, supported:boolean}}
+ */
+export function subscribeRelayEvents({ url, clientId = '', onActivity = () => {}, EventSourceImpl = globalThis.EventSource, onStatus = () => {} } = {}) {
+  const base = String(url ?? '').replace(/\/+$/, '');
+  if (!base || typeof EventSourceImpl !== 'function') { onStatus({ state: 'unsupported', url: base }); return { close() {}, supported: false }; }
+  const cid = String(clientId ?? '').slice(0, 64);
+  const es = new EventSourceImpl(`${base}/events${cid ? `?clientId=${encodeURIComponent(cid)}` : ''}`);
+  es.onmessage = (m) => { try { onActivity(JSON.parse(m.data)); } catch { /* ignora marcos raros */ } };
+  es.onopen = () => onStatus({ state: 'open', url: base });
+  es.onerror = () => onStatus({ state: 'error', url: base });
+  return { close() { try { es.close(); } catch { /* ya cerrado */ } }, supported: true };
 }
 
 /** Sincroniza con todos los relés de la lista; un relé caído no impide los demás (basta con que funcione uno). */

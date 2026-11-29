@@ -158,3 +158,53 @@ export async function myMailboxes({ identity, contacts, nowMs, back = 7 }) {
 export async function prewrap({ identity, contact, envelope, nowMs }) {
   return wrapEnvelope({ mailbox: await pairMailbox(await pairSecret(identity, contact), Math.floor(nowMs / DAY_MS)), envelope, nowMs });
 }
+
+/**
+ * Recibo de entrega preparado sin red por el destinatario al abrir el sobre. Viaja con el recibo en DTN (bundle.mjs)
+ * y cualquier teléfono intermedio que alcance Internet lo publica tal cual al buzón cegado de la pareja.
+ */
+export async function prewrapReceipt({ identity, contact, receipt, nowMs, ttlS = 7 * 86400 }) {
+  return wrapReceipt({ mailbox: await pairMailbox(await pairSecret(identity, contact), Math.floor(nowMs / DAY_MS)), receipt, nowMs, ttlS });
+}
+
+/**
+ * Lista de etiquetas `p` cegadas (buzones reales de mis contactos mezclados con señuelos indistinguibles)
+ * para que una pasarela cercana con Internet descargue de Nostr mis sobres/recibos sin saber cuáles son reales
+ * ni poder abrir ninguno (carece de `mb.aes`).
+ */
+export async function blindPullPubs({ identity, contacts, nowMs, back = 2, decoysPerReal = 2, maxPubs = 24 }) {
+  if (!contacts?.length || maxPubs < 1) return { pubs: [], realCount: 0, decoyCount: 0 };
+  const boxes = await myMailboxes({ identity, contacts, nowMs, back });
+  const maxReal = Math.max(1, Math.floor(maxPubs / Math.max(1, decoysPerReal + 1)));
+  const real = [...boxes.keys()].slice(0, maxReal);
+  const decoyCount = Math.min(maxPubs - real.length, real.length * Math.max(0, decoysPerReal));
+  const all = [...real];
+  for (let i = 0; i < decoyCount; i++) all.push(hex(globalThis.crypto.getRandomValues(new Uint8Array(32))));
+  const rnd = globalThis.crypto.getRandomValues(new Uint32Array(all.length));
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = rnd[i] % (i + 1);
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return { pubs: all, realCount: real.length, decoyCount };
+}
+
+/**
+ * Abre localmente (100 % sin red) eventos `kind: 1059` opacos traídos por una pasarela cercana.
+ * Devuelve los sobres y recibos dirigidos a este teléfono tras verificar Schnorr + AES-256-GCM.
+ */
+export async function openBlindDrops({ identity, contacts, drops, nowMs, back = 7 }) {
+  if (!Array.isArray(drops) || !drops.length || !contacts?.length) return { envelopes: [], receipts: [], eventIds: [] };
+  const boxes = await myMailboxes({ identity, contacts, nowMs, back });
+  const envelopes = [], receipts = [], eventIds = [];
+  const seen = new Set();
+  for (const ev of drops) {
+    if (!ev?.id || seen.has(ev.id)) continue;
+    seen.add(ev.id);
+    const got = await unwrapEvent(ev, boxes);
+    if (!got) continue;
+    eventIds.push(ev.id);
+    if (got.type === 'ENVELOPE') envelopes.push(got.envelope);
+    else if (got.type === 'RECEIPT') receipts.push(got.receipt);
+  }
+  return { envelopes, receipts, eventIds };
+}

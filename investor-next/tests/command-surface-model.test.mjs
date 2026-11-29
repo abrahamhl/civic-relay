@@ -1,6 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {
+let CS = null;
+try { CS = await import('../lib/command-surface.ts'); } catch (err) { if (err?.code !== 'ERR_UNKNOWN_FILE_EXTENSION') throw err; }
+if (!CS) {
+  test('command-surface: requiere soporte para importar .ts', { skip: 'Este Node no puede importar .ts; usa Node con type stripping' }, () => {});
+} else {
+  const {
   ACTIVATIONS,
   CALIBRATION_SOURCES,
   CORRIDOR_INTELLIGENCE_LAYERS,
@@ -17,7 +22,7 @@ import {
   getCorridorIntelligenceSnapshot,
   linkProbabilityForChannel,
   trilaterate2D
-} from '../lib/command-surface.ts';
+  } = CS;
 
 const SCENARIOS = ['blackout', 'degraded', 'recovery'];
 
@@ -228,3 +233,4 @@ test('CORRIDOR INTELLIGENCE mode exposes 9 layers, Pilot A (A12 Arnhem-Ede) and 
   assert.ok(snapA.sources.some(s => s.sourceId === 'NDW-NL-BRIDGES-V3'));
 });
 
+}

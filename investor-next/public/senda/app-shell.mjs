@@ -1,6 +1,7 @@
-// Portada de la app SENDA: pestañas, catálogo de módulos por rol y gestión de accesos sin red.
+// Portada guiada de la app SENDA: perfiles de entrada, recorridos paso a paso, catálogo por pilares y acceso por rol.
 import { createAdmin, issueCredential, issueRevocation, acceptRevocation, resolveRole, ROLES, GRANTS, encodeQr, decodeQr, QR_PREFIX, sameAnchor } from './core/app-roles.mjs';
 import { MODULES, SECTIONS, allowed, search } from './core/app-catalog.mjs';
+import { PILLARS, PROFILES, JOURNEYS, BASIS_META, GUIDES, recommendForProfile } from './core/app-guide.mjs';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,17 +34,22 @@ const idb = () => new Promise((ok, ko) => { const r = indexedDB.open('senda-app'
 async function idbGet(k) { const db = await idb(); return new Promise((ok) => { const r = db.transaction('keys').objectStore('keys').get(k); r.onsuccess = () => ok(r.result ?? null); r.onerror = () => ok(null); }); }
 async function idbPut(k, v) { const db = await idb(); return new Promise((ok, ko) => { const t = db.transaction('keys', 'readwrite'); t.objectStore('keys').put(v, k); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
 
-// ── Rol actual ──
+// ── Rol y perfil activos ──
 const REASON = {
-  OWNS_ADMIN_KEY: 'Este móvil tiene la clave de administrador', VALID: 'Credencial válida', NONE: 'Sin credencial: acceso público',
+  OWNS_ADMIN_KEY: 'Este móvil tiene la clave de administrador', VALID: 'Credencial válida', NONE: 'Modo abierto (sin credencial de operador)',
   EXPIRED: 'Tu credencial caducó', NOT_YET_VALID: 'Tu credencial aún no está vigente', REVOKED: 'Tu credencial fue revocada',
   BAD_SIGNATURE: 'La credencial no está firmada por tu administrador', NO_ANCHOR: 'Falta la clave pública del administrador',
   CLOCK_ROLLBACK: 'La hora del móvil ha retrocedido: revisa fecha y hora', ROLE_NOT_ISSUABLE: 'Código no válido', MALFORMED: 'Código dañado',
 };
 const ROLE_NAME = { ADMIN: 'Administrador', OBSERVADOR_TOTAL: 'Observador total', CIUDADANO: 'Ciudadano' };
-const ROLE_COLOR = { ADMIN: 'var(--acc)', OBSERVADOR_TOTAL: 'var(--menta)', CIUDADANO: 'var(--l2)' };
+const ROLE_COLOR = { ADMIN: 'var(--acc)', OBSERVADOR_TOTAL: 'var(--menta)', CIUDADANO: 'var(--cielo)' };
+
 let me = { role: ROLES.CIUDADANO, grants: [], reason: 'NONE' };
 let adminKeys = null;
+let activeProfile = LS.get('profile', 'ciudadano');
+if (!PROFILES.some((p) => p.id === activeProfile)) activeProfile = 'ciudadano';
+let activePillar = 'all';
+let showAllModules = false;
 
 async function refreshRole() {
   adminKeys = await idbGet('admin').catch(() => null);
@@ -52,64 +58,156 @@ async function refreshRole() {
   if (me.reason !== 'CLOCK_ROLLBACK') LS.set('lastSeen', Math.max(now, LS.get('lastSeen', 0)));
 }
 
-// ── Vistas ──
-function card(m) {
+// ── Renderizado de componentes ──
+function card(m, lockedView = false) {
   const sec = SECTIONS.find((s) => s.id === m.section);
+  const guide = GUIDES[m.page];
+  const basis = BASIS_META[guide?.basis || 'REAL'];
   const ok = allowed(m, me.role);
+  const title = guide?.plainTitle || m.title;
+  const sub = guide?.summary ? guide.summary.split('.')[0] + '.' : m.sub;
   return `<a class="card${ok ? '' : ' lock'}" href="${ok ? m.href : '#ajustes'}" data-page="${m.page}" ${ok ? '' : 'aria-disabled="true"'}>
-    ${ok ? '' : `<span class="lk" aria-label="Bloqueado">${ico('lock', 'currentColor').replace('<svg', '<svg width="16" height="16"')}</span>`}
-    <div class="pv"><img src="/senda/previews/${esc(m.page)}.webp" alt="" loading="lazy" onerror="this.remove()"><div class="tile" style="background:${sec.color}">${ico(sec.icon)}</div></div><div class="tx"><b>${esc(m.title)}</b><small>${esc(m.sub)}</small></div></a>`;
+    ${ok ? '' : `<span class="lk" aria-label="Requiere acceso de operador">${ico('lock', 'currentColor').replace('<svg', '<svg width="15" height="15"')}</span>`}
+    <div class="pv"><img src="/senda/previews/${esc(m.page)}.webp" alt="" loading="lazy"><div class="tile" style="background:${sec.color}">${ico(sec.icon)}</div></div>
+    <div class="tx"><b>${esc(title)}</b><small>${esc(sub)}</small>${lockedView ? '' : `<span class="truth-tag"><span class="truth-sq ${guide?.basis || 'REAL'}"></span>${esc(basis.label)}</span>`}</div></a>`;
 }
+
+function renderProfiles() {
+  $('#profile-pills').innerHTML = PROFILES.map((p) =>
+    `<button type="button" role="tab" aria-selected="${p.id === activeProfile}" class="prof-btn${p.id === activeProfile ? ' on' : ''}" data-profile="${esc(p.id)}">${esc(p.label)}</button>`
+  ).join('');
+}
+
 function renderHero() {
+  const prof = PROFILES.find((p) => p.id === activeProfile) || PROFILES[0];
   const open = MODULES.filter((m) => allowed(m, me.role)).length;
-  const exp = me.expiresAt ? ` · caduca el ${new Date(me.expiresAt).toLocaleDateString('es-ES')}` : '';
-  $('#hero').innerHTML = `<p><span class="dot" style="background:${ROLE_COLOR[me.role]}"></span>${ROLE_NAME[me.role]}${exp}</p>
-    <div class="who">${open} de ${MODULES.length} módulos disponibles</div><p>${esc(REASON[me.reason] || '')}</p>`;
+  const exp = me.expiresAt ? ` · hasta ${new Date(me.expiresAt).toLocaleDateString('es-ES')}` : '';
+  $('#role-dot').style.background = ROLE_COLOR[me.role];
+  $('#role-short').textContent = `${ROLE_NAME[me.role]}${exp}`;
+  $('#hero').innerHTML = `
+    <p class="hero-kicker">${esc(prof.label)} · ${open} herramientas abiertas</p>
+    <h2 class="hero-h">${esc(prof.tagline)}</h2>
+    <p class="hero-p">${esc(prof.explain)}</p>
+    <div class="hero-cta-row">
+      <a class="cta-main" href="${esc(prof.primary.href)}">${esc(prof.primary.label)} →</a>
+      <a class="cta-ghost" href="/senda/explica">Cómo funciona SENDA</a>
+    </div>
+    <p class="hero-hint">${esc(prof.primary.hint)}</p>`;
 }
-function renderCatalog() {
-  const list = search($('#q').value);
-  $('#catalog').innerHTML = SECTIONS.map((s) => {
-    const mods = list.filter((m) => m.section === s.id);
-    return mods.length ? `<h2>${esc(s.title)}</h2><div class="grid">${mods.map(card).join('')}</div>` : '';
-  }).join('') || '<p class="foot">Sin resultados.</p>';
+
+function renderJourney() {
+  const j = JOURNEYS.find((x) => x.profile === activeProfile) || JOURNEYS[0];
+  const stepsHtml = j.steps.map((st, idx) => {
+    const mod = MODULES.find((m) => m.page === st.page);
+    const ok = !mod || allowed(mod, me.role);
+    const href = ok ? (mod?.href || `/senda/${st.page}`) : '#ajustes';
+    return `<a class="j-step" href="${esc(href)}" data-page="${esc(st.page)}"${ok ? '' : ' aria-disabled="true"'}>
+      <span class="j-num">${idx + 1}</span>
+      <span class="j-body"><b>${esc(st.title)}${ok ? '' : ' (requiere acceso)'}</b><small>${esc(st.detail)}</small></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </a>`;
+  }).join('');
+  $('#journey-box').innerHTML = `
+    <div class="journey-head">
+      <div><b>${esc(j.title)}</b><small>${esc(j.goal)}</small></div>
+      <span class="dur-badge">${esc(j.duration)}</span>
+    </div>
+    <div class="step-list">${stepsHtml}</div>`;
 }
-// Destacados (como las tarjetas grandes de las tiendas de apps): qué puedes hacer YA con tu acceso
-const FEATURED = [
-  ['copiloto', 'Copiloto 5D y Entorno', 'Agarre y curvas en tiempo real, avisos directos BLE y sin app, calibración en 1 toque y Android Auto', '', 'copiloto'],
-  ['conducir', 'Conduce, anda o pedalea', 'Mapa con capas, horizonte de curvas OSRM, avisos DGT/NDW, radares fijos y cámara con IA'],
-  ['reportar', 'Aviso ciudadano sin red', 'Envía incidencias con mapa, foto y código corto o compártelas con vecinos sin app', '', 'reportar'],
-  ['conducir', 'Radar de señales', 'Mira las redes Wi-Fi y Bluetooth a tu alrededor y otros móviles SENDA', '#senales', 'senales'],
-  ['explorador', 'Explorador 3D', 'Cualquier lugar en 3D: topografía, edificios con su planta y la luz del Sol real'],
-  ['incendio4d', 'Incendio 4D', 'San Martín 2026: satélite real, modelo y humo en 3D'],
-  ['dana4d', 'DANA 4D', 'Valencia 2024: de dónde vino el agua y cuánto acierta el modelo'],
-  ['tren4d', 'Tren 4D', 'Adamuz 2026: segundo a segundo, con la física del frenado'],
-  ['personas', 'Radar de personas', 'Sensor mmWave de 24 GHz: quién se mueve y dónde'],
-  ['mensaje', 'Mensajes sin red', 'Cifrados, por Bluetooth, sonido o archivo'],
-  ['avisos', 'Avisa de un peligro', 'Lo ven los móviles cercanos'],
-  ['ruta', 'Ruta segura', 'Elige calles y evita zonas inundadas'],
-  ['demo', 'Recorrido de 5 minutos', 'Qué es SENDA, paso a paso'],
-];
+
 function renderFeatured() {
   const el = $('#featured'); if (!el) return;
-  el.innerHTML = FEATURED.map(([page, title, sub, hash, img]) => MODULES.find((m) => m.page === page && allowed(m, me.role)) ? `<a href="/senda/${page}${hash ?? ''}" data-page="${page}"><img src="/senda/previews/${img ?? page}.webp" alt="" loading="lazy"><div class="ft"><small>${esc(SECTIONS.find((s) => s.id === MODULES.find((m) => m.page === page).section)?.title ?? '')}</small><b>${esc(title)}</b><span>${esc(sub)}</span></div></a>` : '').join('');
+  const { items } = recommendForProfile(activeProfile, me.role);
+  const unlocked = items.filter((x) => x.unlocked);
+  const list = unlocked.length ? unlocked : items;
+  el.innerHTML = list.map(({ mod, guide, unlocked: ok }) => {
+    const pil = PILLARS.find((p) => p.id === guide?.pillar);
+    const href = ok ? mod.href : '#ajustes';
+    const sub = guide?.summary || mod.sub;
+    return `<a href="${esc(href)}" data-page="${esc(mod.page)}">
+      <img src="/senda/previews/${esc(mod.page)}.webp" alt="" loading="lazy">
+      <div class="ft">
+        <small>${esc(pil?.title || '')} · ${esc(guide?.basis || 'REAL')}</small>
+        <b>${esc(guide?.plainTitle || mod.title)}</b>
+        <span>${esc(sub)}</span>
+      </div></a>`;
+  }).join('');
 }
+
 function renderRecent() {
   const rec = LS.get('recent', []).map((p) => MODULES.find((m) => m.page === p)).filter(Boolean).slice(0, 4);
-  $('#recent').innerHTML = rec.map(card).join('');
+  $('#recent').innerHTML = rec.map((m) => card(m)).join('');
   $('#recent-empty').classList.toggle('hide', rec.length > 0);
 }
+
+function renderPillarBar() {
+  const bar = $('#pillar-bar');
+  const btns = [{ id: 'all', title: 'Todos' }, ...PILLARS.map((p) => ({ id: p.id, title: p.title }))];
+  bar.innerHTML = btns.map((b) =>
+    `<button type="button" class="pil-btn${activePillar === b.id ? ' on' : ''}" data-pillar="${esc(b.id)}">${esc(b.title)}</button>`
+  ).join('');
+}
+
+function renderCatalog() {
+  const q = $('#q').value.trim();
+  const matched = search(q);
+  const byPillar = (m) => activePillar === 'all' || GUIDES[m.page]?.pillar === activePillar;
+  const openList = matched.filter((m) => allowed(m, me.role) && byPillar(m));
+  const lockedList = matched.filter((m) => !allowed(m, me.role) && byPillar(m));
+
+  // En vista por defecto (sin búsqueda), priorizar módulos esenciales ('core') y dejar el resto accesible con un clic
+  const coreOnly = !q && !showAllModules;
+  const visibleOpen = coreOnly ? openList.filter((m) => GUIDES[m.page]?.tier === 'core') : openList;
+  const hiddenMoreCount = openList.length - visibleOpen.length;
+
+  $('#catalog-count').textContent = q
+    ? `${openList.length} resultados disponibles`
+    : coreOnly
+      ? `${visibleOpen.length} esenciales (${hiddenMoreCount} laboratorios más en «Ver todo»)`
+      : `${openList.length} módulos disponibles`;
+  $('#scope-toggle').textContent = showAllModules ? 'Ver solo esenciales' : `Ver todo (${MODULES.length})`;
+  $('#scope-toggle').hidden = !!q;
+
+  const grouped = PILLARS.map((p) => {
+    const mods = visibleOpen.filter((m) => GUIDES[m.page]?.pillar === p.id);
+    if (!mods.length) return '';
+    return `<h2>${esc(p.title)}</h2><p class="foot" style="margin:-4px 4px 10px">${esc(p.lead)}</p><div class="grid">${mods.map((m) => card(m)).join('')}</div>`;
+  }).join('');
+
+  const lockedSection = lockedList.length
+    ? `<details class="locked-drawer"${q ? ' open' : ''}>
+        <summary><span>Herramientas de mando y análisis avanzado (${lockedList.length})</span><span class="chev">›</span></summary>
+        <p class="foot" style="margin:6px 0 12px">Se desbloquean en «Ajustes» escaneando el QR de un coordinador. Así mantenemos la pantalla principal despejada para cualquier persona.</p>
+        <div class="grid">${lockedList.map((m) => card(m, true)).join('')}</div>
+      </details>`
+    : '';
+
+  $('#catalog').innerHTML = (grouped || '<p class="foot">Ningún módulo coincide con esa búsqueda.</p>') + lockedSection;
+}
+
 function renderSettings() {
   $('#role-name').textContent = ROLE_NAME[me.role];
   $('#role-why').textContent = REASON[me.reason] || '';
   const isAdmin = me.role === ROLES.ADMIN;
-  try { localStorage.setItem('senda.pro', isAdmin ? '1' : '0'); } catch { /* */ } // administrador = módulos PRO (más resolución y exportaciones) también en el móvil
+  try { localStorage.setItem('senda.pro', isAdmin ? '1' : '0'); } catch { /* */ }
   $('#admin-zone').classList.toggle('hide', !isAdmin);
   $('#setup-zone').classList.toggle('hide', isAdmin || !!LS.get('anchor'));
   const issued = LS.get('issued', []);
   $('#issued').innerHTML = issued.length ? issued.map((c) => `<div class="row"><div class="t"><b>${esc(c.subject)}</b><small>${c.revoked ? 'Revocado' : 'Hasta el ' + new Date(c.validUntil).toLocaleDateString('es-ES')}${c.vault ? ' · con bóveda' : ''}</small></div>${c.revoked ? '' : `<button class="row" style="width:auto;color:var(--rosa);min-height:0;padding:6px" data-revoke="${esc(c.id)}">Revocar</button>`}</div>`).join('')
     : '<div class="row"><div class="t"><small>Todavía no has dado acceso a nadie.</small></div></div>';
 }
-function renderAll() { renderHero(); renderCatalog(); renderFeatured(); renderRecent(); renderSettings(); paintIcons(); }
+
+function renderAll() {
+  renderProfiles();
+  renderHero();
+  renderJourney();
+  renderFeatured();
+  renderRecent();
+  renderPillarBar();
+  renderCatalog();
+  renderSettings();
+  paintIcons();
+}
 
 function show(tab) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + tab));
@@ -120,8 +218,27 @@ if (window.SendaNative) try { sessionStorage.setItem('senda.inApp', '1'); } catc
 const route = () => show(['inicio', 'modulos', 'ajustes'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio');
 addEventListener('hashchange', route);
 
+document.addEventListener('error', (e) => {
+  if (e.target instanceof HTMLImageElement && e.target.closest('.pv, .feat')) e.target.remove();
+}, true);
+
 document.addEventListener('click', (e) => {
-  const c = e.target.closest('a.card[data-page]');
+  const pBtn = e.target.closest('[data-profile]');
+  if (pBtn) {
+    activeProfile = pBtn.dataset.profile;
+    LS.set('profile', activeProfile);
+    renderAll();
+    return;
+  }
+  const pil = e.target.closest('[data-pillar]');
+  if (pil) {
+    activePillar = pil.dataset.pillar;
+    renderPillarBar();
+    renderCatalog();
+    paintIcons();
+    return;
+  }
+  const c = e.target.closest('a[data-page]');
   const mod = c && MODULES.find((m) => m.page === c.dataset.page);
   if (mod?.native && !c.hasAttribute('aria-disabled')) {
     e.preventDefault();
@@ -129,6 +246,12 @@ document.addEventListener('click', (e) => {
     if (typeof fn === 'function') fn.call(window.SendaNative); else alert('Esta función solo existe en la app de Android.');
   }
   if (c && !c.hasAttribute('aria-disabled')) LS.set('recent', [c.dataset.page, ...LS.get('recent', []).filter((p) => p !== c.dataset.page)].slice(0, 8));
+});
+
+$('#scope-toggle').addEventListener('click', () => {
+  showAllModules = !showAllModules;
+  renderCatalog();
+  paintIcons();
 });
 $('#q').addEventListener('input', () => { renderCatalog(); paintIcons(); });
 
@@ -138,7 +261,7 @@ const loadScript = (src) => (scripts[src] ??= new Promise((ok, ko) => { const el
 async function showQr(el, text) {
   await loadScript('/senda/vendor/qrcode-generator-1.4.4.js');
   const qr = window.qrcode(0, 'L'); qr.addData(text); qr.make();
-  el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true }); // SVG generado localmente, sin datos externos
+  el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
 }
 let scanStream = null, scanOn = false;
 function stopScan() { scanOn = false; scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; $('#scanner').hidden = true; }

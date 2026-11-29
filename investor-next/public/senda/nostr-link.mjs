@@ -40,7 +40,11 @@ export function initNostr({ S, kv, $, toast, receiveEnvelope, log, render }) {
     pool = p;
     tr = createNostrTransport({
       pool, identity: S.me, contacts: () => S.contacts, store: S.store, published, log,
-      onEnvelope: (env, info) => receiveEnvelope(env, 'Internet (' + (own.includes(info.relay) ? 'red SENDA' : 'Nostr') + ' · ' + new URL(info.relay).host + ')'),
+      onEnvelope: (env, info) => {
+        let viaHost = String(info.relay ?? 'nostr');
+        try { viaHost = new URL(info.relay).host; } catch { /* */ }
+        return receiveEnvelope(env, 'Internet (' + (own.includes(info.relay) ? 'red SENDA' : 'Nostr') + ' · ' + viaHost + ')');
+      },
     });
     await tr.refresh();
     timer = setInterval(() => { flush(); }, 30_000);
@@ -70,6 +74,8 @@ export function initNostr({ S, kv, $, toast, receiveEnvelope, log, render }) {
   return {
     start, stop, flush, sendReceipt, paint,
     active: () => !!pool,
+    status: () => pool?.status() ?? [],
+    pullForPeers: (pubs) => (tr ? tr.pullForPeers(pubs) : Promise.resolve({ fetched: 0, events: [] })),
     contactsChanged: () => tr?.refresh().then(paint),
     async configure({ servers, publicExtra }) {
       S.net = { servers: parseNostrRelays(servers).join(', '), publicExtra };

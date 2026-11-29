@@ -13,7 +13,7 @@ import { signCommand, evaluateCommand, keyThumb, buildResidentResponse, aggregat
 import { prepareBuilding, locateAccessPoints, FLOOR_HEIGHT_M } from './core/building-twin.mjs';
 import { relayActivation } from './core/zones.mjs';
 import { packContact } from './core/envelope.mjs';
-import { syncAllRelays, parseRelayList, createAutoSync } from './core/relay-client.mjs';
+import { syncAllRelays, parseRelayList, createAutoSync, subscribeRelayEvents } from './core/relay-client.mjs';
 import { emit } from './audio.mjs';
 import { beaconIdOf, nativeActionLink, parseSurvey } from './core/beacon.mjs';
 
@@ -23,6 +23,9 @@ const STATUS_ES = { SAFE: 'Estoy bien', NEED_HELP: 'Necesito ayuda', TRAPPED: 'E
 export function initCoordination(app) {
   const { S, kv, $, toast, persist, render, esc } = app;
   const now = () => Date.now();
+  const RELAY_CLIENT_ID = globalThis.crypto?.randomUUID?.() ?? `senda-${Math.random().toString(36).slice(2)}`;
+  let relayEventSubs = [];
+  let wakeTimer = null;
   const save = async () => { await kv.set('profile', S.profile); await kv.set('anchors', S.anchors); await kv.set('coord', S.coord); await kv.set('responses', S.responses); await kv.set('cmdLog', S.cmdLog); await kv.set('relayUrl', S.relayUrl); await persist(); };
 
   async function load() {
@@ -139,9 +142,16 @@ export function initCoordination(app) {
     const typed = $('#relay-url')?.value.trim();
     const urls = parseRelayList(typed || S.relayUrl);
     if (!urls.length) { if (!silent) toast('Indica la dirección del relé (https://…)'); return null; }
-    S.relayUrl = urls.join(', '); await save();
-    const res = await syncAllRelays({ store: S.store, urls });
-    for (const r of res.results) app.log?.({ ev: r.ok ? 'RELE_SINCRONIZADO' : 'RELE_FALLO', via: 'RELÉ', relay: new URL(r.url).host, uploaded: r.uploaded, downloaded: r.downloaded, bytesUp: r.bytesUp, bytesDown: r.bytesDown, rttMs: r.rttMs, error: r.error ?? null });
+    const previousRelayUrl = S.relayUrl;
+    S.relayUrl = urls.join(', ');
+    await save();
+    if (previousRelayUrl !== S.relayUrl) startRelayEvents();
+    // En zona declarada y con consentimiento, o con la pasarela voluntaria activada, este móvil también
+    // hace de pasarela: el relé le entrega la última copia sin borrarla, para que la lleve a otro país.
+    const act = relayActivation({ zones: S.zones, position: S.pos ?? { lat: 0, lon: 0 }, consent: S.consent, now: now() });
+    const role = S.gatewayMode || act.mode === 'RELAY_ACTIVE' ? 'gateway' : 'phone';
+    const res = await syncAllRelays({ store: S.store, urls, role, clientId: RELAY_CLIENT_ID });
+    for (const r of res.results) app.log?.({ ev: r.ok ? 'RELE_SINCRONIZADO' : 'RELE_FALLO', via: 'RELÉ', relay: new URL(r.url).host, role, uploaded: r.uploaded, downloaded: r.downloaded, bytesUp: r.bytesUp, bytesDown: r.bytesDown, rttMs: r.rttMs, error: r.error ?? null });
     for (const e of res.forMe) await app.receiveEnvelope(e, 'relé');
     const nb = res.results.flatMap((r) => r.newBroadcasts);
     for (const b of nb) await handleBroadcast(b, 'relé');
@@ -151,9 +161,29 @@ export function initCoordination(app) {
     return res;
   }
   const autoRelay = createAutoSync({ run: () => syncRelay({ silent: true }).then((r) => r ?? { okCount: 0, results: [] }), isOnline: () => navigator.onLine !== false && !!S.relayUrl, intervalMs: 60_000 });
+  function stopRelayEvents() {
+    for (const s of relayEventSubs) s.close();
+    relayEventSubs = [];
+    if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; }
+  }
+  function wakeRelay() {
+    if (wakeTimer) return;
+    wakeTimer = setTimeout(() => { wakeTimer = null; autoRelay.now(); }, 50);
+  }
+  /** SSE de actividad: en cuanto otro móvil deposita algo, se sincroniza sin esperar al minuto. */
+  function startRelayEvents() {
+    stopRelayEvents();
+    if (typeof EventSource === 'undefined') return;
+    for (const url of parseRelayList(S.relayUrl)) {
+      relayEventSubs.push(subscribeRelayEvents({
+        url, clientId: RELAY_CLIENT_ID, onActivity: wakeRelay,
+        onStatus: (st) => { if (st.state === 'open') app.log?.({ ev: 'RELE_SSE_ABIERTO', via: 'RELÉ', relay: new URL(url).host }); },
+      }));
+    }
+  }
   addEventListener('online', () => autoRelay.now());
-  /** Arranca la sincronización automática si hay relés configurados. */
-  function startAutoRelay() { if (S.relayUrl) autoRelay.start(); }
+  /** Arranca la sincronización automática y el despertar SSE si hay relés configurados. */
+  function startAutoRelay() { if (S.relayUrl) { autoRelay.start(); startRelayEvents(); } }
   function relayState() { return autoRelay.state(); }
 
   /* ---------- render de la parte de coordinación ---------- */

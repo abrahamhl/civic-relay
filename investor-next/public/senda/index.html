@@ -5,67 +5,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SENDA Campo — mensajes de emergencia sin Internet</title>
 <meta name="description" content="SENDA: Sistema de Enrutamiento de Emergencia por canales alternativos. Mensajes cifrados que viajan sin Internet: por sonido, por archivo o de teléfono en teléfono.">
-<meta name="theme-color" content="#05090c">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="/senda/manifest.webmanifest">
 <link rel="icon" href="/senda/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/senda/icon.svg">
+<link rel="stylesheet" href="/senda/fonts/fonts.css">
 <link rel="stylesheet" href="/senda/app.css">
 <script type="module" src="/senda/app-chrome.mjs"></script></head>
 <body>
 <header class="top">
-  <div class="brand"><img src="/senda/icon.svg" alt="" width="28" height="28"><div><b>SENDA</b><small>Campo</small></div></div>
-  <div class="status" data-legacy-nav><a class="pill" href="/senda/explica" title="SENDA explicado en 6 escenas">? Explicado</a><a class="pill" href="/senda/sala" title="Sala de decisión sobre la DANA real">▦ Sala</a><a class="pill" href="/senda/viaje" title="Cómo llega un mensaje sin cobertura">→ Viaje</a><a class="pill" href="/senda/ciclo" title="Los siete verbos de SENDA y la malla de verificadores">◌ Ciclo</a><a class="pill" href="/senda/simulador" title="Simulador 3D de fuego, agua y sismo">▲ Simulador 3D</a><a class="pill" href="/senda/centro" title="Centro de control para organismos">◎ Centro</a><a class="pill" href="/senda/visor" title="Visor Científico Temporal / 4D">🛰️ Visor 4D</a><a class="pill" href="/senda/llamada" title="Llamada sin Internet">📞 Llamar</a><a class="pill" href="/senda/mensaje" title="Mensaje cifrado sin red a un contacto lejano">✉️ Mensaje</a><a class="pill" href="/senda/avisos" title="Reportar y ver peligros en tu zona">⚠️ Avisos</a><a class="pill" href="/senda/consola" title="Consola de situación: globo, fusión de fuentes, muro de vídeo y recorrido">🌍 Consola</a><a class="pill" href="/senda/vuelo" title="Sobrevuelo 3D real del colapso glaciar de Langtang, Nepal">🏔️ Sobrevuelo</a><a class="pill" href="/senda/mulas" title="Si cae la red móvil: autobuses como mulas de datos (simulación sobre horarios reales)">🚌 Mulas de datos</a><a class="pill" href="/senda/aislamiento" title="Aislamiento por inundación: calles en agua observada y zonas sin camino a un servicio">🌊 Aislamiento</a><a class="pill" href="/senda/radio" title="Planificador de radio sobre relieve real (predicción con modelo)">📡 Radio</a><a class="pill" href="/senda/agua-nl" title="Niveles de agua en los Países Bajos: medidas y previsión oficial de Rijkswaterstaat">💧 Agua NL</a><a class="pill" href="/senda/atlas" title="Mapa con línea de tiempo y perímetros">🗺️ Atlas</a><a class="pill" href="/senda/demo" title="Qué es SENDA y para qué sirve, demostrado">▶ Demo</a><a class="pill" href="/senda/plataforma" title="SENDA como plataforma: canales, API y datos">🔌 Plataforma</a><a class="pill" href="/senda/red" title="Red SENDA: satélites, LoRa y drones">🛰️ Red</a><span id="net" class="pill">…</span><span id="sw" class="pill">…</span></div>
+  <div class="brand">
+    <img src="/senda/icon.svg" alt="" width="28" height="28">
+    <div><b>SENDA</b><small>Campo · Sin red</small></div>
+  </div>
+  <div class="status" data-legacy-nav>
+    <a class="back-app" href="/senda/app" title="Volver al portal de módulos y guías">‹ Inicio App</a>
+    <button type="button" class="guide-btn" data-senda-guide aria-label="Cómo usar esta pantalla">? Guía</button>
+    <span id="net" class="pill">…</span>
+    <span id="sw" class="pill">…</span>
+  </div>
 </header>
 
 <main id="main">
   <section id="onboard" class="view" hidden>
     <h1>Mensajes que encuentran camino</h1>
-    <p class="lead">SENDA funciona <b>sin Internet, sin cobertura y sin servidores</b>. Tus mensajes viajan cifrados por <b>sonido</b> entre teléfonos, en <b>archivos</b> (Quick Share, AirDrop, Bluetooth) o de mano en mano a través de otros teléfonos con SENDA.</p>
-    <label>Tu nombre (visible para tus contactos)<input aria-label="Ej. Abraham" id="ob-name" maxlength="40" autocomplete="name" placeholder="Ej. Abraham"></label>
-    <label class="check"><input type="checkbox" id="ob-relay" checked> Preautorizo que mi teléfono transporte mensajes cifrados de otras personas cuando haya una emergencia declarada (sin poder leerlos).</label>
-    <button id="ob-go" class="primary">Crear mi identidad cifrada</button>
-    <p class="fine">Tus claves se generan y se guardan solo en este teléfono. Nadie más las tiene.</p>
+    <p class="lead">SENDA funciona <b>sin Internet, sin cobertura y sin servidores</b>. Crea tu identidad en este móvil en 10 segundos para enviar auxilio o hablar con tu gente por Bluetooth, sonido, archivo o red.</p>
+    <div class="steps3">
+      <div class="step-tile"><span class="step-n">1</span><b>Clave solo en tu móvil</b><span>Nace en este dispositivo y nadie más la tiene.</span></div>
+      <div class="step-tile"><span class="step-n">2</span><b>Empareja una vez</b><span>Intercambia tu tarjeta por QR, sonido, SMS o archivo.</span></div>
+      <div class="step-tile"><span class="step-n">3</span><b>Envía por cualquier vía</b><span>El mensaje cifrado viaja por la red que siga viva.</span></div>
+    </div>
+    <div class="card">
+      <label>Tu nombre (visible para tus contactos)<input aria-label="Tu nombre" id="ob-name" maxlength="40" autocomplete="name" placeholder="Ej. Abraham"></label>
+      <label class="check"><input type="checkbox" id="ob-relay" checked> Preautorizo que mi teléfono transporte sobres cifrados de otras personas durante una emergencia declarada (sin poder leerlos).</label>
+      <button id="ob-go" class="primary" style="width:100%">Crear mi identidad cifrada</button>
+      <p class="fine" style="margin-bottom:0">Guardado localmente en IndexedDB. Sin cuentas, sin teléfonos ni correos en servidores.</p>
+    </div>
   </section>
 
   <section id="home" class="view" hidden>
-    <div class="card me"><div><small>Tú</small><h2 id="me-name"></h2><code id="me-fp"></code></div></div>
-    <div class="card easy" id="easy" aria-labelledby="easy-title"><h3 id="easy-title">Modo fácil</h3>
-      <div class="easy-btns"><button data-quick="OK" class="q q-ok">✅ Estoy bien</button><button data-quick="NEED_HELP" class="q q-help">🆘 Necesito ayuda</button><button data-quick="TRAPPED" class="q q-trap">🧱 Estoy atrapado</button></div>
-      <p class="fine">Un toque: tu estado y tu posición salen cifrados a tus contactos por todos los caminos (sonido, archivo, vecinos, SMS, satélite si tu móvil lo tiene).</p>
-      <label class="check"><input type="checkbox" id="easy-only"> Vista sencilla: solo estos botones y letra grande</label></div>
+    <div class="card me">
+      <div><small class="fine">Identidad activa en este móvil</small><h2 id="me-name"></h2><code id="me-fp"></code></div>
+      <a class="btn" href="/senda/app">Ver todos los módulos</a>
+    </div>
+
+    <div class="card easy" id="easy" aria-labelledby="easy-title">
+      <h3 id="easy-title">Aviso rápido en 1 toque</h3>
+      <p class="fine" style="margin:0 0 10px">Cifra tu estado y tu posición para todos tus contactos y déjalo listo para salir por Bluetooth, sonido, archivo, SMS o red.</p>
+      <div class="easy-btns">
+        <button data-quick="OK" class="q q-ok">✅ Estoy bien</button>
+        <button data-quick="NEED_HELP" class="q q-help">🆘 Necesito ayuda</button>
+        <button data-quick="TRAPPED" class="q q-trap">🧱 Estoy atrapado</button>
+      </div>
+      <label class="check"><input type="checkbox" id="easy-only"> Modo pantalla sencilla: solo estos 3 botones con letra grande</label>
+    </div>
+
     <button id="sos" class="sos">SOS</button>
-    <p class="fine center">Envía tu posición y «necesito ayuda» a tus contactos de emergencia por todos los caminos disponibles.</p>
-    <div class="card" id="trip-card"><h3>🚆 Modo viaje</h3>
-      <p class="fine">Si el tren o el autobús sufre un accidente, SENDA lo detecta (impacto + parada brusca o vuelco), te pregunta si estás bien y, si no respondes, avisa solo a tus contactos y a quien coordine.</p>
-      <div class="row"><input aria-label="Tren o línea (opcional)" id="trip-train" placeholder="Tren o línea (opcional)" style="flex:2"><input aria-label="Coche" id="trip-coach" placeholder="Coche" inputmode="numeric" style="max-width:96px"><button id="trip-toggle" class="primary">Activar</button></div>
-      <p id="trip-state" class="fine"></p></div>
+    <p class="fine center">Envía tu ubicación y petición urgente de ayuda a tus contactos por todos los caminos disponibles.</p>
+
     <div class="grid3">
       <div class="stat"><b id="st-inbox">0</b><small>recibidos</small></div>
-      <div class="stat"><b id="st-carry">0</b><small>transportando</small></div>
+      <div class="stat"><b id="st-carry">0</b><small>en tránsito</small></div>
       <div class="stat"><b id="st-contacts">0</b><small>contactos</small></div>
     </div>
-    <div class="card"><h3>Cómo llega tu mensaje</h3>
-      <ol class="how"><li><b>Sonido</b>: acerca dos teléfonos y pulsa «Emitir» en uno y «Escuchar» en otro. No necesita red ni Bluetooth.</li>
-      <li><b>Archivo .senda</b>: compártelo por Quick Share, AirDrop o Bluetooth; funcionan sin Internet.</li>
-      <li><b>De mano en mano</b>: cada teléfono con SENDA lleva los mensajes cifrados de otros hasta encontrarse con el destinatario o con alguien que tenga conexión.</li>
-      <li><b>SMS</b>: si los datos no van pero el SMS sí, envía el mensaje cifrado como texto.</li></ol></div>
+
+    <div class="card" id="trip-card">
+      <h3>🚆 Vigilancia en viaje (tren o autobús)</h3>
+      <p class="fine">Si detecta impacto + parada brusca o vuelco, te pregunta si estás bien y, si no respondes, prepara un aviso cifrado automático para tus contactos.</p>
+      <div class="row"><input aria-label="Tren o línea (opcional)" id="trip-train" placeholder="Tren o línea (opcional)" style="flex:2"><input aria-label="Coche" id="trip-coach" placeholder="Coche" inputmode="numeric" style="max-width:96px"><button id="trip-toggle" class="primary">Activar</button></div>
+      <p id="trip-state" class="fine"></p>
+    </div>
+
+    <div class="card">
+      <h3>¿Primera vez? Sigue este orden</h3>
+      <ol class="how">
+        <li><b>Paso 1 · Contactos:</b> abre la pestaña «Contactos» e intercambia tu tarjeta con un familiar.</li>
+        <li><b>Paso 2 · Mensajes:</b> abre un chat y escribe; funciona incluso en modo avión.</li>
+        <li><b>Paso 3 · Transferir:</b> si no hay Internet, usa Bluetooth cercano, sonido a menos de 1 m o comparte el archivo <code>.senda</code>.</li>
+      </ol>
+    </div>
   </section>
 
   <section id="contacts" class="view" hidden>
-    <h2>Contactos</h2>
-    <div class="card"><h3>Mi tarjeta</h3>
+    <h2>Contactos de confianza</h2>
+    <p class="lead">Intercambiad tarjetas una sola vez para hablar cifrado de extremo a extremo sin servidor.</p>
+    <div class="card"><h3>1 · Compartir mi tarjeta</h3>
       <div class="row"><button data-act="card-sound">🔊 Emitir por sonido</button><button data-act="card-copy">📋 Copiar código</button><button data-act="card-file">📤 Compartir archivo</button></div></div>
-    <div class="card"><h3>Añadir contacto</h3>
-      <div class="row"><button data-act="listen">🎙️ Escuchar</button><button data-act="paste">📥 Pegar código</button><label class="btn">📂 Importar<input type="file" id="card-file" accept=".sendacard,.senda,.txt,application/json" hidden></label></div></div>
+    <div class="card"><h3>2 · Añadir a alguien</h3>
+      <div class="row"><button data-act="listen">🎙️ Escuchar sonido</button><button data-act="paste">📥 Pegar código</button><label class="btn">📂 Importar archivo<input type="file" id="card-file" accept=".sendacard,.senda,.txt,application/json" hidden></label></div></div>
     <ul id="contact-list" class="list"></ul>
   </section>
 
   <section id="messages" class="view" hidden>
     <div id="chat-list">
-      <h2>Chats</h2>
+      <h2>Chats cifrados</h2>
       <ul id="chats" class="chats"></ul>
-      <div class="row"><button data-act="pick-contact">Invitar a un contacto del móvil</button></div>
-      <p class="fine">SENDA no lee tu agenda: eliges un contacto y le enviamos por SMS tu tarjeta cifrada para que te añada.</p>
+      <div class="row" style="margin-top:12px"><button data-act="pick-contact">Invitar a un contacto del móvil</button></div>
+      <p class="fine">SENDA no lee tu agenda: eliges a una persona y se prepara un SMS con tu tarjeta para que te añada.</p>
     </div>
     <div id="chat-thread" hidden>
       <div class="thread-head"><button data-act="chat-back" aria-label="Volver a los chats">‹ Chats</button><b id="thread-name"></b></div>
@@ -76,65 +112,121 @@
         <div class="wa-bar"><button data-act="attach" class="clip" aria-label="Adjuntar una foto">📎</button><textarea aria-label="Mensaje" id="body" maxlength="200" rows="1" placeholder="Mensaje (máx. 200)"></textarea><span id="body-count" class="cnt">0/200</span></div>
         <input type="file" id="attach-file" accept="image/*" capture="environment" aria-label="Elegir una foto para adjuntar" hidden>
         <div class="row"><select id="prio" aria-label="Prioridad"><option value="3">Familia</option><option value="2">Coordinación</option><option value="0">SOS</option></select><button id="send" class="primary">Enviar</button></div>
-        <div class="row via"><span class="fine">Enviar lo pendiente por:</span><button data-act="ble-send">Bluetooth</button><button data-act="sms">SMS</button><button data-act="emit">Sonido</button><button data-act="bundle-share">Otra app</button></div>
+        <div class="row via"><span class="fine">Salida manual:</span><button data-act="ble-send">Bluetooth</button><button data-act="sms">SMS</button><button data-act="emit">Sonido</button><button data-act="bundle-share">Otra app</button></div>
       </div>
     </div>
-    <details class="fine"><summary>Todos los recibidos y lo que este móvil transporta</summary>
+    <details class="fine" style="margin-top:12px"><summary>Bandeja técnica: mensajes recibidos y sobres en tránsito</summary>
       <h3>Recibidos</h3><ul id="inbox" class="list"></ul>
       <h3>En camino (cifrados, este teléfono los transporta)</h3><ul id="carry" class="list"></ul>
     </details>
   </section>
 
   <section id="transfer" class="view" hidden>
-    <h2>Transferir</h2>
-    <div class="card" id="ble-card"><h3>📶 Bluetooth cercano · también en modo avión</h3>
-      <p class="fine">Con el Bluetooth encendido (se puede en modo avión), los móviles SENDA cercanos se pasan los mensajes cifrados solos. Quien no es el destinatario lo guarda sin poder leerlo y lo lleva más lejos. Alcance y velocidad: por medir en campo.</p>
-      <div class="row"><button data-act="ble-open" class="primary">Abrir mi buzón Bluetooth</button><button data-act="ble-send">Enviar lo pendiente por Bluetooth</button></div>
+    <h2>Cómo mover mensajes</h2>
+    <p class="lead">SENDA busca camino automáticamente por las circunferencias legítimas a tu alrededor, incluso con cero red propia.</p>
+
+    <div class="card" id="echo-card"><h3>🛰️ Eco autónomo multicircunferencia</h3>
+      <p class="fine">Tus sobres y recibos viajan con doble cifrado: cualquier móvil SENDA, punto abierto o pasarela cercana puede hacerles de puente sin saber quién envía, quién recibe ni qué dice.</p>
+      <div class="echo-grid">
+        <canvas id="echo-radar" width="260" height="200" aria-label=" Estado de las cuatro circunferencias telemétricas de eco"></canvas>
+        <ul id="echo-rings" class="echo-rings" aria-live="polite"></ul>
+      </div>
+      <label class="check"><input type="checkbox" id="echo-auto" checked> Activar eco autónomo (repropaga sobres y recibos en cuanto detecta un puente válido)</label>
+      <div class="row"><button data-act="echo-now" class="primary">Emitir eco ahora</button><button data-act="echo-scan">Explorar perímetro</button></div>
+      <p id="echo-status" class="fine">En guardia · alcance nominal de protocolo salvo RSSI medido en dispositivo.</p></div>
+
+    <div class="card" id="nexus-card"><h3>⚡ Transcodificador físico omnicanal (Luz · LoRa USB · 0,00 €)</h3>
+      <p class="fine">Cuando fallan las radios convencionales, SENDA convierte el sobre cifrado en <b>luz</b> (carrusel QR sin retorno o destello Manchester pantalla→cámara), <b>sonido</b> o <b>tramas KISS</b> para nodos LoRa 868 MHz / RNode por USB-OTG o WebSerial, combinando varias leyes físicas a 0 €.</p>
+      <div id="nexus-plan" class="nexus-plan"></div>
+      <div class="row" style="margin-top:10px">
+        <button data-act="opt-fountain" class="primary">💡 Emitir por Luz (QR Fuente)</button>
+        <button data-act="opt-flash">🔦 Destello Manchester</button>
+        <button data-act="opt-scan">📷 Recibir Luz (Cámara)</button>
+      </div>
+      <div id="opt-stage" class="opt-stage" hidden></div>
+      <div id="opt-cam-wrap" class="opt-cam-wrap" hidden><video id="opt-video" playsinline muted></video></div>
+      <p id="opt-status" class="fine"></p>
+      <div class="row" style="margin-top:8px">
+        <button data-act="kiss-connect">🔌 Conectar USB-OTG / WebSerial LoRa</button>
+        <button data-act="kiss-send">📡 Enviar por KISS / LoRa 868</button>
+      </div>
+      <p id="kiss-status" class="fine">Compatible con RNode, ESP32-LoRa y TNC KISS (0xC0 + CRC-16 · límite legal UE 868 MHz 10 %).</p>
+    </div>
+
+    <div class="card" id="ble-card"><h3>📶 Si estás cerca (Bluetooth · incluso en modo avión)</h3>
+      <p class="fine">Los móviles Android con SENDA se intercambian sobres cifrados directamente. Quien transporta un mensaje ajeno nunca puede leerlo.</p>
+      <div class="row"><button data-act="ble-open" class="primary">Abrir mi buzón Bluetooth</button><button data-act="ble-send">Enviar pendientes</button></div>
       <p id="ble-status" class="fine"></p></div>
-    <div class="card"><h3>🔊 Sonido · sin ninguna red</h3>
-      <p class="fine">Pon los teléfonos a menos de un metro, con el volumen alto. Un mensaje tarda unos 30 segundos.</p>
+
+    <div class="card"><h3>🔊 Si no hay nada de red (por sonido a &lt; 1 metro)</h3>
+      <p class="fine">Un teléfono emite tonos MFSK-16 y el otro escucha con su micrófono. Un mensaje tarda unos 30 segundos.</p>
       <div class="row"><button data-act="emit" class="primary">Emitir lo urgente</button><button data-act="listen">Escuchar</button></div>
       <canvas id="scope" width="600" height="80"></canvas><p id="audio-status" class="fine"></p></div>
-    <div class="card"><h3>📦 Paquete .senda · Quick Share / AirDrop / Bluetooth / USB</h3>
-      <div class="row"><button data-act="bundle-share" class="primary">Compartir paquete</button><label class="btn">Importar paquete<input type="file" id="bundle-file" accept=".senda,application/json" hidden></label></div></div>
-    <div class="card"><h3>🌍 Red SENDA · entre países en tiempo real</h3>
+
+    <div class="card"><h3>📦 Si usas Quick Share, AirDrop, Bluetooth del sistema o USB</h3>
+      <p class="fine">Exporta todo tu buzón pendiente como un archivo <code>.senda</code> firmado y compártelo por cualquier medio local.</p>
+      <div class="row"><button data-act="bundle-share" class="primary">Compartir paquete .senda</button><label class="btn">Importar paquete<input type="file" id="bundle-file" accept=".senda,application/json" hidden></label></div></div>
+
+    <div class="card"><h3>🌍 Si hay algo de Internet (Red SENDA descentralizada)</h3>
       <p id="net-state" class="warn">…</p>
       <div class="row"><input aria-label="Servidores SENDA, separados por comas (wss://…/nostr)" id="net-servers" placeholder="wss://servidor-senda.ejemplo/nostr" style="flex:1"><button data-act="net-save">Guardar</button></div>
-      <label class="check"><input type="checkbox" id="net-public" checked> Sumar relés Nostr públicos como canal adicional (más redundancia; nada depende de ellos)</label>
-      <p class="fine">Cada mensaje sale cifrado de extremo a extremo y envuelto otra vez, ya en tu móvil, en un buzón que cambia cada día y que solo vosotros dos sabéis calcular, firmado con una clave de un solo uso. Los servidores no ven quién escribe, a quién, ni qué; sí ven tu IP, como cualquier web. Tu móvil no presta nada a cambio.</p></div>
-    <div class="card"><h3>🌐 Relé por Internet (cuando haya conexión)</h3>
+      <label class="check"><input type="checkbox" id="net-public" checked> Sumar relés Nostr públicos como redundancia adicional</label>
+      <p class="fine">Doble cifrado de extremo a extremo con buzones diarios rotatorios y claves de un solo uso.</p></div>
+
+    <div class="card"><h3>🌐 Relé federado por Internet (opcional)</h3>
       <div class="row"><input aria-label="Direcciones de los relés, separadas por comas" id="relay-url" placeholder="https://rele-se.ejemplo, https://rele-es.ejemplo" style="flex:1"><button data-co="relay-sync">Sincronizar</button></div>
-      <p class="fine">El relé no puede leer nada: solo ve a quién va cada sobre cifrado. Puedes poner varios separados por comas (basta con que funcione uno). Una vez configurado, el móvil sincroniza <b>solo</b> cada vez que tiene red, cada minuto y al enviar: sube lo que lleva (tuyo y de otros) y baja lo tuyo. Los relés se pasan los mensajes entre sí.</p></div>
-    <div class="card"><h3>✉️ Texto / SMS</h3>
+      <p class="fine">Sincroniza automáticamente al recuperar red, cada minuto y al enviar, sin exponer el contenido.</p></div>
+
+    <div class="card"><h3>✉️ Si solo entran SMS o texto</h3>
       <div class="row"><button data-act="sms">Enviar como SMS</button><button data-act="text-copy">Copiar como texto</button><button data-act="paste">Pegar texto recibido</button></div></div>
-    <div class="card"><h3>🧪 Registro de pruebas</h3>
-      <p class="fine">Guarda cuándo se cifró cada mensaje, por qué camino salió, cuándo llegó y cuánto tardó (sin el contenido). Pásalo después para analizarlo.</p>
+
+    <div class="card"><h3>🧪 Registro de pruebas de campo</h3>
+      <p class="fine">Exporta tiempos de cifrado, vía y llegada sin el contenido de tus mensajes.</p>
       <div class="row"><button data-act="log-export" class="primary">Exportar registro</button></div></div>
   </section>
 
   <section id="zone" class="view" hidden>
     <h2>Zona de emergencia</h2>
-    <div class="card"><h3>🏠 Mi edificio</h3><p class="fine">Opcional y solo en este teléfono. Permite recibir alertas dirigidas a tu edificio y planta.</p>
+    <div class="card"><h3>🏠 Mi edificio (opcional y solo local)</h3>
+      <p class="fine">Permite recibir avisos dirigidos a tu edificio y planta durante una emergencia declarada.</p>
       <div class="row"><input aria-label="Edificio (código o dirección)" id="pf-building" placeholder="Edificio (código o dirección)" style="flex:2"><input aria-label="Planta" id="pf-floor" type="number" min="0" max="200" placeholder="Planta" style="max-width:96px"><input aria-label="Puerta" id="pf-unit" placeholder="Puerta" style="max-width:96px"></div>
-      <label class="check"><input type="checkbox" id="pf-remote"> Permito que coordinadores <b>verificados</b> activen en este teléfono sirena, destellos, baliza y envío de batería/posición durante una emergencia declarada.</label>
+      <label class="check"><input type="checkbox" id="pf-remote"> Permito que coordinadores <b>verificados</b> activen sirena, destellos, baliza y envío de batería/posición en emergencia declarada.</label>
       <p class="fine">Id de tu baliza (SENDA Android / ESP32): <code id="pf-beacon">—</code></p>
       <h3 style="margin-top:12px">Organismos de confianza</h3><ul id="anchor-list" class="list"></ul><button data-co="anchor-add">Importar código de organismo</button>
-      <h3 style="margin-top:12px">Alertas recibidas</h3><ul id="cmd-log" class="list"></ul></div>
-    <div class="card"><h3>🚨 Incidentes recibidos</h3><p class="fine">Informes de accidente que te han llegado (cifrados, solo tú los lees), fusionados por tren y coche.</p><pre id="incidents" class="brief">Sin informes.</pre>
-      <p><a href="/senda/incidente">Panel de coordinación · accidente con dos trenes</a><br><a href="/senda/edificios">Gemelo digital de edificios afectados (3D, routers, alertas por planta, visión por capas)</a><br><a href="/senda/via">Vigilancia ferroviaria (circuitos de vía, geometría con móviles, velocidad, muros con lluvia)</a><br><a href="/senda/incendio">Incendio forestal: avisar antes de que caiga la antena</a><br><a href="/senda/fuego">Seguimiento de incendio: torres, móviles, satélite, meteorología y coches</a><br><a href="/senda/fuego3d">Incendio en 3D con datos reales: masa de aire, viento, pluma, cámaras y coches</a><br><a href="/senda/referencias">Incendios de referencia: 14 casos reales, 7 reconstruidos con satélite GOES, entrenamiento y validación</a><br><a href="/senda/evacuacion">Coches, cámaras de tráfico y fuego: cuándo avisar, qué cerrar, atascos y bloqueos (Caltrans, TfL, GOES)</a><br><a href="/senda/ojo">Ojo de SENDA: satélites, casos reales y módulos</a><br><a href="/senda/llamada">Llamada sin Internet (voz y chat cifrados, arranque por sonido)</a><br><a href="/senda/dron">Censo radio con dron: personas por planta</a><br><a href="/senda/arquitectura">Arquitectura del sistema y escenarios</a><br><a href="/senda/reserva">Batería de Internet: reserva, vecinos y puntos de rebote</a><br><a href="/senda/triaje">Triaje para cualquiera</a><br><a href="/senda/sentidos">Sentidos ampliados: ver sonidos, oír radio, ver respiración</a><br><a href="/senda/agua">Riadas y maremotos</a><br><a href="/senda/monte">Perdido en el monte</a><br><a href="/senda/barrido">Dron casa por casa</a><br><a href="/senda/carretera">Ruta protectora: frenadas, SOS sin cobertura y coordinar un accidente</a><br><a href="/senda/camaras">Cámaras públicas: visibilidad y nieve, nunca personas</a><br><a href="/senda/paises">España y Países Bajos: DATEX II y señales de carril</a><br><a href="/senda/dgt">Infraestructura de la DGT: qué se suma y qué no</a><br><a href="/senda/trafico">Visión de tráfico con vídeo real</a><br><a href="/senda/vehiculos">Coches conectados y fusión de posición</a></p></div>
-    <div class="card"><h3>Modo relé</h3><p id="relay-state" class="big"></p>
-      <label class="check"><input type="checkbox" id="relay-consent"> Preautorizo transportar mensajes cifrados de otros en zonas declaradas.</label></div>
-    <div class="card"><h3>Alertas y sismos</h3><p class="fine">Con red, SENDA descarga los sismos del USGS y los guarda para usarlos sin conexión.</p>
+      <h3 style="margin-top:12px">Alertas recibidas</h3><ul id="cmd-log" class="list"></ul>
+    </div>
+
+    <div class="card"><h3>🚨 Incidentes recibidos</h3>
+      <p class="fine">Informes de accidente recibidos y fusionados en este teléfono (solo tú los lees).</p>
+      <pre id="incidents" class="brief">Sin informes.</pre>
+    </div>
+
+    <div class="card"><h3>🧭 Más herramientas de esta zona</h3>
+      <p class="fine" style="margin:0">Accede rápido sin saturar la pantalla:</p>
+      <div class="rel-grid">
+        <a class="rel-link" href="/senda/reportar"><b>Reportar peligro</b><small>Foto privada en 10 s y firma local</small></a>
+        <a class="rel-link" href="/senda/ruta"><b>Ruta segura</b><small>Evitar agua observada y cortes</small></a>
+        <a class="rel-link" href="/senda/conducir"><b>Conducir</b><small>Mapa, avisos DGT/NDW y cámara</small></a>
+        <a class="rel-link" href="/senda/redundancia"><b>Redundancia con plazo</b><small>Fragmentos, portadores y reconstrucción en vivo</small></a>
+        <a class="rel-link" href="/senda/app#modulos"><b>Ver los 4 pilares →</b><small>Sala, 4D, radar y ciencia guiada</small></a>
+      </div>
+    </div>
+
+    <div class="card"><h3>Modo relé ciudadano</h3><p id="relay-state" class="big"></p>
+      <label class="check"><input type="checkbox" id="relay-consent"> Preautorizo transportar mensajes cifrados de otros en zonas declaradas.</label>
+      <label class="check"><input type="checkbox" id="gateway-mode"> Actúo como pasarela voluntaria: con Internet, llevo mensajes cifrados de otros aunque no haya zona declarada.</label>
+      <p id="gateway-state" class="fine">Pasarela voluntaria desactivada.</p></div>
+
+    <div class="card"><h3>Sismos y alertas guardadas</h3><p class="fine">Con red, descarga los sismos recientes del USGS para usarlos también sin conexión.</p>
       <button data-act="feeds">Actualizar fuentes</button><ul id="zones" class="list"></ul></div>
   </section>
-</main>
 
   <section id="coord" class="view" hidden>
-    <h2>Coordinar</h2>
+    <h2>Coordinar (organismos)</h2>
     <div class="card"><h3>🪪 Credencial</h3><p id="co-status" class="warn"></p>
       <div class="row"><button data-co="request">Copiar mi solicitud</button><button data-co="cred-import">Importar credencial</button><a class="btn" href="/senda/organismo">Soy un organismo</a></div>
       <p class="fine">Tu clave nunca sale del teléfono: el organismo firma tu solicitud y te devuelve la credencial.</p></div>
-    <div class="card"><h3>📣 Alerta dirigida</h3>
+    <div class="card"><h3>📣 Alerta dirigida por edificio</h3>
       <div class="row"><input aria-label="Edificio (ej. B14)" id="co-building" placeholder="Edificio (ej. B14)" style="flex:1"><input aria-label="Plantas (ej. 1-4,6)" id="co-floors" placeholder="Plantas (ej. 1-4,6)" style="flex:1"></div>
       <textarea aria-label="Mensaje para las personas de esas plantas" id="co-msg" rows="2" placeholder="Mensaje para las personas de esas plantas">Bomberos en la fachada este. Si puedes, pulsa «Estoy atrapado».</textarea>
       <div class="row" id="co-actions"><label class="check"><input type="checkbox" value="SIREN" checked> Sirena</label><label class="check"><input type="checkbox" value="FLASH"> Destellos</label><label class="check"><input type="checkbox" value="REPORT_STATUS" checked> Batería y posición</label><label class="check"><input type="checkbox" value="BLE_BEACON" checked> Baliza BLE (Android)</label><label class="check"><input type="checkbox" value="WIFI_SCAN"> Barrido Wi-Fi (Android)</label></div>
@@ -145,8 +237,9 @@
       <div class="row"><input aria-label="Ancho m" id="sv-w" type="number" placeholder="Ancho m" style="max-width:110px"><input aria-label="Fondo m" id="sv-d" type="number" placeholder="Fondo m" style="max-width:110px"><input aria-label="Plantas" id="sv-levels" type="number" placeholder="Plantas" style="max-width:110px"><label class="btn">Importar barrido<input type="file" id="sv-file" accept=".jsonl,.json,.txt" hidden></label></div>
       <div id="sv-out"></div></div>
   </section>
+</main>
 
-<nav class="tabs" id="tabs" hidden>
+<nav class="tabs" id="tabs" hidden aria-label="Pestañas de SENDA Campo">
   <button data-tab="home">Inicio</button><button data-tab="contacts">Contactos</button><button data-tab="messages">Mensajes</button><button data-tab="transfer">Transferir</button><button data-tab="zone">Zona</button><button data-tab="coord">Coordinar</button>
 </nav>
 <div id="crash" hidden role="alertdialog" aria-labelledby="crash-title"><div class="crash-box">

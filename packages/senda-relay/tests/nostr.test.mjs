@@ -14,6 +14,8 @@ import { createBundleStore, syncPair } from '../../senda/src/bundle.mjs';
 import { createNostrPool, createNostrTransport } from '../../senda/src/nostr-client.mjs';
 import { pairMailbox, pairSecret, wrapEnvelope, prewrap, DAY_MS } from '../../senda/src/nostr-mailbox.mjs';
 
+const HAS_WS = typeof globalThis.WebSocket === 'function';
+const WS_SKIP = HAS_WS ? false : 'requiere Node >=22 con WebSocket global; este entorno no lo trae';
 const listen = (r) => new Promise((ok) => r.server.listen(0, '127.0.0.1', () => ok(`ws://127.0.0.1:${r.server.address().port}/nostr`)));
 const until = async (fn, ms = 5000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
 
@@ -28,7 +30,7 @@ async function phone(identity, relays, contacts) {
   return t;
 }
 
-test('Nostr SE→ES: publicado en 3 relés (1 caído), entregado en tiempo real, recibo de vuelta; ningún relé ve nada legible', async () => {
+test('Nostr SE→ES: publicado en 3 relés (1 caído), entregado en tiempo real, recibo de vuelta; ningún relé ve nada legible', { skip: WS_SKIP }, async () => {
   const r1 = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'n1-')) }), r2 = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'n2-')) });
   const relays = [await listen(r1), await listen(r2), 'ws://127.0.0.1:1/nostr'];
   const [ana, her] = await Promise.all([generateIdentity(), generateIdentity()]);
@@ -58,7 +60,7 @@ test('Nostr SE→ES: publicado en 3 relés (1 caído), entregado en tiempo real,
   } finally { A.pool.close(); H.pool.close(); await r1.close(); await r2.close(); }
 });
 
-test('red SENDA: Ana sin red escribe; Bo (sin conocer a nadie) lo publica tal cual; servidores NL⇄ES federados; Hermano conectado a otro servidor lo recibe', async () => {
+test('red SENDA: Ana sin red escribe; Bo (sin conocer a nadie) lo publica tal cual; servidores NL⇄ES federados; Hermano conectado a otro servidor lo recibe', { skip: WS_SKIP }, async () => {
   const nl = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'n3-')) }), es = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'n5-')) });
   const uNL = await listen(nl), uES = await listen(es);
   nl.federation.peers.push(uES.replace('ws://', 'http://').replace('/nostr', ''));

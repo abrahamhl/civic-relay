@@ -6,17 +6,20 @@
 import { b64, unb64 } from './core/b64.mjs';
 import { generateIdentity, exportIdentity, importIdentity, sealMessage, openMessage, packEnvelope, unpackEnvelope, packContact, unpackContact } from './core/envelope.mjs';
 import { packRich, unpackRich, isRich, MAX_TEXT_CHARS, MAX_IMAGE_BYTES } from './core/message-media.mjs';
-import { createBundleStore, exportBundleFile, importBundleFile } from './core/bundle.mjs';
+import { createBundleStore, exportBundleFile, importBundleFile, serializeBundlePacket } from './core/bundle.mjs';
+import { createEchoController } from './core/echo-gateway.mjs';
 import { parseUsgs, SOURCES } from './core/feeds.mjs';
 import { zoneFromQuake, relayActivation, createConsentProfile } from './core/zones.mjs';
 import { detectCrash, crashResponsePolicy, buildIncidentReport, fuseIncidentReports, emergencyBrief, G } from './core/rail-incident.mjs';
 import * as kv from './db.mjs';
 import { emit, listen, decodeSamples } from './audio.mjs';
 import { initCoordination } from './coord.mjs';
+import { initMultimodalNexus } from './nexus-ui.mjs';
 
 const $ = (s) => document.querySelector(s);
 const now = () => Date.now();
-const S = { me: null, name: '', contacts: [], inbox: [], sent: [], chat: null, store: null, consent: null, zones: [], pos: null, listening: null };
+const S = { me: null, name: '', contacts: [], inbox: [], sent: [], chat: null, store: null, consent: null, zones: [], pos: null, listening: null, echoAuto: true, gatewayMode: false };
+let manualBleRes = null;
 window.SENDA_TEST = { lastEmission: null, state: S };
 
 /* ---------------- utilidades de interfaz ---------------- */
@@ -37,6 +40,7 @@ async function persist() {
   await kv.set('inbox', S.inbox);
   await kv.set('sent', S.sent);
   await kv.set('consent', S.consent);
+  await kv.set('gatewayMode', S.gatewayMode);
   await kv.set('msglog', S.log ?? []);
 }
 
@@ -49,6 +53,7 @@ async function boot() {
   S.sent = (await kv.get('sent')) ?? [];
   S.log = (await kv.get('msglog')) ?? [];
   S.consent = (await kv.get('consent')) ?? null;
+  S.gatewayMode = (await kv.get('gatewayMode')) === true;
   S.zones = (await kv.get('zones')) ?? [];
   S.store = createBundleStore({ owner: S.me.publicIdentity.fingerprint });
   const snap = await kv.get('store'); if (snap) S.store.restore(snap, { now: now() });
@@ -57,6 +62,9 @@ async function boot() {
   for (const b of S.store.listBroadcasts()) await CO.handleBroadcast(b, 'almacenado');
   CO.startAutoRelay(); // si hay relés configurados, sube y baja solo cada vez que haya red
   S.net = (await kv.get('net')) ?? { servers: '', publicExtra: true };
+  S.echoAuto = (await kv.get('echoAuto')) !== false;
+  if ($('#echo-auto')) $('#echo-auto').checked = S.echoAuto;
+  if (S.echoAuto) ECHO.start();
   startNetLater(); // red SENDA: se carga después de pintar la pantalla (no retrasa el arranque en 4G)
   if (await kv.get('easyOnly')) { document.body.classList.add('easy-only'); $('#easy-only').checked = true; }
   $('#tabs').hidden = false; show('home');
@@ -95,14 +103,24 @@ async function receiveEnvelope(env, via) {
     const coordText = typeof m.body === 'string' && m.body.startsWith(CO.RESPONSE_PREFIX) ? CO.onResponseMessage(m.body, m.from) : null;
     S.inbox.unshift({ id: env.header.id, fromFp: sender?.fingerprint ?? null, from: sender?.name ?? (coordText ? 'Residente (firma válida)' : 'Desconocido (firma válida)'), body: incident ? humanIncident(incident) : coordText ?? m.body, kind: env.header.kind, at: now(), via, incident, coordination: !!coordText, img: rich?.image ? await toDataUrl(rich.image) : null, createdAt: rich?.createdAt ?? null });
     logEv({ ev: 'RECIBIDO', id: env.header.id, via, bytes: packEnvelope(env).length, createdAt: rich?.createdAt ?? null, receivedAt: now(), latencyMs: rich?.createdAt ? now() - rich.createdAt : null, withImage: !!rich?.image, from: sender?.name ?? null });
-    await S.store.acceptReceipt(m.receipt); // el recibo viajará y borrará copias en otros teléfonos
-    NOSTR.sendReceipt(m.receipt, sender?.fingerprint); // y llega al remitente en segundos si hay Internet
-    await persist(); render(); return toast(`Mensaje de ${sender?.name ?? 'desconocido'} vía ${via}`);
+    let receiptWrap = null;
+    if (sender) {
+      try {
+        const { prewrapReceipt } = await import('./core/nostr-mailbox.mjs');
+        receiptWrap = await prewrapReceipt({ identity: S.me, contact: sender, receipt: m.receipt, nowMs: now() });
+      } catch { /* sin envoltorio Nostr: el recibo viaja igual por DTN/BLE/sonido */ }
+    }
+    await S.store.acceptReceipt({ ...m.receipt, wrap: receiptWrap, own: true }, { now: now() }); // el recibo (y su sobre ciego) viajará y borrará copias en tránsito
+    NOSTR.sendReceipt(m.receipt, sender?.fingerprint); // y llega al remitente en segundos si hay Internet directo
+    await persist(); render();
+    ECHO.pulse('receipt-ready');
+    return toast(`Mensaje de ${sender?.name ?? 'desconocido'} vía ${via}`);
   }
   const act = relayActivation({ zones: S.zones, position: S.pos ?? { lat: 0, lon: 0 }, consent: S.consent, now: now() });
   if (!S.consent?.relayInDeclaredZones) return toast('No tienes activado el transporte para otros');
   const r = S.store.put(env, { now: now(), copies: 4 });
   await persist(); render();
+  if (r.stored) ECHO.pulse('transit-single');
   toast(r.stored ? `Transportando mensaje cifrado para ${env.header.to.slice(0, 6)}… (${act.mode})` : `No guardado: ${r.reason}`);
 }
 
@@ -116,8 +134,18 @@ window.sendaContact = (c) => {
   const text = `${S.name} te invita a SENDA (mensajes de emergencia que llegan sin red). Abre la app y pega este código en Contactos: ${card}`;
   location.href = `sms:${encodeURIComponent(c.phone)}?&body=${encodeURIComponent(text)}`;
 };
+const prevRadioHook = window.sendaRadio;
+window.sendaRadio = (scan) => { prevRadioHook?.(scan); ECHO?.onRadioScan(scan); };
 window.sendaP2P = (ev) => {
-  if (ev.event === 'status') { const el = $('#ble-status'); if (el) el.textContent = ev.text; return; }
+  if (ev.event === 'status') { const el = $('#ble-status'); if (el) el.textContent = ev.text; renderEcho(); return; }
+  if (ev.event === 'peers' || ev.event === 'sent') {
+    if (ev.event === 'sent' && manualBleRes) {
+      const pending = manualBleRes; manualBleRes = null;
+      if ((ev.ok || 0) > 0) { pending.commit(); persist().then(render); } else pending.rollback();
+    }
+    ECHO?.onBleEvent(ev);
+    return;
+  }
   if (ev.event === 'received') {
     const bytes = unb64(ev.b64);
     if (bytes[0] === 0xa5) { // paquete de avisos de carretera (hazard-share): se guarda para Conducir y Ruta
@@ -140,17 +168,37 @@ const ACTIONS = {
     if (typeof window.SendaNative?.pickContact !== 'function') return toast('Elegir contactos del móvil solo funciona en la app de Android');
     window.SendaNative.pickContact();
   },
-  async 'net-save'() { await NOSTR.configure({ servers: $('#net-servers').value.trim(), publicExtra: $('#net-public').checked }); },
-  async 'ble-open'() { if (!hasBle()) return toast('El Bluetooth cercano solo funciona en la app de Android'); window.SendaNative.p2pStart(); },
+  async 'net-save'() { await NOSTR.configure({ servers: $('#net-servers').value.trim(), publicExtra: $('#net-public').checked }); ECHO.pulse('net-save'); },
+  async 'echo-now'() {
+    if (!ECHO.isRunning()) ECHO.start();
+    await ECHO.pulse('manual-echo');
+    toast('Eco emitido en las circunferencias disponibles');
+  },
+  async 'echo-scan'() {
+    if (typeof window.SendaNative?.p2pProbe === 'function') window.SendaNative.p2pProbe();
+    if (typeof window.SendaNative?.radioScan === 'function') window.SendaNative.radioScan();
+    await ECHO.pulse('perimeter-scan');
+    toast(hasBle() ? 'Explorando móviles SENDA y puntos abiertos cercanos…' : 'Comprobando bus local y troncales configuradas…');
+  },
+  async 'opt-fountain'() { await NEXUS.emitOpticalFountain(); },
+  async 'opt-flash'() { await NEXUS.emitOpticalManchesterPulse(); },
+  async 'opt-scan'() { await NEXUS.scanOpticalCamera(); },
+  async 'kiss-connect'() { await NEXUS.connectKissHardware(); },
+  async 'kiss-send'() { await NEXUS.sendKissLoRa(); },
+  async 'ble-open'() { if (!hasBle()) return toast('El Bluetooth cercano solo funciona en la app de Android'); window.SendaNative.p2pStart(); renderEcho(); },
   async 'ble-send'() {
     if (!hasBle()) return toast('El Bluetooth cercano solo funciona en la app de Android');
     const items = outgoing(), sum = S.store.summary();
-    if (!items.length && !sum.receipts.length && !sum.pendingReceipts.length && !sum.broadcasts.length) return toast('Nada pendiente de enviar');
-    // Un solo envío (mensajes + recibos de entrega + alertas) con el paquete completo (todos los sobres pendientes): menos conexiones, menos espera.
-    const text = exportBundleFile(S.store, { now: now() });
+    if (!items.length && !sum.receipts.length && !sum.pendingReceipts.length && !sum.broadcasts.length && !(sum.blindDrops?.length)) return toast('Nada pendiente de enviar');
+    // Reserva sin quemar copias: solo se descuentan cuando BleMailbox confirma `sent.ok > 0`.
+    if (manualBleRes) { manualBleRes.rollback(); manualBleRes = null; }
+    const res = S.store.reserveFor({ owner: null, ids: [], receipts: [] }, { now: now(), maxBytes: 60 * 1024, firstHopEscape: true });
+    const text = serializeBundlePacket(res, { from: S.store.owner, now: now() });
     const bytes = new TextEncoder().encode(text);
-    if (bytes.length > 64 * 1024) return toast('Demasiado para Bluetooth de una vez: usa «Compartir paquete»');
-    window.SendaNative.p2pSend(b64(bytes)); logEv({ ev: 'ENVIADO', via: 'BLUETOOTH', ids: items.map((i) => i.id), bytes: bytes.length });
+    if (bytes.length > 64 * 1024) { res.rollback(); return toast('Demasiado para Bluetooth de una vez: usa «Compartir paquete»'); }
+    manualBleRes = res;
+    if (!window.SendaNative.p2pSend(b64(bytes))) { manualBleRes.rollback(); manualBleRes = null; return toast('No se pudo iniciar el envío Bluetooth'); }
+    logEv({ ev: 'ENVIADO', via: 'BLUETOOTH', ids: items.map((i) => i.id), bytes: bytes.length });
   },
   async 'card-sound'() { toast('Emitiendo tu tarjeta…', 8000); await emit(packContact(S.me.publicIdentity, S.name), { canvas: $('#scope') }); toast('Tarjeta emitida'); },
   async 'card-copy'() { await copy('SENDA:' + b64(packContact(S.me.publicIdentity, S.name))); },
@@ -206,7 +254,16 @@ function outgoing() { return S.store.list().filter((i) => i.to !== S.me.publicId
 
 async function receiveText(t, via) {
   t = t.trim();
-  if (t.startsWith('{')) { const r = await importBundleFile(S.store, t, { now: now() }); for (const e of r.forMe) await receiveEnvelope(e, via); for (const b of r.newBroadcasts ?? []) await CO.handleBroadcast(b, via); await persist(); render(); if (r.stored.length) { CO.relayNow(); NOSTR.flush(); } return toast(`Paquete: ${r.forMe.length} para ti, ${r.stored.length} en tránsito${r.newBroadcasts?.length ? `, ${r.newBroadcasts.length} alerta(s)` : ''}`); }
+  if (t.startsWith('{')) {
+    const r = await importBundleFile(S.store, t, { now: now() });
+    for (const e of r.forMe) await receiveEnvelope(e, via);
+    for (const b of r.newBroadcasts ?? []) await CO.handleBroadcast(b, via);
+    if (r.newBlindDrops?.length) await ECHO.processUnwrappedDrops(r.newBlindDrops, `${via}+nostr`);
+    if (r.pullPubs?.length) NOSTR.pullForPeers?.(r.pullPubs);
+    await persist(); render();
+    if (r.stored.length || r.receipts || r.newBlindDrops?.length) { CO.relayNow(); NOSTR.flush(); ECHO.pulse('bundle-import'); }
+    return toast(`Paquete: ${r.forMe.length} para ti, ${r.stored.length} en tránsito${r.newBroadcasts?.length ? `, ${r.newBroadcasts.length} alerta(s)` : ''}`);
+  }
   const m = t.match(/SENDA:([A-Za-z0-9_-]+)/); if (!m) return toast('No es un código SENDA');
   await receiveBytes(unb64(m[1]), via);
 }
@@ -232,7 +289,8 @@ async function sendMessage() {
   setTimeout(() => NOSTR.flush(), 0); // y por la red descentralizada, si hay Internet
   S.pendingImg = null; $('#attach-preview').hidden = true;
   await persist(); $('#body').value = ''; $('#body-count').textContent = `0/${MAX_TEXT_CHARS}`; render();
-  toast(NOSTR.active() && navigator.onLine !== false ? 'Cifrado y enviado por Internet (red SENDA). Si no hay red, sale solo al volver o por Bluetooth, SMS o sonido.' : 'Cifrado y en camino. Sin Internet: envíalo por Bluetooth, SMS o sonido, o deja que otros lo lleven.');
+  ECHO.pulse('send-message');
+  toast(NOSTR.active() && navigator.onLine !== false ? 'Cifrado y enviado por Internet (red SENDA). Si no hay red, sale solo al volver o por Bluetooth, SMS o sonido.' : 'Cifrado y en eco autónomo. Viajará por cualquier pasarela SENDA o canal cercano disponible.');
 }
 
 /* Modo fácil: un toque = estado + posición cifrados a todos los contactos. */
@@ -244,12 +302,21 @@ async function quickStatus(status) {
   const body = `${QUICK[status]} · ${S.name} · ${where} · ${new Date().toLocaleString()}`;
   for (const c of S.contacts) await putOwn(await sealMessage({ sender: S.me, recipient: c, body, priority: urgent ? 0 : 3, ttlS: 3 * 86400, now: now(), kind: urgent ? 'SOS' : 'HUMAN_STATUS' }), c, 16);
   S.lastQuick = { status, body, at: now() }; await persist(); render();
-  toast(`«${QUICK[status]}» cifrado para ${S.contacts.length} contacto(s).${urgent ? ' Emítelo o compártelo ya.' : ''}`, 5000);
+  ECHO.pulse('quick-status');
+  toast(`«${QUICK[status]}» cifrado para ${S.contacts.length} contacto(s).${urgent ? ' Eco autónomo activo.' : ''}`, 5000);
   if (urgent) show('transfer');
   return S.lastQuick;
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-quick]'); if (b) quickStatus(b.dataset.quick).catch((err) => toast(err.message)); });
-document.addEventListener('change', async (e) => { if (e.target.id === 'easy-only') { document.body.classList.toggle('easy-only', e.target.checked); await kv.set('easyOnly', e.target.checked); } });
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'easy-only') { document.body.classList.toggle('easy-only', e.target.checked); await kv.set('easyOnly', e.target.checked); }
+  if (e.target.id === 'echo-auto') {
+    S.echoAuto = e.target.checked;
+    await kv.set('echoAuto', S.echoAuto);
+    if (S.echoAuto) ECHO.start(); else ECHO.stop();
+    renderEcho();
+  }
+});
 
 async function sos() {
   if (!S.contacts.length) return toast('Añade al menos un contacto primero');
@@ -257,7 +324,7 @@ async function sos() {
   try { const p = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }));
     S.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; where = `${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)} ±${Math.round(p.coords.accuracy)} m`; } catch { /* GPS no disponible */ }
   for (const c of S.contacts) await putOwn(await sealMessage({ sender: S.me, recipient: c, body: `SOS · ${S.name} necesita ayuda · ${where} · ${new Date().toLocaleString()}`, priority: 0, ttlS: 3 * 86400, now: now(), kind: 'SOS' }), c, 16);
-  await persist(); render(); toast(`SOS cifrado para ${S.contacts.length} contacto(s). Emítelo o compártelo ya.`, 5000); show('transfer');
+  await persist(); render(); ECHO.pulse('sos'); toast(`SOS cifrado para ${S.contacts.length} contacto(s). Eco autónomo activo.`, 5000); show('transfer');
 }
 
 
@@ -320,8 +387,8 @@ async function sendIncident(det, status) {
   const body = INCIDENT_PREFIX + JSON.stringify(report); // compacto: el receptor lo muestra legible
   const urgent = status !== 'OK' && status !== 'HELPING_OTHERS';
   for (const c of S.contacts) await putOwn(await sealMessage({ sender: S.me, recipient: c, body, priority: urgent ? 0 : 3, ttlS: 3 * 86400, now: now(), kind: urgent ? 'SOS' : 'HUMAN_STATUS' }), c, 16);
-  S.lastIncident = report; await persist(); render();
-  toast(urgent ? 'Aviso de accidente cifrado para tus contactos. Emítelo o compártelo; viaja también por otros teléfonos.' : 'Aviso «estoy bien» preparado para tu familia.', 6000);
+  S.lastIncident = report; await persist(); render(); ECHO.pulse('incident');
+  toast(urgent ? 'Aviso de accidente cifrado para tus contactos. Eco autónomo activo.' : 'Aviso «estoy bien» preparado para tu familia.', 6000);
   if (urgent) show('transfer');
   return report;
 }
@@ -346,10 +413,55 @@ function renderChats() {
     || '<li class="in">Escribe el primer mensaje. Viaja cifrado: solo lo abre su destinatario.</li>';
 }
 
+function renderEcho() {
+  const listEl = $('#echo-rings'), stEl = $('#echo-status'), cv = $('#echo-radar');
+  if (!listEl || !ECHO) return;
+  const snap = ECHO.snapshot();
+  const badgeLabel = { ACTIVO: 'ACTIVO', EN_GUARDIA: 'EN GUARDIA', DISPONIBLE: 'LISTO', NO_DISPONIBLE: 'INACTIVO' };
+  listEl.innerHTML = snap.rings.map((r) => `<li class="st-${esc(r.state)}"><div class="rh"><b>${esc(r.shortLabel)}</b><span class="rb">${esc(badgeLabel[r.state] ?? r.state)}</span></div><div class="rd">${esc(r.detail)}</div></li>`).join('');
+  if (stEl) {
+    const carryN = S.store?.count() ?? 0;
+    const rcptN = S.store?.listReceiptWraps?.().length ?? 0;
+    stEl.textContent = `${snap.running ? 'Eco autónomo activo' : 'Eco autónomo pausado'} · ${carryN} sobre(s) en custodia · ${rcptN} recibo(s) ciego(s) · último hito: ${snap.stats.lastEvent}. Geometría nominal de protocolo salvo RSSI medido.`;
+  }
+  if (cv && cv.getContext) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = 260, h = 200;
+    if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2 + 4;
+    const radii = [22, 44, 68, 90];
+    for (let i = 3; i >= 0; i--) {
+      const r = snap.rings[i];
+      const col = r.state === 'ACTIVO' ? '#30d158' : r.state === 'EN_GUARDIA' ? '#ff9f0a' : 'rgba(235,235,245,0.24)';
+      g.beginPath();
+      g.arc(cx, cy, radii[i], 0, Math.PI * 2);
+      g.strokeStyle = col;
+      g.lineWidth = r.state === 'ACTIVO' ? 2.2 : 1.2;
+      g.stroke();
+      if (r.state === 'ACTIVO') {
+        g.fillStyle = 'rgba(48,209,88,0.06)';
+        g.fill();
+      }
+      g.fillStyle = 'rgba(235,235,245,0.72)';
+      g.font = '600 10px -apple-system, system-ui, sans-serif';
+      g.fillText(`A${i}`, cx + 4, cy - radii[i] + 11);
+    }
+    g.beginPath();
+    g.arc(cx, cy, 5, 0, Math.PI * 2);
+    g.fillStyle = snap.running ? '#0a84ff' : '#8e8e93';
+    g.fill();
+  }
+}
+
 function render() {
   if (!S.me) return;
   if ($('#net-servers') && document.activeElement?.id?.startsWith('net-') !== true) { $('#net-servers').value = S.net?.servers ?? ''; $('#net-public').checked = S.net?.publicExtra !== false; NOSTR.paint(); }
   renderChats();
+  renderEcho();
+  NEXUS?.renderNexus();
   $('#me-name').textContent = S.name; $('#me-fp').textContent = S.me.publicIdentity.fingerprint;
   $('#st-inbox').textContent = S.inbox.length; $('#st-carry').textContent = S.store.count(); $('#st-contacts').textContent = S.contacts.length;
   $('#contact-list').innerHTML = S.contacts.map((c) => `<li><b>${esc(c.name)}</b><div class="meta">${c.fingerprint} · vía ${esc(c.addedVia ?? '')}</div></li>`).join('') || '<li class="fine">Sin contactos. Intercambiad tarjetas por sonido o código.</li>';
@@ -359,6 +471,8 @@ function render() {
   const act = relayActivation({ zones: S.zones, position: S.pos ?? { lat: 0, lon: 0 }, consent: S.consent, now: now() });
   $('#relay-state').textContent = { OFF: 'Fuera de zona declarada', STANDBY: 'En espera', RELAY_ACTIVE: 'Relé ACTIVO' }[act.mode] + ' — ' + act.reason;
   $('#relay-consent').checked = !!S.consent?.relayInDeclaredZones;
+  if ($('#gateway-mode')) $('#gateway-mode').checked = !!S.gatewayMode;
+  if ($('#gateway-state')) $('#gateway-state').textContent = S.gatewayMode ? 'Pasarela voluntaria ACTIVA: con Internet, el relé te entrega la última copia sin borrarla.' : 'Pasarela voluntaria desactivada.';
   const incidents = S.inbox.filter((m) => m.incident).map((m) => m.incident);
   $('#incidents').textContent = incidents.length ? emergencyBrief(fuseIncidentReports(incidents)) || `${incidents.length} informe(s); hacen falta 2 por emplazamiento para fusionar.` : 'Sin informes.';
   CO.renderCoord();
@@ -379,6 +493,7 @@ $('#send').addEventListener('click', () => sendMessage().catch((e) => toast(e.me
 $('#sos').addEventListener('click', () => sos().catch((e) => toast(e.message)));
 $('#trip-toggle').addEventListener('click', () => toggleTrip().catch((e) => toast(e.message)));
 $('#relay-consent').addEventListener('change', async (e) => { S.consent = createConsentProfile({ ...(S.consent ?? { termsVersion: 'senda-campo-1' }), acceptedAt: new Date().toISOString(), relayInDeclaredZones: e.target.checked }); await persist(); render(); });
+$('#gateway-mode')?.addEventListener('change', async (e) => { S.gatewayMode = e.target.checked; await persist(); render(); });
 for (const id of ['#card-file', '#bundle-file']) $(id).addEventListener('change', async (e) => { for (const f of e.target.files) await receiveText(await f.text(), 'archivo').catch((err) => toast(err.message)); e.target.value = ''; });
 addEventListener('online', netBadge); addEventListener('offline', netBadge); netBadge();
 
@@ -389,14 +504,42 @@ if ('serviceWorker' in navigator) {
 
 /* Coordinación (residente / coordinador / relé) */
 const CO = initCoordination({ S, kv, $, toast, persist, render: () => render(), esc, ask, copy, receiveEnvelope: (e, v) => receiveEnvelope(e, v), log: (e) => logEv(e) });
+/* Consola física multimodal (Luz QR Fuente, Destello Manchester, USB-OTG / WebSerial KISS LoRa a 0 €) */
+const NEXUS = initMultimodalNexus({ S, $, toast, esc, outgoing, receiveBytes: (b, v) => receiveBytes(b, v), receiveText: (t, v) => receiveText(t, v), log: (e) => logEv(e) });
 /* Red SENDA (Nostr): carga diferida. Hasta que llega, NOSTR es un sustituto inerte; los mensajes esperan en el almacén. */
-let NOSTR = { start() {}, flush() {}, sendReceipt() {}, paint() {}, contactsChanged() {}, active: () => false, async configure() { toast('La red aún se está cargando'); } };
+let NOSTR = { start() {}, flush() {}, sendReceipt() {}, paint() {}, contactsChanged() {}, status: () => [], pullForPeers: async () => ({ fetched: 0, events: [] }), active: () => false, async configure() { toast('La red aún se está cargando'); } };
+/* Eco autónomo multicircunferencia: une malla BLE, bus local, pasarelas abiertas y troncales cegadas. */
+const ECHO = createEchoController({
+  getIdentity: () => S.me,
+  getContacts: () => S.contacts,
+  getStore: () => S.store,
+  onEnvelope: (e, v) => receiveEnvelope(e, v),
+  onBroadcast: async (b, v) => { await CO.handleBroadcast(b, v); await persist(); render(); },
+  onReceiptVerified: async () => { await persist(); render(); },
+  onStateChange: () => { if (S.me) renderEcho(); },
+  log: (e) => logEv(e),
+  bleBridge: {
+    isSupported: hasBle,
+    isOpen: () => !!window.SendaNative?.p2pOpen?.(),
+    start: () => window.SendaNative?.p2pStart?.(),
+    setBeacon: (b64str) => window.SendaNative?.p2pBeacon?.(b64str),
+    send: (b64str) => window.SendaNative?.p2pSend?.(b64str),
+    probe: () => window.SendaNative?.p2pProbe?.(),
+  },
+  getNostr: () => NOSTR,
+  syncRelays: (opts) => CO.syncRelay(opts),
+  isRelayConfigured: () => !!S.relayUrl,
+  isOnline: () => navigator.onLine !== false,
+  isAudioListening: () => !!S.listening,
+});
+addEventListener('online', () => { if (S.me && S.echoAuto) ECHO.pulse('online'); });
 function startNetLater() {
   const go = async () => {
     try {
       const { initNostr } = await import('./nostr-link.mjs');
       NOSTR = initNostr({ S, kv, $, toast, receiveEnvelope: (e, v) => receiveEnvelope(e, v), log: (e) => logEv(e), render: () => render() });
       await NOSTR.start(); render();
+      if (S.echoAuto) ECHO.pulse('nostr-ready');
     } catch { /* sin red SENDA: siguen Bluetooth, SMS, sonido, archivo y relé */ }
   };
   if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 300);
@@ -405,6 +548,7 @@ function startNetLater() {
 /* Ganchos para pruebas automáticas (sin efecto para el usuario). */
 Object.assign(window.SENDA_TEST, {
   ready: boot(),
+  echo: () => ECHO,
   receiveText: (t) => receiveText(t, 'prueba'),
   ingestSamples: async (arr, sr) => { const r = decodeSamples(Float32Array.from(arr), sr); if (!r) throw new Error('sin trama'); await receiveBytes(r.payload, 'sonido'); return r.payload.length; },
   myCard: () => 'SENDA:' + b64(packContact(S.me.publicIdentity, S.name)),

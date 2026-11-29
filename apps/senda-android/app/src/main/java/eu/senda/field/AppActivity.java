@@ -140,6 +140,23 @@ public final class AppActivity extends Activity {
                 catch (org.json.JSONException ignored) { }
             }
             @Override public void status(String text) { p2pEvent("status", text); }
+            @Override public void sent(int ok, int total) {
+                try { p2pPost(new JSONObject().put("event", "sent").put("ok", ok).put("total", total)); }
+                catch (org.json.JSONException ignored) { }
+            }
+            @Override public void peers(java.util.List<BleMailbox.PeerInfo> discovered) {
+                try {
+                    JSONArray arr = new JSONArray();
+                    for (BleMailbox.PeerInfo p : discovered) {
+                        JSONObject item = new JSONObject().put("rssi", p.rssi);
+                        if (p.beacon != null) {
+                            item.put("beacon", android.util.Base64.encodeToString(p.beacon, android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING));
+                        }
+                        arr.put(item);
+                    }
+                    p2pPost(new JSONObject().put("event", "peers").put("peers", arr));
+                } catch (org.json.JSONException ignored) { }
+            }
         });
         return mailbox;
     }
@@ -344,9 +361,24 @@ public final class AppActivity extends Activity {
         /** Abre la pantalla de radios con una acción senda://accion?… validada; el usuario confirma allí. */
         @JavascriptInterface public boolean openRadios(String uri) { return AppActivity.this.openRadios(uri); }
 
-        /** Abre SENDA Drive (consentimiento y vínculo del coche). Ya no es un icono aparte: se entra desde la app. */
         /** Abre el buzón Bluetooth cercano (pide permisos la primera vez). */
         @JavascriptInterface public void p2pStart() { runOnUiThread(() -> withBt(() -> mailbox().start())); }
+
+        /** Indica si el servidor GATT del buzón Bluetooth está abierto en este momento. */
+        @JavascriptInterface public boolean p2pOpen() { return mailbox != null && mailbox.running(); }
+
+        /** Actualiza la baliza compacta de 12 B (base64url) del buzón BLE sin direcciones MAC ni IDs propietarios. */
+        @JavascriptInterface public boolean p2pBeacon(String b64) {
+            final byte[] bytes;
+            try { bytes = android.util.Base64.decode(b64, android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING); }
+            catch (IllegalArgumentException e) { return false; }
+            if (bytes.length != BleMailbox.ECHO_BEACON_BYTES) return false;
+            runOnUiThread(() -> mailbox().setBeacon(bytes));
+            return true;
+        }
+
+        /** Explora móviles SENDA cercanos (balizas de 12 B + RSSI) y los notifica por `window.sendaP2P`. */
+        @JavascriptInterface public void p2pProbe() { runOnUiThread(() -> withBt(() -> mailbox().probe(3500))); }
 
         /** Entrega un sobre (base64url) a los móviles SENDA cercanos con el buzón abierto. */
         @JavascriptInterface public boolean p2pSend(String b64) {

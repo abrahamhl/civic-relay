@@ -25,6 +25,7 @@ Prompt de trabajo: `docs/prompts/SONNET_SENDA_APP_2026-11-23.md`. Marcar `[x]` s
 ## 2c · Comunicación entre móviles y a distancia (petición del fundador, 2026-11-23)
 - [ ] Buzón Bluetooth cercano (GATT, sin Google) en la app — PR de esta sesión; probar en dos móviles
 - [ ] Relé en Internet para larga distancia (Holanda → España): falta decidir alojamiento (servicio nuevo)
+- [ ] Relé en tiempo real: push-on-ingest + federación en paralelo + SSE de actividad con exclusión del propio cliente y límite configurable de conexiones; medido en localhost (federación ~100–300 ms, entrega ~0,5 s, acuse ~0,1 s). Falta PR y prueba WAN.
 - [ ] Wi-Fi Direct / Wi-Fi Aware para más alcance y velocidad que BLE
 - [x] Chat estilo WhatsApp con el selector de contactos de Android (PR #74)
 - [x] Verificación de avisos con la cámara del que pasa (PR #75; falta probar con la cámara real)
@@ -39,6 +40,8 @@ Prompt de trabajo: `docs/prompts/SONNET_SENDA_APP_2026-11-23.md`. Marcar `[x]` s
 ## 3 · Validación física real (prioridad)
 - [ ] Pruebas guiadas en la app: baliza BLE, sonido, pasarela de un desconocido, DTN/.senda, arranque en coche, barrido Wi-Fi
 - [ ] Resultado en JSON firmado → `evidence/field/AAAA-MM-DD/` → validador
+- [ ] Kit real SE⇄NL y validador de evidencia (`docs/field/SE_NL_REAL_TEST_KIT.md`, `scripts/validate-field-evidence.mjs`); laboratorio simulado con relés reales en localhost y 7 escenarios (`packages/senda/scripts/tri-country-lab.mjs`), incluidos acuse perdido (`DELIVERED_UNCONFIRMED`) y push-on-ingest con latencia medida en localhost. Listo para ejecutar; falta evidencia física y revisión independiente.
+- [ ] Resolución matemática: DP exacto con poda FSD para redundancia con plazo multi-portador (`packages/senda/src/deadline-redundancy.mjs`, 11/11 pruebas, 400 instancias contra fuerza bruta, 20.000 Monte Carlo con Reed-Solomon real); falta validación de campo y revisión independiente. Dossier: `docs/research/RESOLUCION_2026-11-29_REDUNDANCIA_CON_PLAZO.md`.
 - [ ] Sustituir los EJEMPLO_DECLARADO por medidas (con n e intervalos) cuando haya muestras suficientes
 
 ## 4 · Escritorio para organismos (`apps/command-center`, Tauri)

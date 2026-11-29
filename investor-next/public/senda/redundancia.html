@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Redundancia con plazo · SENDA</title>
+<meta name="description" content="Laboratorio interactivo: cómo repartir fragmentos k-de-n entre satélite, LTE, Bluetooth y sonido para maximizar la probabilidad de reconstruir un mensaje antes de un plazo. DP exacto con poda FSD, comparación con greedy y reconstrucción real con Reed-Solomon. Simulación declarada.">
+<meta name="theme-color" content="#04080b">
+<link rel="icon" href="/senda/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/senda/fonts/fonts.css">
+<style>
+:root{--bg:#04080b;--ink:#eef3f4;--mute:#93a7b1;--line:rgba(255,255,255,.1);--ember:#ff7756;--mint:#34d399;--sky:#91d7e8;--sun:#fbbf24;--rose:#ff5b6e;--vio:#b79cff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;font-feature-settings:"tnum" 1,"cv11" 1}
+a{color:var(--sky)}:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+.mono,.log,.hex{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.nav{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 22px;background:rgba(4,8,11,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.06)}
+.nav b{letter-spacing:.32em;font-size:13px}.nav nav{display:flex;gap:18px;font-size:13px;overflow-x:auto;scrollbar-width:none}.nav nav::-webkit-scrollbar{display:none}
+.nav nav a{color:var(--mute);text-decoration:none;white-space:nowrap}.nav nav a:hover{color:var(--ink)}
+.modebtn{min-height:36px;padding:6px 13px;font-size:12.5px;border:1px solid #5b6670;border-radius:8px;background:#0000;color:#d6dde1;cursor:pointer}
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;background:radial-gradient(120% 80% at 70% 10%,#0b1b26 0%,#04080b 58%,#04080b 100%)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#04080b33 0%,#04080b00 32%,#04080bcc 78%,#04080b 100%);pointer-events:none}
+.hero .wrap{position:relative;z-index:2;padding-top:14vh;padding-bottom:9vh;width:100%}
+.kicker{font:600 13px/1.4 "Inter",system-ui,sans-serif;color:var(--mute);margin:0 0 18px}
+.hero h1{font-size:clamp(38px,6.7vw,92px);line-height:.98;letter-spacing:-.04em;margin:0 0 22px;font-weight:650;max-width:16ch}
+.hero h1 em{font-style:normal;color:var(--ember)}
+.hero .lede{font-size:clamp(17px,1.7vw,22px);max-width:62ch;color:#d5dfe2;margin:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btn{display:inline-block;padding:11px 17px;border-radius:8px;border:1px solid #5b6670;color:var(--ink);text-decoration:none;font-weight:550;font-size:14.5px;background:#0e1a22;cursor:pointer}
+.btn:hover{border-color:var(--sky)}.btn.go{background:#eef3f4;border-color:#eef3f4;color:#04080b}.btn.go:hover{background:#fff}
+.triad{display:flex;gap:clamp(18px,4vw,56px);margin-top:34px;flex-wrap:wrap}.triad a{text-decoration:none;color:var(--ink)}
+.triad b{display:block;font-size:clamp(20px,2.4vw,30px);letter-spacing:-.02em}.triad span{color:var(--mute);font-size:14px}
+.chapter{position:relative;padding:15vh 0 7vh}
+.num{font:600 13px/1.4 "Inter",system-ui,sans-serif;color:#b7c3c9;margin:0}
+.chapter h2{font-size:clamp(34px,5.2vw,72px);line-height:1.02;letter-spacing:-.035em;margin:14px 0 22px;font-weight:650;max-width:17ch}
+.chapter h2 span{color:var(--mute)}
+.lede{font-size:clamp(18px,1.7vw,23px);color:#d5dfe2;max-width:62ch;margin:0 0 10px}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;margin-top:36px}
+@media(max-width:960px){.split{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;margin-top:8px}
+.stage canvas{width:100%;height:auto;display:block;border-radius:16px;background:#071018}
+.cap{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:12px 0 0;font-size:13px;color:var(--mute)}
+.truth{font:500 12px/1.4 "Inter",system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.truth::before{content:"";width:7px;height:7px;background:currentColor;flex:none}
+.t-real{color:var(--mint)}.t-calc{color:var(--sky)}.t-sim{color:var(--sun)}
+.side h3{font-size:22px;letter-spacing:-.01em;margin:0 0 10px;line-height:1.25}.side p{color:#c8d3d7;margin:0 0 12px;font-size:16px}
+.param{margin:10px 0}.param label{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:#cfd8dc}.param b{font-family:"IBM Plex Mono",monospace;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--ember);min-height:32px}
+select{font:inherit;font-size:14px;min-height:42px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#0a151c;color:var(--ink);width:100%}
+.bearer{padding:10px 0;border-top:1px solid var(--line)}.bearer:first-child{border-top:0}
+.bearer-head{display:flex;align-items:center;gap:8px;font-size:13.5px}.bearer-head i{width:9px;height:9px;border-radius:50%;flex:none}.bearer-head b{font-weight:600}.bearer-head .mono{margin-left:auto;color:var(--mute);font-size:12px}
+.bearer .param{margin:4px 0}.bearer .param label{font-size:12px;color:var(--mute)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+button{font:inherit;font-size:14px;min-height:42px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#0e1a22;color:var(--ink);cursor:pointer;font-weight:550}
+button:hover{border-color:var(--sky)}button.go{background:#eef3f4;border-color:#eef3f4;color:#04080b}button.go:hover{background:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin-top:16px}
+.stats>div{background:#071018;padding:13px;min-width:0}.stats b{display:block;font:600 20px/1.25 "IBM Plex Mono",monospace;white-space:nowrap}.stats span{font-size:12px;color:var(--mute)}
+.log{font:12.5px/1.5 "IBM Plex Mono",monospace;color:#b9c8cf;background:#071018;border-radius:10px;padding:12px;max-height:190px;overflow:auto;white-space:pre-wrap;margin-top:12px;line-height:1.5}
+.bar{margin:10px 0}.bar label{display:flex;justify-content:space-between;font-size:13px;color:#cfd8dc;gap:8px}.bar .track{height:8px;background:#0e1a22;border-radius:4px;overflow:hidden;margin-top:4px}.bar .fill{height:100%;transition:width .45s}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.muted{color:var(--mute)}.right{text-align:right}
+.note{background:#0b1218;border-radius:14px;padding:18px;border:1px solid var(--line);margin-top:16px}.note h4{font-size:18px;margin:0 0 8px;line-height:1.3}.note p{color:#c8d3d7;font-size:15px;margin:0 0 10px}
+.sci{display:none;max-width:100%;overflow-x:auto;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,#0d1820,#071018);border:1px solid #91d7e833}
+body.mode-sci .sci{display:block;animation:sciin .5s ease}@keyframes sciin{from{opacity:0;transform:translateY(8px)}}
+.sci h4{font:600 12px "Inter",system-ui,sans-serif;color:var(--sky);margin:0 0 8px}.sci p{font-size:14.5px;color:#c8d3d7;margin:6px 0}.sci ul{margin:6px 0 0;padding-left:18px;color:#c8d3d7;font-size:14px}.sci li{margin:5px 0}
+.eq{font:15px/1.7 "IBM Plex Mono",monospace;color:var(--ink);background:#071018;border-radius:8px;padding:10px 12px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,70px);margin-top:36px}@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols h3{font:600 13px "Inter",system-ui,sans-serif;color:var(--mute);margin:0 0 12px}
+.cols ul{list-style:none;padding:0;margin:0}.cols li{padding:11px 0;border-top:1px solid var(--line);color:#d5dfe2}
+.badge{display:inline-flex;align-items:center;gap:7px;font:500 12px "Inter",system-ui,sans-serif;color:var(--mute)}.badge::before{content:"";width:7px;height:7px;background:currentColor}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}
+footer{padding:60px 20px;color:var(--mute);font-size:13px;text-align:center;border-top:1px solid var(--line);margin-top:10vh}footer a{color:var(--mute)}
+@media(max-width:600px){.nav nav{display:none}.hero h1{font-size:clamp(34px,10vw,56px)}.chapter{padding:10vh 0 5vh}.log{max-height:230px}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Navegación">
+  <b>SENDA</b>
+  <nav>
+    <a href="/senda">App</a>
+    <a href="/senda/explica">Explicador</a>
+    <a href="/senda/estado">Estado</a>
+    <a href="#lab">Laboratorio</a>
+    <a href="#ciencia">Ciencia</a>
+    <a href="#evidencia">Evidencia</a>
+  </nav>
+  <button id="mode" class="modebtn" type="button" aria-pressed="false">Modo: Guía</button>
+</nav>
+
+<header class="hero">
+  <canvas id="hero-cv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <p class="kicker">Investigación aplicada · 2026-11-29 · simulación declarada, no ensayo de campo</p>
+    <h1>El mensaje no depende de una red. <em>Depende de cuántos fragmentos van por cada una.</em></h1>
+    <p class="lede">Un mensaje se trocea en k-de-n. Satélite, LTE, Bluetooth y sonido tienen probabilidades y latencias distintas. Con un plazo, el reparto óptimo no se adivina: se calcula. Esta página ejecuta el DP exacto en tu navegador y reconstruye el texto con Reed-Solomon real.</p>
+    <p class="hero-actions"><a class="btn go" href="#lab">Abrir el laboratorio</a><a class="btn" href="https://github.com/abrahamhl/civic-relay/blob/master/docs/research/RESOLUCION_2026-11-29_REDUNDANCIA_CON_PLAZO.md">Dossier de I+D</a><a class="btn" href="#evidencia">Ver evidencia</a></p>
+    <div class="triad">
+      <div><b>11/11</b><span>pruebas del núcleo</span></div>
+      <div><b>2,2e-16</b><span>error máximo frente a fuerza bruta (400 instancias)</span></div>
+      <div><b>40.000</b><span>simulaciones Monte Carlo con Reed-Solomon</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="lab" class="chapter" aria-labelledby="lab-t">
+  <div class="wrap">
+    <p class="num rv">01 · El problema, en una pantalla</p>
+    <h2 id="lab-t" class="rv">Con un plazo y cuatro portadores, <span>repartir no es opinar: se calcula.</span></h2>
+    <p class="lede rv">Cambia k, el presupuesto, el plazo o la calidad de cada portador. El panel derecho resuelve el óptimo exacto y lo compara con el greedy y con el reparto uniforme. La escena muestra una muestra de llegada; la probabilidad es del modelo, no una promesa de red.</p>
+    <div class="split">
+      <div>
+        <div class="stage"><canvas id="lab-cv" width="1000" height="560" aria-label="Escena sintética: fragmentos del mensaje viajando por satélite, LTE, Bluetooth y sonido hasta un teléfono; algunos llegan y otros fallan"></canvas></div>
+        <p class="cap"><span class="truth t-sim">Animación acelerada · escenario sintético</span><span class="truth t-calc">deadline-redundancy.mjs + erasure.mjs</span> Los milisegundos reales están en la tabla; la animación no es una medición de red.</p>
+        <div class="ctrl">
+          <button id="run" class="go" type="button">Simular llegada</button>
+          <button id="reseed" type="button">Nueva muestra</button>
+          <button id="demo" type="button">Ver el contraejemplo</button>
+          <button id="reset" type="button">Reiniciar</button>
+        </div>
+        <div id="run-log" class="log" role="status" aria-live="polite">Pulsa «Simular llegada» para lanzar una muestra. La reconstrucción usa el código Reed-Solomon real del núcleo.</div>
+      </div>
+      <aside class="side" aria-label="Parámetros del escenario">
+        <h3>Parámetros</h3>
+        <div class="param"><label for="k">Datos necesarios <b id="k-val">3</b></label><input id="k" type="range" min="1" max="6" step="1" value="3"></div>
+        <div class="param"><label for="budget">Fragmentos enviados <b id="budget-val">7</b></label><input id="budget" type="range" min="3" max="12" step="1" value="7"></div>
+        <div class="param"><label for="deadline">Plazo <b id="deadline-val">2000 ms</b></label><input id="deadline" type="range" min="100" max="10000" step="100" value="2000"></div>
+        <div class="param"><label for="model">Modelo de fallo</label><select id="model"><option value="INDEPENDENT_SHARDS">Fragmentos independientes</option><option value="CORRELATED_PATH_OUTAGE">Apagón del portador (correlacionado)</option></select></div>
+        <div id="bearer-controls"></div>
+        <div class="stats" aria-live="polite">
+          <div><b id="exact-p">—</b><span>Exacto · DP FSD</span></div>
+          <div><b id="greedy-p">—</b><span>Greedy</span></div>
+          <div><b id="uniform-p">—</b><span>Uniforme</span></div>
+          <div><b id="gain-p">—</b><span>Ganancia vs greedy</span></div>
+        </div>
+      </aside>
+    </div>
+    <div class="split" style="margin-top:44px">
+      <div>
+        <h3>Asignación recomendada</h3>
+        <table><thead><tr><th>Portador</th><th class="right">Fragmentos</th><th class="right">Éxito</th><th class="right">Latencia</th><th>Estado</th></tr></thead><tbody id="alloc-body"></tbody></table>
+        <p class="cap"><span class="truth t-calc">DP exacto con poda FSD</span> Los portadores fuera del plazo no reciben fragmentos.</p>
+      </div>
+      <div>
+        <h3>Probabilidad de reconstruir antes del plazo</h3>
+        <div id="bars"></div>
+        <div class="note"><h4>Por qué el greedy no basta</h4><p>La probabilidad de ≥k éxitos no es submodular. El greedy puede apilar fragmentos en un portador que cae entero y perder la ventaja de repartir. El DP exacto no aproxima: poda solo distribuciones dominadas.</p><p class="cap" style="margin:0"><span class="truth t-calc">teorema condicional al modelo</span><span class="truth t-sim">escenario</span></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ciencia" class="chapter" aria-labelledby="ciencia-t">
+  <div class="wrap">
+    <p class="num rv">02 · La ciencia</p>
+    <h2 id="ciencia-t" class="rv">Exacto bajo el modelo. <span>Y honesto sobre lo que falta.</span></h2>
+    <p class="lede rv">El núcleo calcula la política; el teorema explica por qué es exacta; la evidencia muestra dónde se apoya. Nada de esto es una certificación ni una prueba de campo.</p>
+    <div class="cols">
+      <div class="rv">
+        <h3>Teorema</h3>
+        <ul>
+          <li><b>DP exacto con poda FSD.</b> Para cada estado (i, b), conservar solo las distribuciones de éxito no dominadas en primer orden estocástico. La convolución preserva FSD; una distribución dominada no puede ser óptima en ninguna extensión.</li>
+          <li><b>Consecuencia.</b> Bajo los modelos declarados, el resultado maximiza P(≥k fragmentos antes del plazo). No es una aproximación.</li>
+          <li><b>Límite.</b> Si la frontera FSD crece demasiado, el código lanza <span class="mono">EXACT_LIMIT_EXCEEDED</span> en vez de aproximar en silencio.</li>
+        </ul>
+        <div class="sci">
+          <h4>Prueba, en corto</h4>
+          <p>Lema 1: si A domina a B y X es independiente, A+X domina a B+X (cada cola es una suma de colas). Lema 2: en (i,b), si A domina a B, cualquier extensión con los mismos counts futuros mantiene la dominancia; B no puede ser estrictamente óptima. Inducción sobre i: la frontera conserva al menos un óptimo para cada extensión. ∎</p>
+          <div class="eq">P(|S| ≥ k) = Σ<sub>j=k</sub><sup>n</sup> P(exactamente j llegadas)</div>
+          <p class="cap" style="margin:0">Módulo: <span class="mono">deadline-redundancy.mjs</span> · pruebas: <span class="mono">deadline-redundancy.test.mjs</span></p>
+        </div>
+      </div>
+      <div class="rv">
+        <h3>Apagón correlacionado</h3>
+        <ul>
+          <li><b>Proposición.</b> Si el portador cae entero, capar sus fragmentos en k no cambia la probabilidad: un portador con ≥k fragmentos ya satura el umbral.</li>
+          <li><b>Lectura operativa.</b> Bajo apagón, repartir entre portadores robustos vence a apilar. En el escenario por defecto, el exacto usa 3 satélite + 3 LTE; el greedy naive apila 7 en BLE.</li>
+          <li><b>Contraejemplo.</b> Con q=1 y k=2, la ganancia marginal de añadir un portador es 0 en el conjunto vacío y 1 después de añadir otro. La función no es submodular; el greedy no hereda la garantía (1−1/e).</li>
+        </ul>
+        <div class="sci">
+          <h4>Por qué importa</h4>
+          <p>En una emergencia, el fallo real suele ser correlacionado: una torre se apaga, un satélite pierde el enlace, una banda se satura. El modelo conservador evita la falsa confianza de sumar fragmentos al mismo portador.</p>
+          <div class="eq">min(c<sub>i</sub>, k) conserva el evento  Σ c<sub>j</sub> · B<sub>j</sub> ≥ k</div>
+          <p class="cap" style="margin:0">Módulo: <span class="mono">deadline-redundancy.mjs</span> · integración: <span class="mono">erasure.mjs</span> (Reed-Solomon GF(256), n ≤ 255)</p>
+        </div>
+      </div>
+    </div>
+    <div class="note rv" style="margin-top:36px">
+      <h4>Lo que NO se afirma</h4>
+      <p>No hay validación de campo, ni certificación, ni acuerdo con Motorola, Airbus, AirDefense o la UE. q y latencia son parámetros de escenario; la correlación real puede ser parcial; no se modela jamming dirigido ni colusión. La simulación usa el código real, no la red real.</p>
+      <p class="cap" style="margin:0"><span class="truth t-sim">escenario</span><span class="truth t-calc">código ejecutado</span><span class="badge">sin revisión independiente</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="evidencia" class="chapter" aria-labelledby="evidencia-t">
+  <div class="wrap">
+    <p class="num rv">03 · La evidencia</p>
+    <h2 id="evidencia-t" class="rv">Números que se pueden volver a ejecutar.</h2>
+    <p class="lede rv">Esta sección lee el resumen de la última ejecución del script de investigación. Es una simulación declarada; el sello y el commit están a la vista.</p>
+    <div id="evidence-meta" class="cap rv">Cargando evidencia…</div>
+    <div class="split" style="margin-top:24px">
+      <div class="rv"><table><thead><tr><th>Escenario</th><th class="right">Exacto</th><th class="right">Greedy</th><th class="right">Uniforme</th></tr></thead><tbody id="evidence-rows"></tbody></table></div>
+      <div class="rv"><div class="note" id="evidence-note"><h4>Monte Carlo y presupuesto</h4><p>Cargando…</p></div></div>
+    </div>
+    <p class="cap rv"><span class="truth t-calc">calculado por el código</span><span class="truth t-sim">simulación</span> Fuente: <span class="mono">evidence/research/latest.json</span> · dossier: <a href="https://github.com/abrahamhl/civic-relay/blob/master/docs/research/RESOLUCION_2026-11-29_REDUNDANCIA_CON_PLAZO.md">RESOLUCION_2026-11-29_REDUNDANCIA_CON_PLAZO.md</a></p>
+  </div>
+</section>
+
+<section class="chapter" aria-labelledby="cto-t">
+  <div class="wrap">
+    <p class="num rv">04 · Para un CTO</p>
+    <h2 id="cto-t" class="rv">La diferencia entre una diapositiva y una política auditable.</h2>
+    <div class="cols">
+      <div class="rv">
+        <h3>Qué se puede verificar</h3>
+        <ul>
+          <li>Un teorema condicional al modelo, con prueba y límites explícitos.</li>
+          <li>11 pruebas del núcleo, 400 instancias frente a fuerza bruta (error máximo 2,2e-16) y 40.000 Monte Carlo con Reed-Solomon real.</li>
+          <li>Una página que ejecuta el mismo código en el navegador; no una captura.</li>
+          <li>Un JSON de evidencia con commit, semillas, supuestos y limitaciones.</li>
+        </ul>
+      </div>
+      <div class="rv">
+        <h3>Por qué encaja en misión crítica</h3>
+        <ul>
+          <li><b>Motorola / MCPTT:</b> el valor no es tener un bearer, sino cumplir un plazo con probabilidad declarada cuando LTE, satélite y modo directo conviven.</li>
+          <li><b>Airbus / defensa:</b> enlaces heterogéneos y apagones correlacionados; la política reparte y se explica.</li>
+          <li><b>Protección civil europea:</b> multi-portador sin depender de un solo operador; decisión auditable y reproducible.</li>
+        </ul>
+        <p class="cap" style="margin-top:10px"><span class="truth t-sim">contexto de aplicación</span> Sin acuerdo, piloto ni certificación con esas organizaciones.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>SENDA · prototipo de investigación. Simulación declarada; no es un ensayo de campo. <a href="/senda/estado">Estado del proyecto</a> · <a href="/senda">Volver a la app</a></p>
+</footer>
+
+<script type="module" src="/senda/redundancia.mjs"></script>
+</body>
+</html>

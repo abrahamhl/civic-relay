@@ -17,7 +17,7 @@ import { validateEnvelopeShape } from '../senda/src/envelope.mjs';
 import { syncWithRelay, parseRelayList } from '../senda/src/relay-client.mjs';
 import { createNostrRelay } from './nostr-ws.mjs';
 
-export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBody = +(process.env.MAX_BODY ?? 2 * 1024 * 1024), allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '*').split(','), ratePerMin = 120, now = () => Date.now(), peers = parseRelayList(process.env.PEERS ?? ''), peerIntervalMs = 1000 * +(process.env.PEER_INTERVAL_S ?? 60), fetchImpl = globalThis.fetch } = {}) {
+export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBody = +(process.env.MAX_BODY ?? 2 * 1024 * 1024), allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '*').split(','), ratePerMin = 120, now = () => Date.now(), peers = parseRelayList(process.env.PEERS ?? ''), peerIntervalMs = 1000 * +(process.env.PEER_INTERVAL_S ?? 60), fetchImpl = globalThis.fetch, pushOnIngest = (process.env.PUSH_ON_INGEST ?? 'true') !== 'false', pushDebounceMs = +(process.env.PUSH_DEBOUNCE_MS ?? 25), sseHeartbeatMs = 25_000, maxSseClients = +(process.env.MAX_SSE_CLIENTS ?? 256) } = {}) {
   mkdirSync(dataDir, { recursive: true });
   const file = resolve(dataDir, 'store.json');
   const store = createBundleStore({ owner: 'senda-relay', quotaBytes: 256 * 1024 * 1024, initialCopies: 64 });
@@ -37,6 +37,18 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
   const allow = (ip) => { const t = now(), b = buckets.get(ip) ?? { n: 0, t }; if (t - b.t > 60_000) { b.n = 0; b.t = t; } b.n++; buckets.set(ip, b); return b.n <= ratePerMin; };
   const validEnv = (e, t) => validateEnvelopeShape(e, { now: t }).ok;
   const validB = (b) => b && typeof b.id === 'string' && Number.isFinite(b.expiresAt) && b.type === 'SENDA_SIGNED_COMMAND' && typeof b.sig === 'string';
+  /* ---------- despertar en tiempo real (SSE) ---------- */
+  const sseClients = new Set();
+  let sseSeq = 0, pushTimer = null;
+  /** Avisa a los clientes SSE de que hay actividad nueva. No incluye contenido ni ids: el relé sigue ciego. */
+  function broadcastActivity(event, { excludeClientId = null } = {}) {
+    if (!sseClients.size) return;
+    const frame = `data: ${JSON.stringify(event)}\n\n`;
+    for (const c of sseClients) {
+      if (excludeClientId && c.clientId === excludeClientId) continue;
+      try { c.res.write(frame); } catch { sseClients.delete(c); }
+    }
+  }
 
   const server = createServer(async (req, res) => {
     const origin = req.headers.origin;
@@ -44,8 +56,40 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
     if (cors) { res.setHeader('access-control-allow-origin', cors); res.setHeader('access-control-allow-headers', 'content-type'); res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS'); }
     res.setHeader('cache-control', 'no-store');
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    if (req.method === 'GET' && (req.url === '/events' || req.url.startsWith('/events?'))) {
+      // SSE de actividad: solo dice «hay algo nuevo»; el contenido sigue cifrado y el relé no lo ve.
+      const u = new URL(req.url, 'http://localhost');
+      const clientId = String(u.searchParams.get('clientId') ?? '').slice(0, 64);
+      if (sseClients.size >= maxSseClients) { res.writeHead(503, { 'retry-after': '5' }); return res.end(); }
+      res.writeHead(200, {
+        'content-type': 'text/event-stream; charset=utf-8',
+        'cache-control': 'no-cache, no-store',
+        connection: 'keep-alive',
+        'x-accel-buffering': 'no',
+      });
+      res.write('retry: 3000\n\n');
+      const client = { res, clientId, id: ++sseSeq };
+      sseClients.add(client);
+      const hb = setInterval(() => { try { res.write(': hb\n\n'); } catch { /* cliente ido */ } }, sseHeartbeatMs);
+      hb.unref?.();
+      let closed = false;
+      const cleanup = () => { if (closed) return; closed = true; clearInterval(hb); sseClients.delete(client); };
+      req.on('close', cleanup); res.on('close', cleanup);
+      return;
+    }
     if (req.method === 'GET' && (req.url === '/nostr' || req.url === '/') && req.headers.accept === 'application/nostr+json') { res.writeHead(200, { 'content-type': 'application/nostr+json' }); return res.end(JSON.stringify({ name: 'Relé SENDA', description: 'Buzones cifrados SENDA (solo kind 1059). Ciego al contenido.', supported_nips: [1, 11, 40, 59], software: 'senda-relay', limitation: { max_message_length: 131072, auth_required: false, payment_required: false } })); }
-    if (req.method === 'GET' && req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ ok: true, items: store.count(), broadcasts: store.listBroadcasts().length, bytes: store.bytesUsed(), nostrEvents: nostr.count(), peers: federation.peers.length, federatedAt: federation.last?.at ?? null, peersOk: federation.last ? federation.last.results.filter((x) => x.ok).length : null })); }
+    if (req.method === 'GET' && req.url === '/health') {
+      const last = federation.last;
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({
+        ok: true, items: store.count(), broadcasts: store.listBroadcasts().length, bytes: store.bytesUsed(),
+        nostrEvents: nostr.count(), peers: federation.peers.length, federatedAt: last?.at ?? null,
+        peersOk: last ? last.results.filter((x) => x.ok).length : null,
+        features: ['sse-activity-v1', 'push-on-ingest-v1', 'parallel-federation-v1'],
+        sseClients: sseClients.size, maxSseClients, pushOnIngest, peerIntervalMs,
+        federation: last ? { at: last.at, runs: federation.runs, rttMs: Math.max(...last.results.map((x) => x.rttMs ?? 0)) } : { runs: 0 },
+      }));
+    }
     if (req.method === 'POST' && req.url === '/nostr-sync') {
       // Federación de buzones entre servidores SENDA: {have:[ids], events:[...]} → {events: los que te faltan, have: mis ids}
       if (!allow(req.socket.remoteAddress)) { res.writeHead(429); return res.end(); }
@@ -73,38 +117,91 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
       pendingReceipts: (Array.isArray(body.summary?.pendingReceipts) ? body.summary.pendingReceipts : []).slice(0, 5000),
       broadcasts: (Array.isArray(body.summary?.broadcasts) ? body.summary.broadcasts : []).slice(0, 500),
     };
-    await store.ingest({ envelopes, receipts, broadcasts }, { now: t });
+    const clientId = String(body.clientId ?? req.headers['x-senda-client'] ?? '').slice(0, 64);
+    const ingested = await store.ingest({ envelopes, receipts, broadcasts }, { now: t });
     dirty = true;
-    // Otro relé (federación) recibe también con 1 sola copia: es infraestructura, no inunda.
-    const out = store.prepareFor(summary, { now: t, maxBytes: 1024 * 1024, infrastructure: body.role === 'relay' });
+    const changed = ingested.stored.length + ingested.receipts + ingested.newBroadcasts.length;
+    if (changed) {
+      // Despierta a las pasarelas conectadas por SSE (salvo al propio que acaba de subir) y empuja a los pares.
+      broadcastActivity({ type: 'activity', at: t, source: 'ingest', stored: ingested.stored.length, receipts: ingested.receipts, broadcasts: ingested.newBroadcasts.length }, { excludeClientId: clientId });
+      schedulePush();
+    }
+    // Otro relé (federación) o una pasarela con enlace troncal reciben también con 1 sola copia:
+    // son infraestructura, no inundan y el relé conserva su última copia (no se vacía).
+    const infrastructure = body.role === 'relay' || body.role === 'gateway';
+    const out = store.prepareFor(summary, { now: t, maxBytes: 1024 * 1024, infrastructure });
     if (body.wantSummary === true) out.summary = store.summary();
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify(out));
   });
   /* ---------- federación con otros relés ---------- */
   const federation = { peers, last: null, runs: 0 };
-  async function federateOnce() {
-    const results = [];
-    for (const url of peers) {
-      const r = await syncWithRelay({ store, url, role: 'relay', fetchImpl, now });
-      // Buzones Nostr: 1) le digo qué tengo y pido sus ids; 2) le mando lo que le falta.
-      let nostrIn = 0, nostrOut = 0, nostrError = null;
-      try {
-        const post = async (b) => { const x = await fetchImpl(url + '/nostr-sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); if (!x.ok) throw new Error(`nostr-sync ${x.status}`); return x.json(); };
-        const r1 = await post({ have: nostr.ids(), wantIds: true });
-        nostrIn = await nostr.acceptMany(r1.events);
-        const toSend = nostr.missingFor(r1.have ?? []);
-        if (toSend.length) { nostrOut = (await post({ have: nostr.ids(), events: toSend })).added ?? 0; }
-      } catch (e) { nostrError = String(e?.message ?? e); }
-      results.push({ url, ok: r.ok, error: r.error, uploaded: r.uploaded, downloaded: r.downloaded, rttMs: r.rttMs, nostrIn, nostrOut, nostrError });
-    }
-    if (results.length) { dirty = true; federation.last = { at: now(), results }; federation.runs++; }
+  let federationChain = Promise.resolve();
+  /** Serializa las federaciones para que dos ejecuciones no reserven las mismas copias a la vez. */
+  function runFederation(fn) {
+    const next = federationChain.then(fn, fn);
+    federationChain = next.catch(() => {});
+    return next;
+  }
+  async function syncPeerHttp(url) {
+    const r = await syncWithRelay({ store, url, role: 'relay', fetchImpl, now });
+    return { url, ok: r.ok, error: r.error, uploaded: r.uploaded, downloaded: r.downloaded, rttMs: r.rttMs };
+  }
+  function recordFederation(results) {
+    if (!results.length) return results;
+    dirty = true;
+    federation.last = { at: now(), results };
+    federation.runs++;
+    const downloaded = results.reduce((a, r) => a + (r.downloaded ?? 0), 0);
+    if (downloaded > 0) broadcastActivity({ type: 'activity', at: now(), source: 'federation', downloaded });
     return results;
+  }
+  /** Federación HTTP en paralelo, sin Nostr: la usa el push-on-ingest para no esperar el intervalo. */
+  function federateHttpOnce() {
+    return runFederation(async () => {
+      const results = await Promise.all(peers.map(syncPeerHttp));
+      return recordFederation(results);
+    });
+  }
+  /** Federación completa (HTTP en paralelo + buzones Nostr), manual o periódica. */
+  function federateOnce() {
+    return runFederation(async () => {
+      const http = await Promise.all(peers.map(syncPeerHttp));
+      const results = [];
+      for (let i = 0; i < peers.length; i++) {
+        const url = peers[i], r = http[i];
+        // Buzones Nostr: 1) le digo qué tengo y pido sus ids; 2) le mando lo que le falta.
+        let nostrIn = 0, nostrOut = 0, nostrError = null;
+        try {
+          const post = async (b) => { const x = await fetchImpl(url + '/nostr-sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); if (!x.ok) throw new Error(`nostr-sync ${x.status}`); return x.json(); };
+          const r1 = await post({ have: nostr.ids(), wantIds: true });
+          nostrIn = await nostr.acceptMany(r1.events);
+          const toSend = nostr.missingFor(r1.have ?? []);
+          if (toSend.length) { nostrOut = (await post({ have: nostr.ids(), events: toSend })).added ?? 0; }
+        } catch (e) { nostrError = String(e?.message ?? e); }
+        results.push({ ...r, nostrIn, nostrOut, nostrError });
+      }
+      return recordFederation(results);
+    });
+  }
+  function schedulePush() {
+    if (!pushOnIngest || !peers.length) return;
+    if (pushTimer) return;
+    pushTimer = setTimeout(() => { pushTimer = null; federateHttpOnce().catch(() => {}); }, pushDebounceMs);
+    pushTimer.unref?.();
   }
   const fedTimer = peers.length ? setInterval(() => { federateOnce().catch(() => {}); }, peerIntervalMs) : null;
   fedTimer?.unref?.();
   server.on('upgrade', (req, socket) => { if (req.url === '/nostr' || req.url === '/') nostr.handleUpgrade(req, socket); else socket.destroy(); });
-  return { server, store, nostr, flush, federateOnce, federation, close: () => new Promise((r) => { clearInterval(timer); if (fedTimer) clearInterval(fedTimer); nostr.closeAll(); flush(); server.closeAllConnections?.(); server.close(r); }) };
+  return {
+    server, store, nostr, flush, federateOnce, federateHttpOnce, federation,
+    close: () => new Promise((r) => {
+      clearInterval(timer); if (fedTimer) clearInterval(fedTimer); if (pushTimer) clearTimeout(pushTimer);
+      for (const c of sseClients) { try { c.res.end(); } catch { /* cliente ido */ } }
+      sseClients.clear();
+      nostr.closeAll(); flush(); server.closeAllConnections?.(); server.close(r);
+    }),
+  };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
