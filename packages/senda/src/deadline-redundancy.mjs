@@ -232,8 +232,8 @@ export function allocateExact({ paths, k, budget, deadlineMs = Infinity, failure
       const p = st.vec[k];
       if (!best || p > best.p + EPS
         || (Math.abs(p - best.p) <= EPS && (b < best.b
-          || (b === best.b && (st.maxLatMs < best.maxLatMs
-            || (st.maxLatMs === best.maxLatMs && st.counts.join(',').localeCompare(best.st.counts.join(',')) < 0)))))) {
+          || (b === best.b && (st.maxLatMs < best.st.maxLatMs
+            || (st.maxLatMs === best.st.maxLatMs && st.counts.join(',').localeCompare(best.st.counts.join(',')) < 0)))))) {
         best = { b, p, st };
       }
     }
