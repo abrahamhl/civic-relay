@@ -3,7 +3,7 @@
 > **Documento:** especificación de remediación lista para DeepSeek + OpenCode.
 > **Repositorio auditado:** `https://github.com/abrahamhl/civic-relay`, rama `master`, commit **`1f215f12a62a1901b673020fdea35c8b3bd51370`** (30-11-2026).
 > **Fecha de la auditoría:** 30-11-2026. **Auditor:** Claude (Opus 5.5), en un comité simulado de 20 perspectivas. **Repositorio no modificado.**
-> **Firma de cambios:** `AUD-2026-11-30 · v1.0 · Claude`.
+> **Firma de cambios:** `AUD-2026-11-30 · v1.1 · Claude`. **v1.1:** remediación aplicada en la rama `fix/audit-2026-11-30` (ver §20).
 
 ---
 
@@ -29,6 +29,7 @@
 - [17. Afirmaciones prohibidas hasta tener pruebas](#17-afirmaciones-prohibidas-hasta-tener-pruebas)
 - [18. Preparación para financiación](#18-preparación-para-financiación)
 - [19. Conclusión](#19-conclusión)
+- [20. Estado tras la remediación (v1.1)](#20-estado-tras-la-remediación-v11)
 - [Anexo A. Comandos para reproducir la auditoría](#anexo-a-comandos-para-reproducir-la-auditoría)
 - [Anexo B. Fuentes externas](#anexo-b-fuentes-externas)
 - [Registro de cambios](#registro-de-cambios)
@@ -144,7 +145,7 @@
 | `packages/core` | ⚠️ Los tests importan `dist/`: fallan 4/4 sin compilar antes; 26/26 tras `tsc -b` |
 | Relé, PCI, command-center, senda-live | ✅ |
 
-> **Hallazgo de corrección, no solo de tipos.** En `deadline-redundancy.mjs:235-236` el desempate compara `st.maxLatMs < best.maxLatMs`, pero `best` es `{ b, p, st }`. `best.maxLatMs` es `undefined` y la comparación siempre es `false`: **el desempate por latencia del algoritmo de «redundancia con plazo» nunca se aplica.** Afecta a la «resolución matemática» que anuncia el README.
+> **Hallazgo de código (rectificado en v1.1).** En `deadline-redundancy.mjs:235-236` el desempate compara `st.maxLatMs < best.maxLatMs`, pero `best` es `{ b, p, st }`, así que esa rama nunca se ejecuta. **No cambia ningún resultado:** `pruneFrontier` (línea 130) ya ordena por latencia y el primer candidato es el de menor latencia. La v1.0 decía que el desempate «nunca se aplica»; era inexacto. Corregido igualmente y cubierto por un test.
 
 ### 2.3 Superficies
 
@@ -415,7 +416,7 @@ Andamiaje Tauri v2 con CSP estricta (`tauri.conf.json`), `bundle.active: false`.
 
 **GOV-01 · `master` roto (type-check y tests)**
 - **Evidencia:** `deadline-redundancy.mjs:235-236`, `redundancy-scenario.mjs:40`; `app-catalog.test.mjs:19,48`; `copiloto-ui.test.mjs:141`. Introducido por `c9d410e` y `1f215f1` (sin PR). `ci.yml` ejecuta `pnpm type-check` y `pnpm test`.
-- **Consecuencia:** ninguna versión es publicable; el desempate de latencia está roto.
+- **Consecuencia:** ninguna versión es publicable. El desempate defectuoso no altera resultados (ver §2.2).
 - **Corrección:** cambiar `best.maxLatMs` por `best.st.maxLatMs`; tipar `bearers` como `readonly`; registrar `redundancia` en `app-catalog.mjs` y añadir el marco común a `redundancia.html` (revisar las PR #131 y #132 antes de reescribir).
 - **Archivos:** `packages/senda/src/deadline-redundancy.mjs`, `packages/senda/src/redundancy-scenario.mjs`, `packages/senda/src/app-catalog.mjs`, `investor-next/public/senda/redundancia.html`.
 - **Criterio:** `pnpm type-check` termina con código 0 y `node --test packages/senda/tests/*.test.mjs` da 0 fallos.
@@ -1049,6 +1050,36 @@ Cerrar **F0–F3** (unas 2-3 semanas de trabajo de agente con revisión humana d
 
 **Nota de confianza global: 82 %.** Limitaciones: sin registros de CI, sin la página 2 de PR, sin compilar Android/iOS/Tauri, sin dispositivos y sin descompilar el APK distribuido.
 
+## 20. Estado tras la remediación (v1.1)
+
+Rama local **`fix/audit-2026-11-30`**, 13 commits sobre `1f215f1`. Verificado con los comandos de CI: `pnpm build` ✅, `pnpm type-check` ✅ (0 errores), `pnpm test` ✅ (1.646/1.646) y `node --test investor-next/tests/*.test.mjs` ✅ (174/174).
+
+### Cerrado
+
+| ID | Qué se hizo | Test que lo protege |
+|---|---|---|
+| GOV-01 | Type-check en verde; desempate sobre `best.st`; `redundancia` en catálogo, marco común y guía | `deadline-redundancy.test.mjs`, `app-catalog`, `app-guide` |
+| GOV-01 (copiloto) | **Bug real:** sin WebGL, `conducir.mjs` lanzaba una promesa sin capturar. Ahora muestra el radar | `copiloto-ui.test.mjs` |
+| TRUTH-01 | `ILLUSTRATIVE_TLES` + checksum obligatorio en `parseTle`; globo en modo ilustrativo con aviso; TLE de `sovereign-mesh-kit` rotulados; **eliminada una reserva de TLE inventados con `httpStatus: 200` falso** en `capture-corridor-fixtures.mjs` | `orbital-kinematics.test.mjs` |
+| TRUTH-02 | ADS-B/AIS/Remote ID y Meshtastic → `NEEDS_HARDWARE` | `area-activation.test.mjs` |
+| TRUTH-03/04, SEC-06 | Base `AUTOPRUEBA`; sin «tamper», «ETSI operativo» ni «RGPD MEDIDO»; códec rotulado como no interoperable | `drive-field-lab.test.mjs` |
+| TRUTH-05 | Textos ES/EN/NL reformulados; lista negra de frases en CI | `investor-next/tests/claims-blacklist.test.mjs` |
+| SEC-02, SEC-04, PRIV-03 | Órdenes remotas apagadas en público (`?lab=1` para laboratorio); zona declarada obligatoria | `remote-command-hardening.test.mjs` |
+| SEC-03 | `COORDINATOR_ROLES` exacta en `remote-command` y `roles.resolveActor` | Ídem |
+| SEC-05 | IP real tras proxy, presupuesto por IP, cuota por destinatario, `/nostr-sync` con token, **desalojo por prioridad** (antes un aluvión podía expulsar un SOS y el desalojo era destructivo aunque no bastara) | `senda-relay/tests/hardening.test.mjs`, `bundle-eviction.test.mjs` |
+| SEC-01 (parte de código) | Firma release desde secretos; publicación manual; aborta si detecta la huella de la clave de pruebas (`45ba31e9…`). **Hallazgo nuevo:** el workflow publicaba en cada push APK de depuración firmados con la clave pública | No compilado aquí (sin Android SDK) |
+| T0.2, ARCH-02, CORE-01, T5.1 | `AGENTS.md`; despliegue V0.1 manual; `pretest` de core; `versionCode` de CI | — |
+
+### Hallazgos nuevos durante la remediación
+
+- `sync-web.mjs` publica los 5 módulos de `src/defense` en `investor-next/public/senda/core/defense/` (no enlazados desde ninguna página). Decisión humana (SEC-08).
+- 5 páginas construyen mapas MapLibre; solo `conducir.mjs` tiene ahora la caída controlada sin WebGL.
+- CORS `*` en el relé se mantiene: la API no usa cookies ni credenciales. SEC-05 queda sin esa parte por decisión técnica justificada.
+
+### Pendiente (humano, hardware o decisión)
+
+GOV-02 (proteger `master`), GOV-03 (triaje de PR), GOV-04 (binarios), GOV-05 (`investor-next` en pnpm), GOV-06 (identidad de autor), SEC-01 (crear la clave y los secretos), SEC-07, SEC-08, PRIV-01/02, SAFE-01, ARCH-01, SCOPE-01, DATA-*, PROD-*, UX-*, OPS-*, FIELD-* y fases 4-10. El prompt para DeepSeek las ordena.
+
 ---
 
 ## Anexo A. Comandos para reproducir la auditoría
@@ -1094,5 +1125,6 @@ grep -n "storePassword" apps/senda-android/app/build.gradle.kts
 | Versión | Fecha | Cambio | Firma |
 |---|---|---|---|
 | 1.0 | 2026-11-30 | Auditoría inicial sobre `1f215f1` | Claude (Opus 5.5) |
+| 1.1 | 2026-11-30 | Remediación en `fix/audit-2026-11-30`; rectificado el alcance del bug de desempate; hallazgos nuevos | Claude (Opus 5.5) |
 
-**Siguiente paso para quien retome:** ejecutar F0 (T0.1 humano, T0.2–T0.4 agente) y después T1.1 → T1.3 en serie.
+**Siguiente paso para quien retome:** fusionar `fix/audit-2026-11-30` y seguir `docs/prompts/DEEPSEEK_OPENCODE_REMEDIACION_2026-11-30.md`.
