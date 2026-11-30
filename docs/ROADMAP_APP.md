@@ -45,6 +45,10 @@ Prompt de trabajo: `docs/prompts/SONNET_SENDA_APP_2026-11-23.md`. Marcar `[x]` s
 - [ ] Garantía condicional sin cobertura: flujo temporal max-flow/min-cut + cadena de custodia ECDSA P-256 (`temporal-flow.mjs`, `custody-receipt.mjs`, 19/19 pruebas). En el plan simulado, 8 KB es factible y 300 KB no; falta medir radios reales y probar con una mula. Dossier: `docs/research/RESOLUCION_2026-11-30_SIN_COBERTURA_Y_CUSTODIA.md`.
 - [ ] Sustituir los EJEMPLO_DECLARADO por medidas (con n e intervalos) cuando haya muestras suficientes
 
+## 3b · Capa para el 112 (software suplementario)
+- [ ] Página `/senda/112` con qué es/no es, caso CAP 1.2 Exercise/Restricted reproducible, auditoría SHA-256, estados de entrega sin ticks falsos y piloto 30/60/90. Código: `scripts/demo-112-case.mjs`, `delivery-state.mjs`, `112.html`. Falta despliegue, convenio con un organismo, adaptador autenticado, certificación y campo.
+- [ ] Auditoría de 5 limitaciones: `docs/product/AUDITORIA_112_5_LIMITACIONES_2026-11-30.md`; piloto: `docs/product/PILOTO_112_2026-11-30.md`.
+
 ## 4 · Escritorio para organismos (`apps/command-center`, Tauri)
 - [ ] Sala, radar, cámaras, roles, auditoría encadenada, CAP, modo sin red
 - [ ] Instaladores de Windows y Linux en una Release

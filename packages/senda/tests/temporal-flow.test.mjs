@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { temporalMaxFlow, temporalFeasibility } from '../src/temporal-flow.mjs';
+import { temporalMaxFlow, temporalFeasibility, temporalEnergyFlow } from '../src/temporal-flow.mjs';
 
 const plan = (contacts, extra = {}) => ({
   nodes: ['A', 'B', 'C', 'D'],
@@ -143,4 +143,58 @@ test('el schedule separa capacidades en paralelo y no inventa caminos sin flujo'
   ], { withSchedule: true }));
   assert.equal(none.flow, 0);
   assert.deepEqual(none.paths, []);
+});
+
+test('energía: un presupuesto lineal recorta el flujo y no inventa energía', () => {
+  const contacts = [{ id: 'a-d', from: 'A', to: 'D', tStart: 1, tEnd: 10, capacity: 100, energyPerByte: 2 }];
+  const planE = { nodes: ['A', 'D'], contacts, source: 'A', sink: 'D', startTime: 0, deadline: 100, energyBudget: 100 };
+  const r = temporalEnergyFlow({ ...planE, messageBytes: 50 });
+  assert.equal(r.flow, 50);
+  assert.equal(r.capacityFlow, 100);
+  assert.equal(r.energySpent, 100);
+  assert.equal(r.limiting, 'ENERGY_BUDGET');
+  assert.equal(r.feasible, true);
+  assert.equal(temporalEnergyFlow({ ...planE, messageBytes: 51 }).feasible, false);
+});
+
+test('energía: sin presupuesto limitation el flujo es el máximo de capacidad', () => {
+  const r = temporalEnergyFlow({
+    nodes: ['A', 'D'], contacts: [{ id: 'a-d', from: 'A', to: 'D', tStart: 1, tEnd: 10, capacity: 100, energyPerByte: 2 }],
+    source: 'A', sink: 'D', startTime: 0, deadline: 100, energyBudget: Infinity, messageBytes: 100,
+  });
+  assert.equal(r.flow, 100);
+  assert.equal(r.energySpent, 200);
+  assert.equal(r.limiting, 'CAPACITY');
+  assert.equal(r.feasible, true);
+});
+
+test('energía: el camino barato se llena antes que el caro', () => {
+  const r = temporalEnergyFlow({
+    nodes: ['A', 'D'],
+    contacts: [
+      { id: 'cheap', from: 'A', to: 'D', tStart: 1, tEnd: 10, capacity: 100, energyPerByte: 1 },
+      { id: 'expensive', from: 'A', to: 'D', tStart: 2, tEnd: 20, capacity: 100, energyPerByte: 10 },
+    ],
+    source: 'A', sink: 'D', startTime: 0, deadline: 100, energyBudget: 150,
+  });
+  assert.equal(r.flow, 105);
+  assert.equal(r.energySpent, 150);
+  assert.equal(r.limiting, 'ENERGY_BUDGET');
+});
+
+test('energía: coste cero permite flujo completo con presupuesto cero', () => {
+  const r = temporalEnergyFlow({
+    nodes: ['A', 'D'], contacts: [{ id: 'free', from: 'A', to: 'D', tStart: 1, tEnd: 10, capacity: 40, energyPerByte: 0 }],
+    source: 'A', sink: 'D', startTime: 0, deadline: 100, energyBudget: 0, messageBytes: 40,
+  });
+  assert.equal(r.flow, 40);
+  assert.equal(r.energySpent, 0);
+  assert.equal(r.limiting, 'CAPACITY');
+});
+
+test('energía: sin camino el presupuesto no crea contactos', () => {
+  const r = temporalEnergyFlow({ nodes: ['A', 'B', 'D'], contacts: [], source: 'A', sink: 'D', startTime: 0, deadline: 100, energyBudget: 1000 });
+  assert.equal(r.flow, 0);
+  assert.equal(r.limiting, 'NO_PATH');
+  assert.throws(() => temporalEnergyFlow({ nodes: ['A', 'D'], contacts: [{ from: 'A', to: 'D', tStart: 1, tEnd: 2, capacity: 1, energyPerByte: -1 }], source: 'A', sink: 'D', startTime: 0, deadline: 10, energyBudget: 1 }), /energyPerByte/);
 });

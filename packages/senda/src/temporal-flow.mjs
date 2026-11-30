@@ -47,15 +47,16 @@ function assertPlan({ nodes, contacts, source, sink, startTime, deadline }) {
     assertTime(`contacts[${i}].tStart`, c.tStart); assertTime(`contacts[${i}].tEnd`, c.tEnd);
     if (!(c.tEnd >= c.tStart)) throw new RangeError(`contacts[${i}] tEnd < tStart`);
     assertPositive(`contacts[${i}].capacity`, c.capacity);
+    if (c.energyPerByte !== undefined && (!Number.isFinite(c.energyPerByte) || c.energyPerByte < 0)) throw new RangeError(`contacts[${i}].energyPerByte debe ser ≥ 0`);
   }
 }
 
 function createDinic(n) {
   const g = Array.from({ length: n }, () => []);
   const edges = [];
-  function addEdge(from, to, cap, meta = {}) {
-    const a = { from, to, rev: g[to].length, cap, origCap: cap, meta, forward: true };
-    const b = { from: to, to: from, rev: g[from].length, cap: 0, origCap: 0, meta, forward: false };
+  function addEdge(from, to, cap, meta = {}, cost = 0) {
+    const a = { from, to, rev: g[to].length, cap, origCap: cap, meta, forward: true, cost };
+    const b = { from: to, to: from, rev: g[from].length, cap: 0, origCap: 0, meta, forward: false, cost: -cost };
     g[from].push(a); g[to].push(b); edges.push(a);
     return a;
   }
@@ -100,7 +101,46 @@ function createDinic(n) {
     }
     return seen;
   }
-  return { g, edges, addEdge, maxFlow, reachableFrom };
+  /** Flujo máximo con coste lineal y presupuesto. Coste 0 = sin restricción energética. */
+  function minCostMaxFlow(s, t, budget) {
+    let flow = 0, energy = 0;
+    const nLocal = n;
+    for (let guard = 0; guard < nLocal * 4 + edges.length + 8; guard++) {
+      const dist = new Float64Array(nLocal).fill(Infinity);
+      const inq = new Uint8Array(nLocal);
+      const prev = new Int32Array(nLocal).fill(-1);
+      const prevEdge = new Array(nLocal).fill(null);
+      dist[s] = 0;
+      const q = [s]; inq[s] = 1;
+      for (let head = 0; head < q.length; head++) {
+        const v = q[head]; inq[v] = 0;
+        for (const e of g[v]) {
+          if (e.cap <= EPS) continue;
+          const nd = dist[v] + e.cost;
+          if (nd + EPS < dist[e.to]) {
+            dist[e.to] = nd; prev[e.to] = v; prevEdge[e.to] = e;
+            if (!inq[e.to]) { q.push(e.to); inq[e.to] = 1; }
+          }
+        }
+      }
+      if (!Number.isFinite(dist[t])) break;
+      let amount = Infinity;
+      for (let v = t; v !== s; v = prev[v]) { const e = prevEdge[v]; if (!e) { amount = 0; break; } amount = Math.min(amount, e.cap); }
+      if (!(amount > EPS)) break;
+      const pathCost = dist[t];
+      if (pathCost > EPS && energy + amount * pathCost > budget + EPS) {
+        const partial = Math.floor((budget - energy) / pathCost);
+        if (partial <= 0) break;
+        for (let v = t; v !== s; v = prev[v]) { const e = prevEdge[v]; e.cap -= partial; g[e.to][e.rev].cap += partial; }
+        flow += partial; energy += partial * pathCost;
+        break;
+      }
+      for (let v = t; v !== s; v = prev[v]) { const e = prevEdge[v]; e.cap -= amount; g[e.to][e.rev].cap += amount; }
+      flow += amount; energy += amount * pathCost;
+    }
+    return { flow, energy };
+  }
+  return { g, edges, addEdge, maxFlow, reachableFrom, minCostMaxFlow };
 }
 
 function extractFlowPaths(din, s, t) {
@@ -216,6 +256,54 @@ export function temporalMaxFlow({ nodes, contacts, source, sink, startTime, dead
     note: feasible
       ? 'Existe una ruta de contactos con capacidad suficiente bajo el plan declarado.'
       : 'No hay capacidad suficiente antes del plazo bajo el plan declarado; el corte mínimo muestra el cuello de botella.',
+  };
+}
+
+/**
+ * Flujo máximo con presupuesto de energía. `energyPerByte` es el coste lineal de cada contacto;
+ * las aristas de espera cuestan 0. Devuelve el flujo máximo que cabe en el presupuesto.
+ * No es una medición de vatios: es un modelo de coste declarado por el escenario.
+ */
+export function temporalEnergyFlow({ nodes, contacts, source, sink, startTime, deadline, messageBytes, energyBudget }) {
+  assertPlan({ nodes, contacts, source, sink, startTime, deadline });
+  if (messageBytes !== undefined) assertPositive('messageBytes', messageBytes);
+  if (!(energyBudget === Infinity || (Number.isFinite(energyBudget) && energyBudget >= 0))) throw new RangeError('energyBudget debe ser ≥ 0 o Infinity');
+  if (source === sink) {
+    return { flow: messageBytes ?? 0, capacityFlow: messageBytes ?? 0, energySpent: 0, energyBudget, limiting: 'CAPACITY', feasible: true, sourceEqualsSink: true, model: 'STORE_AND_FORWARD_ENERGY_PER_BYTE', guarantee: 'CONDITIONAL_ON_DECLARED_CONTACT_PLAN_AND_ENERGY' };
+  }
+  const active = [];
+  for (const c of contacts) {
+    if (c.tEnd <= startTime || c.tStart > deadline || c.tEnd > deadline) continue;
+    const fromTime = Math.max(c.tStart, startTime);
+    if (fromTime > c.tEnd || c.from === c.to) continue;
+    active.push({ ...c, fromTime });
+  }
+  const timeSet = new Set([startTime, deadline]);
+  for (const c of active) { timeSet.add(c.fromTime); timeSet.add(c.tEnd); }
+  const times = [...timeSet].sort((a, b) => a - b);
+  const ti = new Map(times.map((t, i) => [t, i]));
+  const nodeIndex = new Map(nodes.map((n, i) => [n, i]));
+  const T = times.length, N = nodes.length;
+  const vid = (node, time) => nodeIndex.get(node) * T + ti.get(time);
+  const din = createDinic(N * T);
+  for (let n = 0; n < N; n++) for (let t = 0; t + 1 < T; t++) din.addEdge(n * T + t, n * T + t + 1, INF, { kind: 'storage' }, 0);
+  for (const c of active) din.addEdge(vid(c.from, c.fromTime), vid(c.to, c.tEnd), c.capacity, { kind: 'contact', contact: c }, c.energyPerByte ?? 0);
+  const s = vid(source, startTime), t = vid(sink, deadline);
+  const { flow, energy } = din.minCostMaxFlow(s, t, energyBudget);
+  const capacityFlow = temporalMaxFlow({ nodes, contacts, source, sink, startTime, deadline }).flow;
+  const limiting = capacityFlow <= EPS ? 'NO_PATH' : flow + EPS < capacityFlow ? 'ENERGY_BUDGET' : 'CAPACITY';
+  return {
+    flow, capacityFlow, energySpent: energy, energyBudget, limiting,
+    feasible: messageBytes === undefined ? flow > EPS : flow + EPS >= messageBytes,
+    messageBytes: messageBytes ?? null,
+    source, sink, startTime, deadline, contactsEvaluated: active.length,
+    model: 'STORE_AND_FORWARD_ENERGY_PER_BYTE',
+    guarantee: 'CONDITIONAL_ON_DECLARED_CONTACT_PLAN_AND_ENERGY',
+    note: limiting === 'ENERGY_BUDGET'
+      ? 'El presupuesto de energía limita el flujo; no se inventa energía infinita.'
+      : limiting === 'NO_PATH'
+        ? 'No hay camino bajo el plan; el presupuesto no crea contactos.'
+        : 'La capacidad de los contactos limita el flujo.',
   };
 }
 

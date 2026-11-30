@@ -3,10 +3,17 @@
 ## TL;DR
 
 - `abrahamhl/civic-relay` · `master` remoto = **1f215f1** (push confirmado).
-- Commits locales pendientes de push: **0c20eb6** (matemática/custodia/handoff) y **93f6c50** (schedule/evidencia). El zip ya los incluye.
+- Commits locales pendientes de push: **0c20eb6**, **93f6c50**, **42315c0**, **93abffa** y los de **112/Europa**. El zip se regenera con la página 112 y el portafolio Europa.
 - La página nueva está en `investor-next/public/senda/redundancia.html` + `redundancia.mjs`.
 - **Vercel no la ha publicado en el dominio oficial.** El proyecto `civic-relay-investor` falló; el dominio sigue sirviendo una versión antigua (SW v61) y `/senda/redundancia` da 404.
 - Tu tarea es **arreglar el proyecto/dominio de Vercel y verificar la página**. La parte matemática, física y de custodia la sigue el otro agente.
+
+## Añadido después del primer relevo
+
+- **`/senda/112`**: capa suplementaria para el 112, caso CAP 1.2 Exercise/Restricted reproducible, auditoría SHA-256, estados de entrega sin ticks falsos y piloto 30/60/90.
+- **`/senda/europa`**: portafolio visual de **10 casos** complejos; 3 listos/referencia, 4 prototipo/simulación/parcial y 3 con brecha de socio/campo. No hay subvención concedida.
+- Service worker **v68**; rutas `/senda/112` y `/senda/europa`; datos `112-case.json` y `defense-cases.json`.
+- Verificar ambas rutas después de arreglar el proyecto/dominio de Vercel. No afirmar CAP Actual, financiación concedida ni certificación.
 
 ## Estado exacto de Vercel (GitHub commit statuses)
 
@@ -17,7 +24,7 @@
   - `/senda/redundancia` → **404**.
   - `/senda/redundancia.mjs` → **404**.
   - `/senda/data/research/deadline-redundancy.json` → **404**.
-  - `/senda-sw.js` → **v61** (la versión del repo es **v66**).
+  - `/senda-sw.js` → **v61** (la versión del repo es **v68**).
 
 Logs del fallo (abrir con la sesión de Vercel del fundador):
 `https://vercel.com/2fabraham-7129s-projects/civic-relay-investor/C6DgKMJzAXkcini9eY5sn6KSFRHX`
@@ -39,9 +46,11 @@ Build que sí terminó READY (referencia):
    - `/senda/redundancia` → 200 y contiene «Redundancia con plazo».
    - `/senda/redundancia.mjs` → 200.
    - `/senda/data/research/deadline-redundancy.json` → 200.
-   - `/senda-sw.js` → `const VERSION = 'senda-campo-v66'`.
+   - `/senda/112` → 200 y contiene «Para el 112»; `/senda/data/112-case.json` → 200.
+   - `/senda/europa` → 200 y contiene «10 capacidades»; `/senda/data/defense-cases.json` → 200.
+   - `/senda-sw.js` → `const VERSION = 'senda-campo-v68'`.
    - Navegador 1440 px y 390 px: sin errores de consola/página, sin overflow horizontal, canvas visible, botones «Simular llegada» y «Ver el contraejemplo» funcionando.
-5. No afirmar «desplegado» hasta que el dominio oficial sirva la página y el SW v66.
+5. No afirmar «desplegado» hasta que el dominio oficial sirva las páginas y el SW v68.
 
 ## Cómo reproducir en local
 
@@ -74,7 +83,8 @@ La página es estática; no necesita servidor de aplicaciones. El JSON de eviden
 - Evidencia pública: `deadline-redundancy.json`.
 - Configuración: `investor-next/vercel.json`, `senda-sw.js`, `senda-home.tsx`, `index.html`.
 - Pruebas: `redundancia-page.test.mjs`, pruebas del núcleo y de custodia/flujo temporal.
-- Dossiers de I+D y kits de campo.
+- Página 112, página Europa, datos de ambos casos y tests.
+- Dossiers de I+D, auditoría 112, piloto y portafolio Europa.
 - No contiene tokens, claves ni secretos. Es seguro compartirlo; si se quiere privado, subirlo a una carpeta privada de Drive.
 
 ## Firma
