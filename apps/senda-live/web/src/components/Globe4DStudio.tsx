@@ -34,6 +34,10 @@ export const Globe4DStudio: React.FC<Props> = ({ onClose, initialRegion = 'valen
   const [showParticles, setShowParticles] = useState<boolean>(true);
   const [showFresnel, setShowFresnel] = useState<boolean>(true);
   const [showSatellites, setShowSatellites] = useState<boolean>(true);
+  const [orbitMode, setOrbitMode] = useState<'KEPLER_J2_ILLUSTRATIVE' | 'CINEMATIC_ILLUSTRATIVE'>('KEPLER_J2_ILLUSTRATIVE');
+  const [selectedSatKey, setSelectedSatKey] = useState<string>('SENTINEL_3A');
+  const [satTelemetry, setSatTelemetry] = useState<LookAnglesResult | null>(null);
+  const orbitModeRef = useRef<'KEPLER_J2_ILLUSTRATIVE' | 'CINEMATIC_ILLUSTRATIVE'>('KEPLER_J2_ILLUSTRATIVE');
   const [orbitMode, setOrbitMode] = useState<'SCIENTIFIC_CALCULATED' | 'CINEMATIC_ILLUSTRATIVE'>('CINEMATIC_ILLUSTRATIVE');
   const [selectedSatKey, setSelectedSatKey] = useState<string>('SENTINEL_3A');
   const [satTelemetry, setSatTelemetry] = useState<LookAnglesResult | null>(null);
@@ -254,7 +258,7 @@ export const Globe4DStudio: React.FC<Props> = ({ onClose, initialRegion = 'valen
     const group = satellitesGroupRef.current;
     if (!group) return;
     group.clear();
-    if (orbitMode === 'SCIENTIFIC_CALCULATED') {
+    if (orbitMode === 'KEPLER_J2_ILLUSTRATIVE') {
       const timeNow = Date.now();
       for (const [key, t] of Object.entries(ILLUSTRATIVE_TLES)) {
         try {
@@ -400,9 +404,9 @@ export const Globe4DStudio: React.FC<Props> = ({ onClose, initialRegion = 'valen
     globeGroup.add(satGroup);
 
     // Setup satellites according to current orbitMode
-    const setupSatellites = (group: THREE.Group, currentMode: 'SCIENTIFIC_CALCULATED' | 'CINEMATIC_ILLUSTRATIVE') => {
+    const setupSatellites = (group: THREE.Group, currentMode: 'KEPLER_J2_ILLUSTRATIVE' | 'CINEMATIC_ILLUSTRATIVE') => {
       group.clear();
-      if (currentMode === 'SCIENTIFIC_CALCULATED') {
+      if (currentMode === 'KEPLER_J2_ILLUSTRATIVE') {
         const timeNow = Date.now();
         for (const [key, t] of Object.entries(ILLUSTRATIVE_TLES)) {
           try {
@@ -924,6 +928,7 @@ export const Globe4DStudio: React.FC<Props> = ({ onClose, initialRegion = 'valen
                     onChange={(e) => setOrbitMode(e.target.value as any)}
                     style={{ background: '#0f2744', color: '#7dd3fc', border: '1px solid #38bdf8', borderRadius: 4, padding: '0.15rem 0.3rem', fontSize: '0.68rem', fontWeight: 700 }}
                   >
+                    <option value="KEPLER_J2_ILLUSTRATIVE">Órbitas ilustrativas (Kepler/J2)</option>
                     <option value="SCIENTIFIC_CALCULATED">Kepler/J2 sobre elementos ilustrativos</option>
                     <option value="CINEMATIC_ILLUSTRATIVE">Ilustración Cinematográfica</option>
                   </select>
@@ -936,6 +941,7 @@ export const Globe4DStudio: React.FC<Props> = ({ onClose, initialRegion = 'valen
                 ) : (
                   <div>
                     <div role="note" style={{ background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.4)', borderRadius: 4, padding: '0.3rem', fontSize: '0.65rem', color: '#fcd34d', marginBottom: '0.3rem' }}>
+                      ⚠️ <strong>ÓRBITAS ILUSTRATIVAS:</strong> el propagador Kepler/J2 es real, pero los TLE de este catálogo no son efemérides reales (épocas redondeadas, 7 de 8 líneas con suma de control inválida). Elevación, acimut y Doppler muestran el cálculo, no pasos reales.
                       ⚠️ <strong>ELEMENTOS ORBITALES ILUSTRATIVOS:</strong> la física (Kepler/J2) es real, pero los TLE no son descargados de CelesTrak. Las posiciones, la visibilidad y el Doppler <strong>no corresponden al satélite real</strong>.
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
