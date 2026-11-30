@@ -146,3 +146,15 @@ test('runFieldLabBattery ejecuta los 8 motores en 1 toque (modo completo NL + mo
   assert.equal(full.summary.overall, 'OK');
   assert.ok(full.tests.find((t) => t.id === 'EKF_GNSS_MULTIPATH').metrics.nap != null);
 });
+
+test('TRUTH-03/SEC-06: las autopruebas no se etiquetan como medida ni prometen protección que no dan', () => {
+  const rep = runFieldLabBattery({});
+  const denm = rep.tests.find((t) => t.id === 'CRYPTO_DENM_WIRE');
+  const cyber = rep.tests.find((t) => t.id === 'CYBER_INTEGRITY_AUDIT');
+  assert.equal(denm.basis, 'AUTOPRUEBA');
+  assert.equal(cyber.basis, 'AUTOPRUEBA');
+  const text = JSON.stringify(rep.tests.map((t) => [t.name, t.headline, t.interpretation]));
+  assert.doesNotMatch(text, /tamper/i);
+  assert.doesNotMatch(text, /ETSI[^"]*operativo/i);
+  assert.doesNotMatch(text, /RGPD[^"]*MEDIDO/i);
+});
