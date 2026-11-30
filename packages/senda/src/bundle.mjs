@@ -115,10 +115,24 @@ export function createBundleStore({
     return null;
   }
 
-  function evictFor(bytes) {
+  /**
+   * Hace sitio para `bytes`. Prioridad: 0 = más urgente. Solo se desalojan sobres ajenos de
+   * prioridad igual o menos urgente que el entrante (un aluvión de baja prioridad no puede
+   * expulsar un SOS) y no se toca nada si, aun desalojando, no cabría (auditoría 2026-11-30, SEC-05).
+   * @param {number} bytes
+   * @param {number} [incomingPriority] prioridad del sobre entrante; sin ella, se permite cualquier víctima.
+   * @param {string} [keepId] sobre que no puede ser víctima (p. ej. el que se está ampliando).
+   */
+  function evictFor(bytes, incomingPriority = Number.POSITIVE_INFINITY, keepId = null) {
     if (bytes > quotaBytes) return false;
-    const victims = [...items.values()].filter((i) => i.env.header.to !== owner)
+    if (used + bytes <= quotaBytes) return true;
+    const victims = [...items.values()]
+      .filter((i) => i.env.header.to !== owner && i.env.header.id !== keepId
+        && (incomingPriority === Number.POSITIVE_INFINITY || i.env.header.priority >= incomingPriority))
       .sort((a, b) => b.env.header.priority - a.env.header.priority || a.env.header.expiresAt - b.env.header.expiresAt);
+    let freeable = 0;
+    for (const v of victims) freeable += v.size;
+    if (used - freeable + bytes > quotaBytes) return false;
     while (used + bytes > quotaBytes && victims.length) { const v = victims.shift(); items.delete(v.env.header.id); used -= v.size; }
     return used + bytes <= quotaBytes;
   }
@@ -231,12 +245,12 @@ export function createBundleStore({
       const okWrap = wrap && isWrapShape(wrap) ? wrap : null;
       if (items.has(id)) {
         const it = items.get(id); it.copies = Math.max(it.copies, copies);
-        if (!it.wrap && okWrap) { const extra = size(okWrap); if (evictFor(extra) && items.get(id) === it) { it.wrap = okWrap; it.size += extra; used += extra; } } // el primero que llega se queda
+        if (!it.wrap && okWrap) { const extra = size(okWrap); if (evictFor(extra, it.env.header.priority, id) && items.get(id) === it) { it.wrap = okWrap; it.size += extra; used += extra; } } // el primero que llega se queda
         return { stored: false, reason: 'DUPLICATE' };
       }
       const s = size(env) + (okWrap ? size(okWrap) : 0);
       if (s > maxEnvelopeBytes + 64 * 1024) return { stored: false, reason: 'ENVELOPE_TOO_LARGE' };
-      if (!evictFor(s)) return { stored: false, reason: 'QUOTA' };
+      if (!evictFor(s, env.header.priority)) return { stored: false, reason: 'QUOTA' };
       items.set(id, { env, copies, hops, size: s, storedAt: now, ...(okWrap ? { wrap: okWrap } : {}) }); used += s;
       return { stored: true };
     },
