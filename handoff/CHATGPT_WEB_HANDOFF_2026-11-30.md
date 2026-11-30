@@ -2,7 +2,8 @@
 
 ## TL;DR
 
-- `abrahamhl/civic-relay` · `master` = **1f215f1** (push confirmado).
+- `abrahamhl/civic-relay` · `master` remoto = **1f215f1** (push confirmado).
+- Commits locales pendientes de push: **0c20eb6** (matemática/custodia/handoff) y **93f6c50** (schedule/evidencia). El zip ya los incluye.
 - La página nueva está en `investor-next/public/senda/redundancia.html` + `redundancia.mjs`.
 - **Vercel no la ha publicado en el dominio oficial.** El proyecto `civic-relay-investor` falló; el dominio sigue sirviendo una versión antigua (SW v61) y `/senda/redundancia` da 404.
 - Tu tarea es **arreglar el proyecto/dominio de Vercel y verificar la página**. La parte matemática, física y de custodia la sigue el otro agente.
@@ -47,7 +48,7 @@ Build que sí terminó READY (referencia):
 ```bash
 git clone https://github.com/abrahamhl/civic-relay.git
 cd civic-relay
-git checkout 1f215f1
+git checkout 93f6c50   # tras el push; para solo web, 1f215f1
 node --test investor-next/tests/redundancia-page.test.mjs
 node --test packages/senda/tests/deadline-redundancy.test.mjs packages/senda/tests/redundancy-scenario.test.mjs
 node --test packages/senda/tests/temporal-flow.test.mjs packages/senda/tests/custody-receipt.test.mjs
@@ -57,7 +58,7 @@ cd investor-next/public && python3 -m http.server 8765
 # abrir http://127.0.0.1:8765/senda/redundancia.html
 ```
 
-La página es estática; no necesita servidor de aplicaciones. El JSON de evidencia se sirve desde `/senda/data/research/deadline-redundancy.json`.
+La página es estática; no necesita servidor de aplicaciones. El JSON de evidencia se sirve desde `/senda/data/research/deadline-redundancy.json`. Si el remoto aún está en `1f215f1`, usa los archivos del zip, que ya incluyen `0c20eb6` y `93f6c50`.
 
 ## Qué NO afirmar
 
@@ -78,4 +79,4 @@ La página es estática; no necesita servidor de aplicaciones. El JSON de eviden
 
 ## Firma
 
-Preparado por el agente de SENDA en la sesión del 2026-11-30. El push a `master` lo hizo el fundador con su token; el entorno del agente no tiene credenciales de GitHub/Vercel.
+Preparado por el agente de SENDA en la sesión del 2026-11-30. El push de `1f215f1` lo hizo el fundador con su token; los commits `0c20eb6` y `93f6c50` quedan pendientes de push. El entorno del agente no tiene credenciales de GitHub/Vercel.
