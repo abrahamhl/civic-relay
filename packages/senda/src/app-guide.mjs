@@ -448,6 +448,12 @@ export const GUIDES = Object.freeze({
     ['Recorre los 6 escenarios animados del flujo de datos.', 'Inspecciona qué módulo de `packages/senda/src` implementa cada capa.', 'Comprueba el estado de madurez de cada interfaz.'],
     'Documenta la arquitectura del software; las integraciones externas requieren convenios.', 'estado'),
 
+  redundancia: g('mando', 'lab', 'CALCULO', 'Redundancia multiportador con plazo',
+    'Laboratorio reproducible que asigna fragmentos de un mensaje entre portadores declarados para maximizar la probabilidad modelada de reconstrucción antes de un plazo, usando códigos de borrado y supuestos explícitos.',
+    ['Selecciona el umbral de reconstrucción k y el presupuesto máximo de fragmentos n.', 'Modifica las probabilidades de éxito, latencias y modelo de fallo para comparar asignaciones.', 'Inspecciona la distribución de resultados y exporta la evidencia del escenario con sus supuestos.'],
+    'La optimalidad es exacta solo dentro del modelo matemático y los parámetros introducidos; no demuestra conectividad física, cobertura, independencia real de portadores ni entrega en carretera.',
+    'arquitectura'),
+
   paper: g('mando', 'doc', 'REAL', 'Paper V · Incendios y viento 3D',
     'Documento científico interactivo sobre el modelo atmosférico 3D, conservación de masa y validación frente a incendios observados.',
     ['Lee las secciones metodológicas y supuestos físicos.', 'Inspecciona las gráficas y métricas reproducibles.', 'Contrastarlo con las pruebas de validación en `referencias`.'],

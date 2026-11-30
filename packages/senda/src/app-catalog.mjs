@@ -77,6 +77,7 @@ const M = [
   ['demo', 'Demo guiada', 'Recorrido de 5 minutos', 'simular', C],
   ['explica', 'SENDA explicado', 'La idea completa', 'simular', C],
   ['arquitectura', 'Arquitectura', 'Cómo está hecho', 'ciencia', O],
+  ['redundancia', 'Redundancia con plazo', 'Laboratorio de fragmentación multiportador y reconstrucción Reed–Solomon', 'ciencia', O],
   ['paper', 'Paper V', 'Incendios y viento 3D', 'ciencia', O],
   ['referencias', 'Incendios de referencia', 'Casos reales', 'ciencia', O],
   ['paises', 'España y Países Bajos', 'Marco de cada país', 'ciencia', C],
