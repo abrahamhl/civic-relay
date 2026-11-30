@@ -1,0 +1,317 @@
+{
+  "schema": "senda-nl-se-feasibility/1",
+  "generatedAt": "2026-11-30T18:02:50.714Z",
+  "status": "CONDITIONAL_FEASIBILITY_DEMO",
+  "physicalValidation": "NOT_FIELD_TESTED",
+  "source": {
+    "script": "scripts/demo-nl-se-feasibility.mjs",
+    "commit": "42315c0",
+    "worktreeDirty": true
+  },
+  "conclusion": "Sin ningún contacto físico ni pasarela no hay entrega: flujo 0. Con una pasarela con Internet en cada extremo, o con una mula, hay una ruta condicionada al plan. 8 KB es posible; 300 KB necesita más capacidad. La custodia se firma por eslabón y no sustituye al acuse final.",
+  "results": {
+    "noPath8k": {
+      "name": "SIN_CONTACTO_8KB",
+      "messageBytes": 8192,
+      "feasible": false,
+      "flow": 0,
+      "minCutCapacity": 0,
+      "minCut": [],
+      "paths": [],
+      "contacts": [],
+      "nodes": [
+        "ABRAHAM_NL",
+        "JORGE_SE"
+      ],
+      "guarantee": "CONDITIONAL_ON_DECLARED_CONTACT_PLAN",
+      "model": "STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES",
+      "note": "No hay capacidad suficiente antes del plazo bajo el plan declarado; el corte mínimo muestra el cuello de botella."
+    },
+    "gateway8k": {
+      "name": "PASARELA_8KB",
+      "messageBytes": 8192,
+      "feasible": true,
+      "flow": 65536,
+      "minCutCapacity": 65536,
+      "minCut": [
+        {
+          "id": "nl-ble-gateway",
+          "from": "ABRAHAM_NL",
+          "to": "GATEWAY_NL",
+          "tStart": 0,
+          "tEnd": 600000,
+          "capacity": 65536
+        }
+      ],
+      "paths": [
+        {
+          "amount": 65536,
+          "contacts": [
+            "nl-ble-gateway",
+            "nl-gateway-internet",
+            "relay-nl-se",
+            "se-relay-gateway",
+            "se-gateway-ble"
+          ]
+        }
+      ],
+      "contacts": [
+        {
+          "id": "nl-ble-gateway",
+          "from": "ABRAHAM_NL",
+          "to": "GATEWAY_NL",
+          "tStart": 0,
+          "tEnd": 600000,
+          "capacity": 65536
+        },
+        {
+          "id": "nl-gateway-internet",
+          "from": "GATEWAY_NL",
+          "to": "RELAY_NL",
+          "tStart": 600000,
+          "tEnd": 660000,
+          "capacity": 1048576
+        },
+        {
+          "id": "relay-nl-se",
+          "from": "RELAY_NL",
+          "to": "RELAY_SE",
+          "tStart": 660000,
+          "tEnd": 720000,
+          "capacity": 1048576
+        },
+        {
+          "id": "se-relay-gateway",
+          "from": "RELAY_SE",
+          "to": "GATEWAY_SE",
+          "tStart": 720000,
+          "tEnd": 780000,
+          "capacity": 1048576
+        },
+        {
+          "id": "se-gateway-ble",
+          "from": "GATEWAY_SE",
+          "to": "JORGE_SE",
+          "tStart": 780000,
+          "tEnd": 1380000,
+          "capacity": 65536
+        }
+      ],
+      "nodes": [
+        "ABRAHAM_NL",
+        "GATEWAY_NL",
+        "RELAY_NL",
+        "RELAY_SE",
+        "GATEWAY_SE",
+        "JORGE_SE"
+      ],
+      "guarantee": "CONDITIONAL_ON_DECLARED_CONTACT_PLAN",
+      "model": "STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES",
+      "note": "Existe una ruta de contactos con capacidad suficiente bajo el plan declarado."
+    },
+    "gateway300k": {
+      "name": "PASARELA_300KB",
+      "messageBytes": 307200,
+      "feasible": false,
+      "flow": 65536,
+      "minCutCapacity": 65536,
+      "minCut": [
+        {
+          "id": "nl-ble-gateway",
+          "from": "ABRAHAM_NL",
+          "to": "GATEWAY_NL",
+          "tStart": 0,
+          "tEnd": 600000,
+          "capacity": 65536
+        }
+      ],
+      "paths": [
+        {
+          "amount": 65536,
+          "contacts": [
+            "nl-ble-gateway",
+            "nl-gateway-internet",
+            "relay-nl-se",
+            "se-relay-gateway",
+            "se-gateway-ble"
+          ]
+        }
+      ],
+      "contacts": [
+        {
+          "id": "nl-ble-gateway",
+          "from": "ABRAHAM_NL",
+          "to": "GATEWAY_NL",
+          "tStart": 0,
+          "tEnd": 600000,
+          "capacity": 65536
+        },
+        {
+          "id": "nl-gateway-internet",
+          "from": "GATEWAY_NL",
+          "to": "RELAY_NL",
+          "tStart": 600000,
+          "tEnd": 660000,
+          "capacity": 1048576
+        },
+        {
+          "id": "relay-nl-se",
+          "from": "RELAY_NL",
+          "to": "RELAY_SE",
+          "tStart": 660000,
+          "tEnd": 720000,
+          "capacity": 1048576
+        },
+        {
+          "id": "se-relay-gateway",
+          "from": "RELAY_SE",
+          "to": "GATEWAY_SE",
+          "tStart": 720000,
+          "tEnd": 780000,
+          "capacity": 1048576
+        },
+        {
+          "id": "se-gateway-ble",
+          "from": "GATEWAY_SE",
+          "to": "JORGE_SE",
+          "tStart": 780000,
+          "tEnd": 1380000,
+          "capacity": 65536
+        }
+      ],
+      "nodes": [
+        "ABRAHAM_NL",
+        "GATEWAY_NL",
+        "RELAY_NL",
+        "RELAY_SE",
+        "GATEWAY_SE",
+        "JORGE_SE"
+      ],
+      "guarantee": "CONDITIONAL_ON_DECLARED_CONTACT_PLAN",
+      "model": "STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES",
+      "note": "No hay capacidad suficiente antes del plazo bajo el plan declarado; el corte mínimo muestra el cuello de botella."
+    },
+    "mule8k": {
+      "name": "MULA_8KB",
+      "messageBytes": 8192,
+      "feasible": true,
+      "flow": 1048576,
+      "minCutCapacity": 1048576,
+      "minCut": [
+        {
+          "id": "nl-ble-mule",
+          "from": "ABRAHAM_NL",
+          "to": "MULE",
+          "tStart": 0,
+          "tEnd": 3600000,
+          "capacity": 1048576
+        }
+      ],
+      "paths": [
+        {
+          "amount": 1048576,
+          "contacts": [
+            "nl-ble-mule",
+            "mule-se"
+          ]
+        }
+      ],
+      "contacts": [
+        {
+          "id": "nl-ble-mule",
+          "from": "ABRAHAM_NL",
+          "to": "MULE",
+          "tStart": 0,
+          "tEnd": 3600000,
+          "capacity": 1048576
+        },
+        {
+          "id": "mule-se",
+          "from": "MULE",
+          "to": "JORGE_SE",
+          "tStart": 86400000,
+          "tEnd": 90000000,
+          "capacity": 1048576
+        }
+      ],
+      "nodes": [
+        "ABRAHAM_NL",
+        "MULE",
+        "JORGE_SE"
+      ],
+      "guarantee": "CONDITIONAL_ON_DECLARED_CONTACT_PLAN",
+      "model": "STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES",
+      "note": "Existe una ruta de contactos con capacidad suficiente bajo el plan declarado."
+    },
+    "mule300k": {
+      "name": "MULA_300KB",
+      "messageBytes": 307200,
+      "feasible": true,
+      "flow": 1048576,
+      "minCutCapacity": 1048576,
+      "minCut": [
+        {
+          "id": "nl-ble-mule",
+          "from": "ABRAHAM_NL",
+          "to": "MULE",
+          "tStart": 0,
+          "tEnd": 3600000,
+          "capacity": 1048576
+        }
+      ],
+      "paths": [
+        {
+          "amount": 1048576,
+          "contacts": [
+            "nl-ble-mule",
+            "mule-se"
+          ]
+        }
+      ],
+      "contacts": [
+        {
+          "id": "nl-ble-mule",
+          "from": "ABRAHAM_NL",
+          "to": "MULE",
+          "tStart": 0,
+          "tEnd": 3600000,
+          "capacity": 1048576
+        },
+        {
+          "id": "mule-se",
+          "from": "MULE",
+          "to": "JORGE_SE",
+          "tStart": 86400000,
+          "tEnd": 90000000,
+          "capacity": 1048576
+        }
+      ],
+      "nodes": [
+        "ABRAHAM_NL",
+        "MULE",
+        "JORGE_SE"
+      ],
+      "guarantee": "CONDITIONAL_ON_DECLARED_CONTACT_PLAN",
+      "model": "STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES",
+      "note": "Existe una ruta de contactos con capacidad suficiente bajo el plan declarado."
+    }
+  },
+  "custody": {
+    "messageId": "NL-SE-DEMO-01",
+    "gatewayChainOk": true,
+    "gatewayChainReason": null,
+    "gatewayHops": 2,
+    "muleChainOk": true,
+    "muleChainReason": null,
+    "binding": "PINNED_ECDSA_P256",
+    "note": "La custodia prueba la aceptación por cada pasarela/mula; la entrega final exige el acuse cifrado del destinatario."
+  },
+  "limits": [
+    "No es una medición de campo; las capacidades y ventanas son del escenario.",
+    "Las pasarelas requieren Internet y SENDA; la mula requiere una persona que viaje.",
+    "Sin ningún contacto, no hay entrega posible; no se promete cobertura.",
+    "La latencia WAN real no se ha medido; el laboratorio localhost no es una prueba internacional.",
+    "300 KB no cabe por los enlaces BLE del escenario; haría falta Wi-Fi Direct/mula o más contactos.",
+    "La custodia prueba aceptación, no entrega final; el acuse cifrado del destinatario sigue siendo necesario."
+  ]
+}
