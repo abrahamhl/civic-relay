@@ -79,7 +79,7 @@ export const REFERENCE_FIRES = [
       { k: 'avance inicial', v: '≈ 10 acres a las 18:26; pavesas a ≈ 1 milla a las 18:33; > 1.000 acres a las 00:07', src: 'eatonWiki', verificado: true },
       { k: 'aviso', v: 'Altadena oeste recibió la orden después de las 03:00, aunque el fuego avanzaba hacia allí desde ≈ 21:30', src: 'eatonLaTimes', verificado: true },
     ],
-    leccion: 'El fallo fue de umbral de aviso, no de datos: con el frente medido por satélite y el viento del modelo, un umbral dinámico habría avisado horas antes.',
+    leccion: 'El fallo fue de umbral de aviso, no de datos: con el frente medido por satélite y el viento del modelo, un umbral dinámico podría haber avisado antes (hipótesis de SENDA, sin validación retrospectiva independiente).',
   },
   {
     id: 'marshall-2021', nombre: 'Marshall Fire', pais: 'EE. UU. · Colorado', fecha: '2021-12-30', combustible: 'pasto seco y urbanizaciones', satelite: 'goes16',

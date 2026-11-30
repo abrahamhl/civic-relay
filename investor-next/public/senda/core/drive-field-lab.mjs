@@ -542,7 +542,7 @@ export function runFieldLabBattery({
       : `Modo web (sin radio nativa) · Two-Ray 40 m: −${twoRay.pathLossEnvelopeDb} dB · ventana ${twoRay.contactWindowS} s`,
     metrics: { radioCaps, probeStats, twoRay40m: twoRay },
     interpretation: hasNativeRadios
-      ? `Hardware real detectado (${radioCaps.model ?? 'Android'}). A ${vRelKmh} km/h relativos, ventana BLE 40 m = ${twoRay.contactWindowS} s (Doppler ${twoRay.dopplerHz} Hz).`
+      ? `Radio Bluetooth del dispositivo disponible (${radioCaps.model ?? 'Android'}). Cálculo del modelo Two-Ray, no medida: a ${vRelKmh} km/h relativos, ventana BLE 40 m = ${twoRay.contactWindowS} s (Doppler ${twoRay.dopplerHz} Hz).`
       : `Sin puente Android nativo en navegador; modelo Two-Ray declara pérdida ${twoRay.pathLossEnvelopeDb} dB a 40 m y ${twoRay.dopplerHz} Hz Doppler.`,
   });
 
