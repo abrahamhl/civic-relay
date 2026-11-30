@@ -35,7 +35,7 @@ function withBearer(counts, bearers) {
 
 /**
  * Calcula el escenario: exacto, greedy y uniforme, con los mismos portadores y plazo.
- * @param {{bearers?:Array<{id:string,label:string,q:number,latencyMs:number,color:string,kind:string}>, k?:number, budget?:number, deadlineMs?:number, failureModel?:string}} [params]
+ * @param {{bearers?:ReadonlyArray<{id:string,label:string,q:number,latencyMs:number,color:string,kind:string}>, k?:number, budget?:number, deadlineMs?:number, failureModel?:string}} [params]
  */
 export function buildScenario({ bearers = BEARERS, k = DEFAULT_PARAMS.k, budget = DEFAULT_PARAMS.budget, deadlineMs = DEFAULT_PARAMS.deadlineMs, failureModel = DEFAULT_PARAMS.failureModel } = {}) {
   const paths = apiPaths(bearers);
