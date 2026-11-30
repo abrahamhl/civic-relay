@@ -65,6 +65,7 @@ const M = [
   ['radio', 'Planificador de radio', 'Relieve real', 'redes', O],
   ['mulas', 'Autobuses como mulas', 'Datos que viajan', 'redes', O],
   ['reserva', 'Batería de Internet', 'Reserva para sin red', 'redes', C],
+  ['redundancia', 'Redundancia con plazo', 'Laboratorio: reparto k-de-n entre portadores (simulación declarada)', 'redes', O],
   ['dron', 'Censo de radio con dron', 'Quién sigue vivo', 'redes', O],
   ['barrido', 'Dron casa por casa', 'Barrido de señales', 'redes', O],
   ['viaje', 'Viaje sin datos', 'Pasarela de un desconocido', 'redes', O],

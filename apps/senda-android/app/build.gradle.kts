@@ -6,19 +6,32 @@ android {
         applicationId = "eu.senda.field"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        // T5.1: en CI el número de ejecución sube versionCode para que cada APK instale como actualización.
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1-campo"
     }
-    // Firma de PRUEBAS DE CAMPO: clave fija (no secreta, declarada) para que cada APK nuevo se instale
-    // encima del anterior sin desinstalar. NO sirve para tiendas: la clave de publicación irá como secreto.
+    // Firma de PRUEBAS (debug): clave fija y PÚBLICA. Cualquiera puede firmar con ella, así que un APK
+    // de depuración NO se distribuye a terceros (auditoría 2026-11-30, SEC-01).
+    // Firma de PUBLICACIÓN (release): solo desde variables de entorno/secretos de CI; nunca en el repo.
+    val releaseKeystore = System.getenv("SENDA_KEYSTORE_FILE")
     signingConfigs {
         create("fieldtest") {
             storeFile = rootProject.file("senda-test.keystore")
             storePassword = "senda-test"; keyAlias = "senda-test"; keyPassword = "senda-test"
         }
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("SENDA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SENDA_KEY_ALIAS")
+                keyPassword = System.getenv("SENDA_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("fieldtest") }
+        // Sin SENDA_KEYSTORE_FILE el APK release sale SIN firmar (no instalable): nunca con la clave pública.
+        getByName("release") { if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release") }
     }
     // Dos versiones (decisión del fundador, 2026-11-18):
     //  · base: SIN dependencias externas, solo el SDK de Android. Arranque automático por el Bluetooth del coche.

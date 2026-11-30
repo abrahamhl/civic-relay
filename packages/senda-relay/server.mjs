@@ -8,6 +8,18 @@
  * Federación: con PEERS (lista de relés https separada por comas) este relé se sincroniza con los otros cada
  * PEER_INTERVAL_S (60 s). Un sobre que entra por el relé de Suecia aparece en el de España sin intervención.
  * Variables: PORT (8787), DATA_DIR (./data), ALLOWED_ORIGINS (coma; por defecto *), MAX_BODY (2 MB), PEERS, PEER_INTERVAL_S.
+ * Endurecimiento (auditoría 2026-11-30, SEC-05):
+ *  - TRUST_PROXY=1: la IP del cliente sale de la última entrada de X-Forwarded-For (la añade el proxy
+ *    de confianza). Sin él se usa la IP del socket. Detrás de un proxy, sin TRUST_PROXY todos los
+ *    clientes compartirían cubo y un solo abusador frenaría a todos.
+ *  - INGEST_BYTES_PER_IP_HOUR (32 MB): presupuesto de sobres que una IP puede dejar por hora. Pasado el
+ *    límite, el relé sigue entregando lo pendiente pero no acepta más sobres de esa IP.
+ *  - MAX_PER_RECIPIENT (2000): sobres guardados como máximo para un mismo destinatario (anti-inundación
+ *    de un buzón concreto).
+ *  - PEER_TOKENS (coma): si se define, /nostr-sync exige `Authorization: Bearer <token>` de la lista.
+ *    PEER_TOKEN es el que este relé envía a sus pares.
+ *  - El almacén solo desaloja sobres de prioridad igual o menos urgente que el entrante (bundle.mjs).
+ * CORS `*` se mantiene por defecto: la API no usa cookies ni credenciales y el contenido va cifrado.
  */
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
@@ -17,7 +29,7 @@ import { validateEnvelopeShape } from '../senda/src/envelope.mjs';
 import { syncWithRelay, parseRelayList } from '../senda/src/relay-client.mjs';
 import { createNostrRelay } from './nostr-ws.mjs';
 
-export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBody = +(process.env.MAX_BODY ?? 2 * 1024 * 1024), allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '*').split(','), ratePerMin = 120, now = () => Date.now(), peers = parseRelayList(process.env.PEERS ?? ''), peerIntervalMs = 1000 * +(process.env.PEER_INTERVAL_S ?? 60), fetchImpl = globalThis.fetch, pushOnIngest = (process.env.PUSH_ON_INGEST ?? 'true') !== 'false', pushDebounceMs = +(process.env.PUSH_DEBOUNCE_MS ?? 25), sseHeartbeatMs = 25_000, maxSseClients = +(process.env.MAX_SSE_CLIENTS ?? 256) } = {}) {
+export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBody = +(process.env.MAX_BODY ?? 2 * 1024 * 1024), allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '*').split(','), ratePerMin = 120, now = () => Date.now(), peers = parseRelayList(process.env.PEERS ?? ''), peerIntervalMs = 1000 * +(process.env.PEER_INTERVAL_S ?? 60), fetchImpl = globalThis.fetch, pushOnIngest = (process.env.PUSH_ON_INGEST ?? 'true') !== 'false', pushDebounceMs = +(process.env.PUSH_DEBOUNCE_MS ?? 25), sseHeartbeatMs = 25_000, maxSseClients = +(process.env.MAX_SSE_CLIENTS ?? 256), trustProxy = process.env.TRUST_PROXY === '1', ingestBytesPerIpHour = +(process.env.INGEST_BYTES_PER_IP_HOUR ?? 32 * 1024 * 1024), maxPerRecipient = +(process.env.MAX_PER_RECIPIENT ?? 2000), peerTokens = (process.env.PEER_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean), peerToken = process.env.PEER_TOKEN ?? '' } = {}) {
   mkdirSync(dataDir, { recursive: true });
   const file = resolve(dataDir, 'store.json');
   const store = createBundleStore({ owner: 'senda-relay', quotaBytes: 256 * 1024 * 1024, initialCopies: 64 });
@@ -25,7 +37,8 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
   // Buzón Nostr (wss://…/nostr): este servidor es también un relé Nostr más para los buzones cifrados SENDA.
   const nostrFile = resolve(dataDir, 'nostr.json');
   // Empuje inmediato a los demás servidores SENDA al recibir un buzón nuevo de un móvil (la federación periódica es la red de seguridad).
-  const pushToPeers = (ev) => { for (const url of peers) fetchImpl(url + '/nostr-sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ have: [], events: [ev], noReply: true }) }).catch(() => {}); };
+  const peerHeaders = () => ({ 'content-type': 'application/json', ...(peerToken ? { authorization: `Bearer ${peerToken}` } : {}) });
+  const pushToPeers = (ev) => { for (const url of peers) fetchImpl(url + '/nostr-sync', { method: 'POST', headers: peerHeaders(), body: JSON.stringify({ have: [], events: [ev], noReply: true }) }).catch(() => {}); };
   const nostr = createNostrRelay({ onNew: (ev) => pushToPeers(ev), now, snapshot: existsSync(nostrFile) ? JSON.parse(readFileSync(nostrFile, 'utf8')) : [] });
   let dirty = false, nostrCount = nostr.count();
   const flush = () => {
@@ -34,6 +47,17 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
   };
   const timer = setInterval(() => { store.purgeExpired(now()); flush(); }, 5000); timer.unref();
   const buckets = new Map();
+  /** IP del cliente; con TRUST_PROXY, la última de X-Forwarded-For (la que añade nuestro proxy). */
+  const clientIp = (req) => {
+    if (trustProxy) {
+      const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+      if (xff.length) return xff[xff.length - 1];
+    }
+    return req.socket.remoteAddress ?? 'unknown';
+  };
+  /** Presupuesto de bytes de sobres por IP y hora. */
+  const ingestBudget = new Map();
+  const ingestAllowance = (ip) => { const t = now(), b = ingestBudget.get(ip) ?? { bytes: 0, t }; if (t - b.t > 3_600_000) { b.bytes = 0; b.t = t; } ingestBudget.set(ip, b); return b; };
   const allow = (ip) => { const t = now(), b = buckets.get(ip) ?? { n: 0, t }; if (t - b.t > 60_000) { b.n = 0; b.t = t; } b.n++; buckets.set(ip, b); return b.n <= ratePerMin; };
   const validEnv = (e, t) => validateEnvelopeShape(e, { now: t }).ok;
   const validB = (b) => b && typeof b.id === 'string' && Number.isFinite(b.expiresAt) && b.type === 'SENDA_SIGNED_COMMAND' && typeof b.sig === 'string';
@@ -87,12 +111,14 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
         peersOk: last ? last.results.filter((x) => x.ok).length : null,
         features: ['sse-activity-v1', 'push-on-ingest-v1', 'parallel-federation-v1'],
         sseClients: sseClients.size, maxSseClients, pushOnIngest, peerIntervalMs,
+        hardening: { trustProxy, peerAuth: peerTokens.length > 0, maxPerRecipient, ingestBytesPerIpHour },
         federation: last ? { at: last.at, runs: federation.runs, rttMs: Math.max(...last.results.map((x) => x.rttMs ?? 0)) } : { runs: 0 },
       }));
     }
     if (req.method === 'POST' && req.url === '/nostr-sync') {
       // Federación de buzones entre servidores SENDA: {have:[ids], events:[...]} → {events: los que te faltan, have: mis ids}
-      if (!allow(req.socket.remoteAddress)) { res.writeHead(429); return res.end(); }
+      if (!allow(clientIp(req))) { res.writeHead(429); return res.end(); }
+      if (peerTokens.length && !peerTokens.includes(String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, ''))) { res.writeHead(401); return res.end(); }
       let size = 0; const chunks = [];
       for await (const c of req) { size += c.length; if (size > maxBody * 4) { res.writeHead(413); return res.end(); } chunks.push(c); }
       let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { res.writeHead(400); return res.end(); }
@@ -102,12 +128,25 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
       return res.end(JSON.stringify(body.noReply ? { added } : { added, events: nostr.missingFor(have), have: body.wantIds ? nostr.ids() : undefined }));
     }
     if (req.method !== 'POST' || req.url !== '/sync') { res.writeHead(404); return res.end(); }
-    if (!allow(req.socket.remoteAddress)) { res.writeHead(429); return res.end(); }
+    const ip = clientIp(req);
+    if (!allow(ip)) { res.writeHead(429); return res.end(); }
     let size = 0; const chunks = [];
     for await (const c of req) { size += c.length; if (size > maxBody) { res.writeHead(413); return res.end(); } chunks.push(c); }
     let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { res.writeHead(400); return res.end(); }
     const t = now();
-    const envelopes = (Array.isArray(body.envelopes) ? body.envelopes : []).filter((x) => validEnv(x?.env, t)).slice(0, 500);
+    let envelopes = (Array.isArray(body.envelopes) ? body.envelopes : []).filter((x) => validEnv(x?.env, t)).slice(0, 500);
+    // Cuota por destinatario y presupuesto por IP (SEC-05). Lo rechazado no se guarda; la descarga sigue.
+    let throttled = 0;
+    if (envelopes.length) {
+      const perTo = new Map();
+      for (const it of store.list()) perTo.set(it.to, (perTo.get(it.to) ?? 0) + 1);
+      const budget = ingestAllowance(ip);
+      envelopes = envelopes.filter((x) => {
+        const to = x.env.header.to, n = perTo.get(to) ?? 0, bytes = JSON.stringify(x).length;
+        if (n >= maxPerRecipient || budget.bytes + bytes > ingestBytesPerIpHour) { throttled++; return false; }
+        perTo.set(to, n + 1); budget.bytes += bytes; return true;
+      });
+    }
     const broadcasts = (Array.isArray(body.broadcasts) ? body.broadcasts : []).filter(validB).slice(0, 50);
     const receipts = (Array.isArray(body.receipts) ? body.receipts : []).filter((r) => typeof r?.id === 'string' && typeof r?.ackSecret === 'string').slice(0, 1000);
     const summary = {
@@ -131,7 +170,8 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
     const infrastructure = body.role === 'relay' || body.role === 'gateway';
     const out = store.prepareFor(summary, { now: t, maxBytes: 1024 * 1024, infrastructure });
     if (body.wantSummary === true) out.summary = store.summary();
-    res.writeHead(200, { 'content-type': 'application/json' });
+    if (throttled) out.throttled = throttled;
+    res.writeHead(200, { 'content-type': 'application/json', ...(throttled ? { 'x-senda-throttled': String(throttled) } : {}) });
     res.end(JSON.stringify(out));
   });
   /* ---------- federación con otros relés ---------- */
@@ -173,7 +213,7 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
         // Buzones Nostr: 1) le digo qué tengo y pido sus ids; 2) le mando lo que le falta.
         let nostrIn = 0, nostrOut = 0, nostrError = null;
         try {
-          const post = async (b) => { const x = await fetchImpl(url + '/nostr-sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); if (!x.ok) throw new Error(`nostr-sync ${x.status}`); return x.json(); };
+          const post = async (b) => { const x = await fetchImpl(url + '/nostr-sync', { method: 'POST', headers: peerHeaders(), body: JSON.stringify(b) }); if (!x.ok) throw new Error(`nostr-sync ${x.status}`); return x.json(); };
           const r1 = await post({ have: nostr.ids(), wantIds: true });
           nostrIn = await nostr.acceptMany(r1.events);
           const toSend = nostr.missingFor(r1.have ?? []);

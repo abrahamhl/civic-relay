@@ -172,3 +172,14 @@ test('en apagón correlacionado, capar cada portador en k no cambia la probabili
   const r = allocateExact({ paths, k: 3, budget: 9, failureModel: 'CORRELATED_PATH_OUTAGE' });
   assert.ok(r.counts.every((c) => c.count <= 3), 'ningún portador debe superar k bajo apagón correlacionado');
 });
+
+test('empate exacto de probabilidad: gana el portador de menor latencia sea cual sea el orden de entrada', () => {
+  const fast = { id: 'FAST', successProbability: 0.6, latencyMs: 200 };
+  const slow = { id: 'SLOW', successProbability: 0.6, latencyMs: 800 };
+  for (const paths of [[fast, slow], [slow, fast]]) {
+    const r = allocateExact({ paths, k: 1, budget: 1, deadlineMs: 1000 });
+    assert.equal(r.counts.find((c) => c.id === 'FAST').count, 1);
+    assert.equal(r.counts.find((c) => c.id === 'SLOW').count, 0);
+    assert.equal(r.maxLatencyMs, 200);
+  }
+});

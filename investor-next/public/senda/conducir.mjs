@@ -120,7 +120,13 @@ async function initMap() {
   if (!window.maplibregl) return offline('No se pudo cargar el mapa.');
   maplibregl.setWorkerUrl('/senda/vendor/maplibre-gl-4.7.1/maplibre-gl-csp-worker.js');
   registerPmTilesProtocol();
-  const map = new maplibregl.Map({ container: 'map', style: styleFor(LS.get('senda.map.style', 'mapa')), center: [-3.7038, 40.4168], zoom: 12, attributionControl: { compact: true } });
+  // Sin WebGL (móviles antiguos, WebView sin GPU) MapLibre lanza al construir: se cae al radar sin mapa.
+  let map;
+  try {
+    map = new maplibregl.Map({ container: 'map', style: styleFor(LS.get('senda.map.style', 'mapa')), center: [-3.7038, 40.4168], zoom: 12, attributionControl: { compact: true } });
+  } catch {
+    return offline('Este dispositivo no puede dibujar el mapa (sin WebGL): se muestra el radar.');
+  }
   st.map = map;
   const t = setTimeout(() => { if (!st.mapOk) offline('Sin conexión al mapa: se muestra el radar. Puedes cargar un mapa offline (.pmtiles) desde el botón «+».'); }, 10000);
   map.on('load', () => {
@@ -1656,7 +1662,7 @@ $('#labExportBtn')?.addEventListener('click', exportLabAndMap);
 // La tarjeta de abajo cambia de alto (llegada, avisos): los botones flotantes se colocan siempre encima.
 new ResizeObserver(([e]) => document.documentElement.style.setProperty('--bottomH', `${Math.ceil(e.target.getBoundingClientRect().height)}px`)).observe($('#bottom'));
 
-const bootMap = () => setTimeout(() => { initMap(); }, 0);
+const bootMap = () => setTimeout(() => { initMap().catch(() => offline('No se pudo iniciar el mapa: se muestra el radar.')); }, 0);
 if (document.readyState === 'complete') bootMap();
 else window.addEventListener('load', bootMap, { once: true });
 loadIncidents();
