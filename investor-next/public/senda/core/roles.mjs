@@ -40,10 +40,21 @@ export async function verifyCredential(cred, anchors, now, revoked = new Set()) 
   return ok ? { valid: true, orgKind: a.kind, role: cred.role, unit: cred.unit } : { valid: false, reason: 'BAD_SIGNATURE' };
 }
 
+/**
+ * Roles que pueden coordinar (lista cerrada, comparación exacta). Antes se usaba la regex
+ * /COORD|JEFE|MANDO|INCIDENT/i, que aceptaba «NO_COORDINADOR» o «coordinador-en-prácticas»
+ * (auditoría 2026-11-30, SEC-03).
+ */
+export const COORDINATOR_ROLES = Object.freeze([
+  'COORDINADOR', 'COORDINADOR_INCIDENTE', 'COORDINATOR', 'INCIDENT_COMMANDER',
+  'JEFE_INCIDENTE', 'JEFE_INTERVENCION', 'MANDO',
+]);
+export const isCoordinatorRole = (role) => typeof role === 'string' && COORDINATOR_ROLES.includes(role);
+
 /** Actor dentro de una zona, con su nivel de confianza ya evaluado. */
 export async function resolveActor({ userId, credential, anchors, now, declaredCoordinator = false, revoked }) {
   const v = await verifyCredential(credential, anchors, now, revoked);
-  if (v.valid) return { userId, trust: 'VERIFIED_INSTITUTIONAL', orgKind: v.orgKind, role: v.role, unit: v.unit, coordinator: /COORD|JEFE|MANDO|INCIDENT/i.test(v.role) };
+  if (v.valid) return { userId, trust: 'VERIFIED_INSTITUTIONAL', orgKind: v.orgKind, role: v.role, unit: v.unit, coordinator: isCoordinatorRole(v.role) };
   return { userId, trust: declaredCoordinator ? 'VOLUNTEER_UNVERIFIED' : 'CITIZEN', coordinator: declaredCoordinator, credentialIssue: credential ? v.reason : undefined };
 }
 

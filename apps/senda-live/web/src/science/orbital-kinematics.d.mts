@@ -19,6 +19,8 @@ export interface ParsedTle {
   argp: number;
   M: number;
   nRevDay: number;
+  checksumOk?: boolean;
+  basis?: 'TLE_CHECKSUM_VALID' | 'ILLUSTRATIVE_ELEMENTS_NOT_REAL';
 }
 
 export interface ObserverLocation {
@@ -44,8 +46,11 @@ export declare function TLE_CHECKSUM_VALID(line: string): boolean;
 
 /** TLE ILUSTRATIVOS, NO auténticos (7/8 sumas de control inválidas; auditoría 20-11-2026). */
 export declare const ILLUSTRATIVE_TLES: Readonly<Record<string, SatelliteTleRecord>>;
+export declare const TLE_CHECKSUM_VALID: (line: string) => boolean;
 
-export declare function parseTle(name: string, line1: string, line2: string): ParsedTle;
+export declare const ILLUSTRATIVE_TLES: Record<string, SatelliteTleRecord>;
+
+export declare function parseTle(name: string, line1: string, line2: string, opts?: { allowIllustrative?: boolean }): ParsedTle;
 
 export declare function propagateKeplerJ2(el: ParsedTle, timeMs: number): {
   x: number;

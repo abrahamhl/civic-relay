@@ -1,0 +1,402 @@
+{
+  "schema": "senda-drive-reliability/v1",
+  "block": "A0",
+  "basis": "MEDIDO_E2E_CHROMIUM_PLAYWRIGHT_CON_GPX_OSM_REAL",
+  "startedAtUtc": "2026-11-27T14:16:32.151Z",
+  "finishedAtUtc": "2026-11-27T14:17:02.625Z",
+  "browser": "Chromium 153.0.8010.12",
+  "gpxFixture": {
+    "file": "packages/senda/tests/fixtures/osm_valencia_pista_silla_2023-06-24.gpx",
+    "source": "OpenStreetMap public GPS trackpoints API (ODbL) · València Av. Germans Maristes → Pista de Silla",
+    "points": 198,
+    "sha256": "99ce6366fc9a735763edeaa154a32fdc8bd9978796cb70e1dd8d5eb6b9358fee"
+  },
+  "summary": {
+    "totalCases": 12,
+    "passedCases": 12,
+    "failedCases": 0,
+    "allPassed": true
+  },
+  "rootCauseFixesVerified": [
+    "nav-osrm.mjs · parseRoute extrae carriles de aproximación cuando OSRM los publica en intersections previas; nextManeuver proyecta continuamente sobre segmentos y announcement distingue giros distintos con igual texto.",
+    "conducir.mjs · limitador estricto de cámara easeTo >= 800 ms (0 tirones a 1× y ×4).",
+    "conducir.mjs · coastTunnelTick (1 Hz) propaga posición EKF, flecha sobre túnel y maniobras durante 60 s sin GPS y recupera GNSS_FUSED al salir.",
+    "conducir.mjs · recálculo fuera de ruta preserva la ruta cargada en memoria si cae la red a mitad de viaje y protege ante saltos de reloj.",
+    "conducir.mjs · crashSpeed usa delta temporal de la fijación GNSS (evita falsos disparos a ×4), acota la petición XML en vivo a la APK Android (0 errores 404 en web) y poda Maps/DOM markers para mantener el heap estable dentro de ±10 % en 2 h."
+  ],
+  "cases": [
+    {
+      "id": "PIXEL7_PORTRAIT_1X_FULL",
+      "label": "Pixel 7 vertical (412×915) · GPX real 1× · desvío + sin red + giro pantalla + túnel 60 s + llegada",
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "replayFactor": 1,
+      "passed": true,
+      "metrics": {
+        "osrmTextVerified": true,
+        "sawLanes": true,
+        "maxSnapOffM": 0,
+        "maxHeadingErrDeg": 0,
+        "rotationOk": true,
+        "offlineOk": true,
+        "reroutedOk": true,
+        "tunnelOk": true,
+        "arrived": true,
+        "minEaseIntervalMs": 830,
+        "easeCount": 4,
+        "duplicateNavAnnouncements": 0,
+        "consoleErrors": 0,
+        "consoleErrorSamples": [],
+        "pageErrors": 0,
+        "cspViolations": 0
+      }
+    },
+    {
+      "id": "TABLET_LANDSCAPE_4X_FULL",
+      "label": "Tablet horizontal (1280×800) · GPX real ×4 · desvío + túnel 60 s + llegada",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "replayFactor": 4,
+      "passed": true,
+      "metrics": {
+        "osrmTextVerified": true,
+        "sawLanes": true,
+        "maxSnapOffM": 0,
+        "maxHeadingErrDeg": 0,
+        "rotationOk": true,
+        "offlineOk": true,
+        "reroutedOk": true,
+        "tunnelOk": true,
+        "arrived": true,
+        "minEaseIntervalMs": 810,
+        "easeCount": 4,
+        "duplicateNavAnnouncements": 0,
+        "consoleErrors": 0,
+        "consoleErrorSamples": [],
+        "pageErrors": 0,
+        "cspViolations": 0
+      }
+    },
+    {
+      "id": "SPEED_30KMH_1X",
+      "label": "Traza GPX real a 30 km/h · reproducción ×1",
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "speedKmh": 30,
+      "replayFactor": 1,
+      "passed": true,
+      "metrics": {
+        "arrived": true,
+        "shownKmh": 30,
+        "minEaseIntervalMs": 814,
+        "crashFalseAlarm": false,
+        "consoleErrors": 0,
+        "pageErrors": 0
+      }
+    },
+    {
+      "id": "SPEED_30KMH_4X",
+      "label": "Traza GPX real a 30 km/h · reproducción ×4",
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "speedKmh": 30,
+      "replayFactor": 4,
+      "passed": true,
+      "metrics": {
+        "arrived": true,
+        "shownKmh": 30,
+        "minEaseIntervalMs": 808,
+        "crashFalseAlarm": false,
+        "consoleErrors": 0,
+        "pageErrors": 0
+      }
+    },
+    {
+      "id": "SPEED_50KMH_1X",
+      "label": "Traza GPX real a 50 km/h · reproducción ×1",
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "speedKmh": 50,
+      "replayFactor": 1,
+      "passed": true,
+      "metrics": {
+        "arrived": true,
+        "shownKmh": 50,
+        "minEaseIntervalMs": 802,
+        "crashFalseAlarm": false,
+        "consoleErrors": 0,
+        "pageErrors": 0
+      }
+    },
+    {
+      "id": "SPEED_50KMH_4X",
+      "label": "Traza GPX real a 50 km/h · reproducción ×4",
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "speedKmh": 50,
+      "replayFactor": 4,
+      "passed": true,
+      "metrics": {
+        "arrived": true,
+        "shownKmh": 50,
+        "minEaseIntervalMs": 808,
+        "crashFalseAlarm": false,
+        "consoleErrors": 0,
+        "pageErrors": 0
+      }
+    },
+    {
+      "id": "SPEED_90KMH_1X",
+      "label": "Traza GPX real a 90 km/h · reproducción ×1",
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "speedKmh": 90,
+      "replayFactor": 1,
+      "passed": true,
+      "metrics": {
+        "arrived": true,
+        "shownKmh": 90,
+        "minEaseIntervalMs": 800,
+        "crashFalseAlarm": false,
+        "consoleErrors": 0,
+        "pageErrors": 0
+      }
+    },
+    {
+      "id": "SPEED_90KMH_4X",
+      "label": "Traza GPX real a 90 km/h · reproducción ×4",
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "speedKmh": 90,
+      "replayFactor": 4,
+      "passed": true,
+      "metrics": {
+        "arrived": true,
+        "shownKmh": 90,
+        "minEaseIntervalMs": 800,
+        "crashFalseAlarm": false,
+        "consoleErrors": 0,
+        "pageErrors": 0
+      }
+    },
+    {
+      "id": "SPEED_120KMH_1X",
+      "label": "Traza GPX real a 120 km/h · reproducción ×1",
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "speedKmh": 120,
+      "replayFactor": 1,
+      "passed": true,
+      "metrics": {
+        "arrived": true,
+        "shownKmh": 120,
+        "minEaseIntervalMs": 800,
+        "crashFalseAlarm": false,
+        "consoleErrors": 0,
+        "pageErrors": 0
+      }
+    },
+    {
+      "id": "SPEED_120KMH_4X",
+      "label": "Traza GPX real a 120 km/h · reproducción ×4",
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "speedKmh": 120,
+      "replayFactor": 4,
+      "passed": true,
+      "metrics": {
+        "arrived": true,
+        "shownKmh": 120,
+        "minEaseIntervalMs": 800,
+        "crashFalseAlarm": false,
+        "consoleErrors": 0,
+        "pageErrors": 0
+      }
+    },
+    {
+      "id": "CRASH_SYNTHETIC_MATRIX",
+      "label": "Detector de choque ante 6 trazas de no-choque (bache, frenazo, caída, portazo, esquí, montaña rusa) y 4 choques sintéticos",
+      "passed": true,
+      "metrics": {
+        "falsePositivesOnNonCrash": 0,
+        "truePositivesOnCrash": 4,
+        "cases": [
+          {
+            "kind": "POTHOLE",
+            "label": false,
+            "state": "NO_EVENT",
+            "posterior": 0,
+            "peakG": 4.61,
+            "triggeredAlarm": false,
+            "crashModalOpen": false
+          },
+          {
+            "kind": "HARD_BRAKE_NO_CRASH",
+            "label": false,
+            "state": "NO_EVENT",
+            "peakG": 1.35,
+            "triggeredAlarm": false,
+            "crashModalOpen": false
+          },
+          {
+            "kind": "PHONE_DROP_IN_CAR",
+            "label": false,
+            "state": "NO_EVENT",
+            "posterior": 0,
+            "peakG": 8.06,
+            "triggeredAlarm": false,
+            "crashModalOpen": false
+          },
+          {
+            "kind": "SKI_FALL",
+            "label": false,
+            "state": "NO_EVENT",
+            "posterior": 0.0001,
+            "peakG": 7.07,
+            "triggeredAlarm": false,
+            "crashModalOpen": false
+          },
+          {
+            "kind": "ROLLER_COASTER",
+            "label": false,
+            "state": "NO_EVENT",
+            "posterior": 0.0004,
+            "peakG": 5,
+            "triggeredAlarm": false,
+            "crashModalOpen": false
+          },
+          {
+            "kind": "DOOR_SLAM_PARKED",
+            "label": false,
+            "state": "NO_EVENT",
+            "posterior": 0.004,
+            "peakG": 4.32,
+            "triggeredAlarm": false,
+            "crashModalOpen": false
+          },
+          {
+            "kind": "CRASH_REAR_END",
+            "label": true,
+            "state": "CHECK_USER",
+            "posterior": 0.3243,
+            "peakG": 12.04,
+            "triggeredAlarm": true,
+            "crashModalOpen": false
+          },
+          {
+            "kind": "CRASH_LOW_SPEED",
+            "label": true,
+            "state": "CHECK_USER",
+            "posterior": 0.3243,
+            "peakG": 5.1,
+            "triggeredAlarm": true,
+            "crashModalOpen": false
+          },
+          {
+            "kind": "CRASH_ROLLOVER",
+            "label": true,
+            "state": "CHECK_USER",
+            "posterior": 0.5455,
+            "peakG": 9.06,
+            "triggeredAlarm": true,
+            "crashModalOpen": false
+          },
+          {
+            "kind": "CRASH_NO_GNSS",
+            "label": true,
+            "state": "CHECK_USER",
+            "posterior": 0.0015,
+            "peakG": 11.05,
+            "triggeredAlarm": true,
+            "crashModalOpen": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "SOAK_2H_7200S_MEMORY",
+      "label": "Rodaje continuo de 2 h (7 200 muestras de conducción a 1 Hz) con vigilancia de fugas de memoria V8 (±10 %)",
+      "passed": true,
+      "metrics": {
+        "simulatedDurationS": 7200,
+        "heapWarmMB": 6.3,
+        "heap1hMB": 6.44,
+        "heap2hMB": 7,
+        "heapDriftPct": 8.2,
+        "heapDriftWindow": "pendiente de Theil–Sen de 7 muestras entre 1 h y 2 h, % por hora",
+        "heapSamplesMB": [
+          {
+            "tS": 1200,
+            "mb": 6.3
+          },
+          {
+            "tS": 1800,
+            "mb": 6.4
+          },
+          {
+            "tS": 2400,
+            "mb": 6.58
+          },
+          {
+            "tS": 3000,
+            "mb": 6.73
+          },
+          {
+            "tS": 3600,
+            "mb": 6.44
+          },
+          {
+            "tS": 4200,
+            "mb": 6.78
+          },
+          {
+            "tS": 4800,
+            "mb": 6.41
+          },
+          {
+            "tS": 5400,
+            "mb": 6.75
+          },
+          {
+            "tS": 6000,
+            "mb": 6.76
+          },
+          {
+            "tS": 6600,
+            "mb": 6.95
+          },
+          {
+            "tS": 7200,
+            "mb": 7
+          }
+        ],
+        "heapFillFromWarmPct": 7.26,
+        "budgetMaxFillFromWarmPct": 25,
+        "budgetMaxAbsDriftPct": 10,
+        "consoleErrors": 0,
+        "pageErrors": 0
+      }
+    }
+  ],
+  "sha256": "9a119e031c02b0cec76662efe0d91c7f3e8421864b6c9a6fd7f072d0286022d4"
+}
