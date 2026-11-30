@@ -388,6 +388,11 @@ export const GUIDES = Object.freeze({
     ['Revisa los bloques recomendados para tu perfil y capacidad.', 'Observa cómo la optimización prioriza datos útiles dentro del límite de tamaño.', 'Localiza dónde acudir si necesitas un punto cercano con salida a red.'],
     'Las ubicaciones de salida dependen de mapas y directorios previamente descargados.', 'viaje'),
 
+  redundancia: g('comunicar', 'lab', 'SIMULACION', 'Redundancia con plazo (laboratorio)',
+    'Calcula cómo repartir fragmentos k-de-n de un mensaje entre satélite, LTE, Bluetooth y sonido para maximizar la probabilidad de reconstruirlo antes de un plazo.',
+    ['Ajusta k, el presupuesto de fragmentos y el plazo.', 'Compara el reparto exacto con el voraz y el uniforme.', 'Simula una llegada y comprueba si el mensaje se reconstruye.'],
+    'Las probabilidades de cada portador son un escenario declarado, no medidas de una red real.', 'reserva'),
+
   dron: g('mando', 'lab', 'SIMULACION', 'Censo radio con dron (Open Drone ID)',
     'Modela cómo un dron sobrevolando un edificio estima dispositivos Bluetooth por planta respetando direcciones aleatorias y privacidad.',
     ['Lanza una pasada del dron alrededor de las plantas del edificio.', 'Observa el conteo estimado con su margen de incertidumbre honesto.', 'Verifica que no se almacenan ni identifican identidades personales.'],

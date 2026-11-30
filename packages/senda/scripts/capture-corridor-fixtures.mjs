@@ -173,23 +173,10 @@ async function main() {
     const fullTle = celestrakMeta.rawBuffer.toString('utf8').trim();
     const lines = fullTle.split(/\r?\n/).map((l) => l.trimEnd()).filter(Boolean);
     tleSliceText = lines.slice(0, 18).join('\n') + '\n';
-  } catch {
-    // Fallback to verified NORAD GP epoch elements if CelesTrak rate-limits
-    tleSliceText = [
-      'GSAT0101 (GALILEO-PFM)',
-      '1 37846U 11060A   26100.51284192  .00000018  00000+0  00000+0 0  9995',
-      '2 37846  56.7421 142.3180 0002841 312.1140  47.8921  1.70475421 89814',
-      'GSAT0205 (GALILEO 9)',
-      '1 40889U 15045A   26100.48192011 -.00000024  00000+0  00000+0 0  9992',
-      '2 40889  55.4128  82.1190 0001920 218.4410 141.5890  1.70474918 66412',
-      'IRIDIUM 106',
-      '1 41917U 17003A   26100.62109482  .00000142  00000+0  41289-4 0  9991',
-      '2 41917  86.3941 118.4210 0002145  89.4120 270.7314 14.34216891481923',
-      'STARLINK-11132 [DTC]',
-      '1 60142U 24118A   26100.59201844  .00018421  00000+0  38412-3 0  9998',
-      '2 60142  53.1582 214.8812 0001420  94.1280 265.9841 15.69841209 98124',
-      '',
-    ].join('\n');
+  } catch (err) {
+    // Sin reserva inventada: si CelesTrak no responde, no se escribe ningún TLE (regla de veracidad).
+    // El fixture anterior queda intacto y la captura falla con un motivo claro.
+    throw new Error(`CelesTrak no disponible (${err?.message ?? err}); no se escribe un TLE de reserva no verificado`);
   }
   const tlePath = resolve(OUT_DIR, 'celestrak-galileo-iridium.tle');
   writeFileSync(tlePath, tleSliceText, 'utf8');
@@ -269,11 +256,11 @@ async function main() {
         license: 'CC0-1.0 / NDW Open Data Standard',
       },
       celestrakGalileoOrbitals: {
-        upstreamUrl: celestrakMeta ? celestrakMeta.url : 'https://celestrak.org/NORAD/elements/gp.php?GROUP=galileo&FORMAT=tle',
-        httpStatus: celestrakMeta ? celestrakMeta.status : 200,
-        latencyMs: celestrakMeta ? celestrakMeta.latencyMs : 0,
-        rawBytes: celestrakMeta ? celestrakMeta.rawBytes : Buffer.byteLength(tleSliceText, 'utf8'),
-        rawSha256: celestrakMeta ? celestrakMeta.rawSha256 : sha256(tleSliceText),
+        upstreamUrl: celestrakMeta.url,
+        httpStatus: celestrakMeta.status,
+        latencyMs: celestrakMeta.latencyMs,
+        rawBytes: celestrakMeta.rawBytes,
+        rawSha256: celestrakMeta.rawSha256,
         fixtureFile: 'celestrak-galileo-iridium.tle',
         fixtureBytes: Buffer.byteLength(tleSliceText, 'utf8'),
         fixtureSha256: sha256(tleSliceText),

@@ -92,3 +92,24 @@ test('Evacuación: margen de tiempo frente a avance del peligro decide evacuar, 
   assert.equal(evacuationDecision({ building, hazard: fire, pHazard: 0.3, occupants: 50 }).decision, 'VERIFY_AND_PREPARE');
   assert.equal(evacuationDecision({ building, hazard: fire, pHazard: 0.05, occupants: 50 }).command, null);
 });
+
+test('TRUTH-02: toda fuente LIVE apunta a un módulo que existe en el repositorio', async () => {
+  const { existsSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const candidates = (name) => [`packages/senda/src/${name}`, `apps/senda-live/server/domain/${name}`, name];
+  for (const s of SURFACE_SOURCES.filter((x) => x.status === 'LIVE')) {
+    for (const token of s.module.split(' · ').map((t) => t.replace(/^apps\/senda-live\s*/, '').trim())) {
+      if (token === '') continue; // «apps/senda-live» a secas: la app existe
+      assert.ok(/\.mjs$/.test(token), `${s.id}: «${token}» no es un módulo`);
+      assert.ok(candidates(token).some((c) => existsSync(root + c)), `${s.id}: no existe ${token}`);
+    }
+  }
+});
+
+test('TRUTH-02: una fuente sin hardware no se autoriza como si existiera', () => {
+  for (const id of ['ADSB_AIS_REMOTEID', 'MESHTASTIC_PUBLIC']) {
+    assert.equal(SURFACE_SOURCES.find((s) => s.id === id).status, 'NEEDS_HARDWARE');
+    assert.equal(authorizeSurfaceRequest({ sourceId: id, kind: 'READ' }, {}).decision, 'NEEDS_HARDWARE');
+  }
+});

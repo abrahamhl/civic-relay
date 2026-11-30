@@ -1,10 +1,9 @@
 name: SENDA Android (publicar APK)
-# En cada fusión a master compila los APK base y play y los publica en la Release fija
-# «senda-android-latest» (prerelease) con su SHA-256. Firma de PRUEBAS DE CAMPO (no sirve para tiendas).
+# Publicación MANUAL (auditoría 2026-11-30, SEC-01): compila los APK release firmados con la clave de
+# publicación guardada en secretos y los sube a la Release «senda-android-latest» con su SHA-256.
+# Ya no se publican APK de depuración firmados con la clave pública del repositorio.
+# Secretos necesarios: SENDA_UPLOAD_KEYSTORE_B64, SENDA_KEYSTORE_PASSWORD, SENDA_KEY_ALIAS, SENDA_KEY_PASSWORD.
 on:
-  push:
-    branches: [master]
-    paths: ['apps/senda-android/**', 'investor-next/public/senda/**', 'investor-next/public/geo/**', '.github/workflows/senda-android-release.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -24,23 +23,44 @@ jobs:
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
-      - name: Compilar base y play
+      - name: Comprobar que existe la clave de publicación
+        env:
+          KS: ${{ secrets.SENDA_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::error::Falta el secreto SENDA_UPLOAD_KEYSTORE_B64. No se publica nada con la clave de pruebas."
+            exit 1
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/senda-release.jks"
+      - name: Compilar base y play (release firmado)
         working-directory: apps/senda-android
-        run: gradle :app:assembleBaseDebug :app:assemblePlayDebug --no-daemon --stacktrace
+        env:
+          SENDA_KEYSTORE_FILE: ${{ runner.temp }}/senda-release.jks
+          SENDA_KEYSTORE_PASSWORD: ${{ secrets.SENDA_KEYSTORE_PASSWORD }}
+          SENDA_KEY_ALIAS: ${{ secrets.SENDA_KEY_ALIAS }}
+          SENDA_KEY_PASSWORD: ${{ secrets.SENDA_KEY_PASSWORD }}
+        run: gradle :app:assembleBaseRelease :app:assemblePlayRelease --no-daemon --stacktrace
       - name: Reunir archivos, sumas y comprobar la firma
         run: |
           mkdir -p out
-          cp apps/senda-android/app/build/outputs/apk/base/debug/app-base-debug.apk out/senda-base.apk
-          cp apps/senda-android/app/build/outputs/apk/play/debug/app-play-debug.apk out/senda-play.apk
+          cp apps/senda-android/app/build/outputs/apk/base/release/app-base-release.apk out/senda-base.apk
+          cp apps/senda-android/app/build/outputs/apk/play/release/app-play-release.apk out/senda-play.apk
           (cd out && sha256sum senda-base.apk senda-play.apk | tee SHA256SUMS.txt)
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/senda-base.apk | head -3
+          for a in out/senda-base.apk out/senda-play.apk; do
+            CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$a")
+            echo "$CERT" | head -3
+            # Nunca publicar algo firmado con la clave pública de pruebas.
+            # Huella SHA-256 del certificado de la clave PÚBLICA de pruebas (CN=SENDA field test).
+            if echo "$CERT" | grep -qi "45ba31e9eb1e41f7f0250e1bdfebfee5ecc791431ab45a1944fb30bf238bd3f1\|field test"; then echo "::error::$a firmado con la clave de pruebas"; exit 1; fi
+          done
+          rm -f "$RUNNER_TEMP/senda-release.jks"
       - name: Publicar en la Release fija
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           SHORT=$(git rev-parse --short HEAD)
           {
-            echo "Versión de pruebas de campo (firma de pruebas, no certificada). Código: \`$GITHUB_SHA\`"
+            echo "Versión de pruebas de campo (firma de publicación de SENDA; prototipo de investigación, no certificado). Código: \`$GITHUB_SHA\`"
             echo; echo "Compilada: $(date -u +%Y-%m-%dT%H:%MZ)"; echo; echo "SHA-256:"; echo '```'; cat out/SHA256SUMS.txt; echo '```'
             echo; echo "Instalar: https://civic-relay-investor.vercel.app/senda/descargas (o abrir senda-base.apk en el móvil)."
           } > notes.md
