@@ -1,0 +1,302 @@
+{
+  "schema": "senda-research-offline-guarantee/1",
+  "generatedAt": "2026-11-30T00:37:02.178Z",
+  "status": "THEOREM_AND_SIMULATION",
+  "physicalValidation": "SIMULATED_CONTACT_PLAN_REAL_CRYPTO",
+  "source": {
+    "script": "scripts/research-offline-guarantee.mjs",
+    "commit": "0c20eb6",
+    "worktreeDirty": true
+  },
+  "theorem": {
+    "name": "Garantía condicional por flujo máximo en grafo temporal y custodia firmada",
+    "statement": "Dado un plan de contactos declarado, existe una ruta de almacenar-y-reenviar que entrega M bytes antes del plazo si y solo si el flujo máximo del grafo temporal es ≥ M. La cadena de custodia ECDSA P-256 prueba qué portador aceptó el sobre en cada salto, no la entrega final.",
+    "proofSketch": [
+      "El grafo temporal tiene un vértice por (nodo, instante), aristas de espera infinitas y aristas de contacto con la capacidad del contacto.",
+      "El flujo máximo integral es la cantidad máxima de bytes que puede atravesar el plan; el corte mínimo es un certificado de imposibilidad.",
+      "La custodia se firma sobre una serialización canónica que liga mensaje, emisor, destinatario, portador, salto y caducidad; la verificación fija la tarjeta de contacto esperada."
+    ],
+    "assumptions": [
+      "Los contactos del plan ocurren; las capacidades son del escenario, no medidas.",
+      "Almacenamiento ilimitado y sin fallos durante la custodia.",
+      "El móvil limpio tiene radios locales (BLE/Wi-Fi Direct) o un portador físico (QR, sonido, USB/mula); no tiene SIM ni Wi-Fi de infraestructura."
+    ],
+    "notClaimed": "No se garantiza que los contactos ocurran, ni entrega sin ningún contacto, ni cobertura, ni 112, ni satélite directo sin hardware/SIM."
+  },
+  "contactPlan": {
+    "nodes": [
+      "PHONE",
+      "NEIGHBOR_BLE",
+      "MULE_BLE",
+      "NEIGHBOR_WIFI",
+      "MULE_WIFI",
+      "DEST"
+    ],
+    "contacts": [
+      {
+        "id": "ble-phone-neighbor",
+        "from": "PHONE",
+        "to": "NEIGHBOR_BLE",
+        "tStart": 0,
+        "tEnd": 600000,
+        "capacity": 32768
+      },
+      {
+        "id": "ble-neighbor-mule",
+        "from": "NEIGHBOR_BLE",
+        "to": "MULE_BLE",
+        "tStart": 3600000,
+        "tEnd": 3700000,
+        "capacity": 1048576
+      },
+      {
+        "id": "ble-mule-dest",
+        "from": "MULE_BLE",
+        "to": "DEST",
+        "tStart": 21600000,
+        "tEnd": 21700000,
+        "capacity": 1048576
+      },
+      {
+        "id": "wifi-phone-neighbor",
+        "from": "PHONE",
+        "to": "NEIGHBOR_WIFI",
+        "tStart": 0,
+        "tEnd": 600000,
+        "capacity": 262144
+      },
+      {
+        "id": "wifi-neighbor-mule",
+        "from": "NEIGHBOR_WIFI",
+        "to": "MULE_WIFI",
+        "tStart": 7200000,
+        "tEnd": 7300000,
+        "capacity": 1048576
+      },
+      {
+        "id": "wifi-mule-dest",
+        "from": "MULE_WIFI",
+        "to": "DEST",
+        "tStart": 25200000,
+        "tEnd": 25300000,
+        "capacity": 1048576
+      }
+    ],
+    "startTime": 0,
+    "deadline": 86400000,
+    "source": "PHONE",
+    "sink": "DEST",
+    "smallMessage": {
+      "messageBytes": 8192,
+      "feasible": true,
+      "flow": 294912,
+      "minCutCapacity": 294912,
+      "minCut": [
+        {
+          "id": "ble-phone-neighbor",
+          "from": "PHONE",
+          "to": "NEIGHBOR_BLE",
+          "tStart": 0,
+          "tEnd": 600000,
+          "capacity": 32768
+        },
+        {
+          "id": "wifi-phone-neighbor",
+          "from": "PHONE",
+          "to": "NEIGHBOR_WIFI",
+          "tStart": 0,
+          "tEnd": 600000,
+          "capacity": 262144
+        }
+      ],
+      "contactsEvaluated": 6,
+      "paths": [
+        {
+          "amount": 32768,
+          "contacts": [
+            {
+              "id": "ble-phone-neighbor",
+              "from": "PHONE",
+              "to": "NEIGHBOR_BLE",
+              "tStart": 0,
+              "tEnd": 600000,
+              "capacity": 32768
+            },
+            {
+              "id": "ble-neighbor-mule",
+              "from": "NEIGHBOR_BLE",
+              "to": "MULE_BLE",
+              "tStart": 3600000,
+              "tEnd": 3700000,
+              "capacity": 1048576
+            },
+            {
+              "id": "ble-mule-dest",
+              "from": "MULE_BLE",
+              "to": "DEST",
+              "tStart": 21600000,
+              "tEnd": 21700000,
+              "capacity": 1048576
+            }
+          ]
+        },
+        {
+          "amount": 262144,
+          "contacts": [
+            {
+              "id": "wifi-phone-neighbor",
+              "from": "PHONE",
+              "to": "NEIGHBOR_WIFI",
+              "tStart": 0,
+              "tEnd": 600000,
+              "capacity": 262144
+            },
+            {
+              "id": "wifi-neighbor-mule",
+              "from": "NEIGHBOR_WIFI",
+              "to": "MULE_WIFI",
+              "tStart": 7200000,
+              "tEnd": 7300000,
+              "capacity": 1048576
+            },
+            {
+              "id": "wifi-mule-dest",
+              "from": "MULE_WIFI",
+              "to": "DEST",
+              "tStart": 25200000,
+              "tEnd": 25300000,
+              "capacity": 1048576
+            }
+          ]
+        }
+      ],
+      "guarantee": "CONDITIONAL_ON_DECLARED_CONTACT_PLAN",
+      "model": "STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES",
+      "note": "Existe una ruta de contactos con capacidad suficiente bajo el plan declarado."
+    },
+    "largeMessage": {
+      "messageBytes": 307200,
+      "feasible": false,
+      "flow": 294912,
+      "minCutCapacity": 294912,
+      "minCut": [
+        {
+          "id": "ble-phone-neighbor",
+          "from": "PHONE",
+          "to": "NEIGHBOR_BLE",
+          "tStart": 0,
+          "tEnd": 600000,
+          "capacity": 32768
+        },
+        {
+          "id": "wifi-phone-neighbor",
+          "from": "PHONE",
+          "to": "NEIGHBOR_WIFI",
+          "tStart": 0,
+          "tEnd": 600000,
+          "capacity": 262144
+        }
+      ],
+      "contactsEvaluated": 6,
+      "paths": [
+        {
+          "amount": 32768,
+          "contacts": [
+            {
+              "id": "ble-phone-neighbor",
+              "from": "PHONE",
+              "to": "NEIGHBOR_BLE",
+              "tStart": 0,
+              "tEnd": 600000,
+              "capacity": 32768
+            },
+            {
+              "id": "ble-neighbor-mule",
+              "from": "NEIGHBOR_BLE",
+              "to": "MULE_BLE",
+              "tStart": 3600000,
+              "tEnd": 3700000,
+              "capacity": 1048576
+            },
+            {
+              "id": "ble-mule-dest",
+              "from": "MULE_BLE",
+              "to": "DEST",
+              "tStart": 21600000,
+              "tEnd": 21700000,
+              "capacity": 1048576
+            }
+          ]
+        },
+        {
+          "amount": 262144,
+          "contacts": [
+            {
+              "id": "wifi-phone-neighbor",
+              "from": "PHONE",
+              "to": "NEIGHBOR_WIFI",
+              "tStart": 0,
+              "tEnd": 600000,
+              "capacity": 262144
+            },
+            {
+              "id": "wifi-neighbor-mule",
+              "from": "NEIGHBOR_WIFI",
+              "to": "MULE_WIFI",
+              "tStart": 7200000,
+              "tEnd": 7300000,
+              "capacity": 1048576
+            },
+            {
+              "id": "wifi-mule-dest",
+              "from": "MULE_WIFI",
+              "to": "DEST",
+              "tStart": 25200000,
+              "tEnd": 25300000,
+              "capacity": 1048576
+            }
+          ]
+        }
+      ],
+      "guarantee": "CONDITIONAL_ON_DECLARED_CONTACT_PLAN",
+      "model": "STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES",
+      "note": "No hay capacidad suficiente antes del plazo bajo el plan declarado; el corte mínimo muestra el cuello de botella."
+    }
+  },
+  "custody": {
+    "messageId": "OFFLINE-CLEAN-PHONE-01",
+    "hops": 2,
+    "chainOk": true,
+    "chainReason": null,
+    "chainHops": 2,
+    "tamperedRejected": true,
+    "tamperedReason": "BAD_SIGNATURE",
+    "binding": "PINNED_ECDSA_P256",
+    "note": "La custodia prueba que el portador aceptó el sobre; la entrega final exige el acuse cifrado del destinatario."
+  },
+  "cleanPhone": {
+    "availableWithoutNetwork": [
+      "BLE (GATT/anuncios)",
+      "Wi-Fi Direct / Wi-Fi Aware si el dispositivo lo soporta",
+      "QR/cámara",
+      "sonido (altavoz/micrófono)",
+      "USB OTG / almacenamiento físico / mula"
+    ],
+    "notAvailableWithoutNetworkOrHardware": [
+      "LTE/5G sin SIM ni cobertura",
+      "Wi-Fi de infraestructura",
+      "satélite directo al móvil sin hardware/SIM/servicio",
+      "llamada al 112 sin red ni SIM",
+      "Internet"
+    ],
+    "note": "Son capacidades de escenario/estándar; no se han medido en este entorno. Sin ningún contacto físico, el flujo es 0 y no hay entrega."
+  },
+  "limitations": [
+    "El plan de contactos y las capacidades son un escenario declarado; no son mediciones de campo.",
+    "El flujo máximo garantiza entrega condicionada al plan; no crea contactos.",
+    "La custodia no sustituye al acuse final del destinatario; un portador podría perder el sobre después de firmar.",
+    "No se modela adversario activo, jamming, colusión, correlación de fallos ni agotamiento de batería.",
+    "ECDSA P-256 no es post-cuántica; no hay revisión formal ni certificación.",
+    "No se ha probado en Android real ni con radios reales."
+  ]
+}

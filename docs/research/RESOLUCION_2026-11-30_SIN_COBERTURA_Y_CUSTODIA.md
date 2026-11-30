@@ -5,7 +5,7 @@
 **Estado:** teorema demostrado bajo un plan de contactos declarado + criptografía real ejecutada en pruebas + escenario simulado. **No hay validación de campo, ni certificación, ni garantía absoluta sin contactos.**
 
 - Código: `packages/senda/src/temporal-flow.mjs`, `packages/senda/src/custody-receipt.mjs`
-- Pruebas: `packages/senda/tests/temporal-flow.test.mjs` (10/10), `packages/senda/tests/custody-receipt.test.mjs` (7/7)
+- Pruebas: `packages/senda/tests/temporal-flow.test.mjs` (12/12), `packages/senda/tests/custody-receipt.test.mjs` (7/7)
 - Experimento: `scripts/research-offline-guarantee.mjs`
 - Evidencia: `evidence/research/latest-offline.json`
 
@@ -26,7 +26,7 @@ En el escenario medido por el código (6 nodos, 6 contactos, plazo 24 h):
 | 8 KB | **Sí** | 294 912 B | 294 912 B | — |
 | 300 KB | **No** | 294 912 B | 294 912 B | BLE del móvil y Wi-Fi Direct del móvil |
 
-La cadena de custodia de 2 saltos se verificó con las tarjetas de contacto; un recibo manipulado se rechazó. La custodia no sustituye al acuse final.
+La cadena de custodia de 2 saltos se verificó con las tarjetas de contacto; un recibo manipulado se rechazó. El schedule extrae las dos rutas de capacidad máxima (BLE→mula→destino y Wi-Fi Direct→mula→destino). La custodia no sustituye al acuse final.
 
 ---
 
@@ -160,7 +160,7 @@ Estos números son de un **escenario declarado**; no son medidas de radio ni de 
 - **Motorola / misión crítica:** el valor no es «tener un bearer», sino demostrar qué entrega es posible con los contactos disponibles y auditar la custodia. El flujo temporal y los recibos dan una respuesta verificable.
 - **Airbus / defensa:** planes de contacto heterogéneos, con mulas y enlaces intermitentes; el corte mínimo señala el punto débil y la custodia deja rastro.
 - **Protección civil europea:** un móvil limpio puede usar BLE/Wi-Fi Direct/QR/sonido y una mula; la garantía es condicional al plan, no una promesa de cobertura.
-- **Lo que un CTO puede verificar:** teorema, código, 17 pruebas, evidencia JSON con commit y límites. No hace falta creer una diapositiva.
+- **Lo que un CTO puede verificar:** teorema, código, 19 pruebas, evidencia JSON con commit y límites. No hace falta creer una diapositiva.
 
 No se afirma acuerdo, piloto ni certificación con Motorola, Airbus, AirDefense ni la UE.
 

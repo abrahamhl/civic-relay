@@ -1,11 +1,11 @@
 {
   "schema": "senda-research-offline-guarantee/1",
-  "generatedAt": "2026-11-30T00:33:07.530Z",
+  "generatedAt": "2026-11-30T00:37:02.178Z",
   "status": "THEOREM_AND_SIMULATION",
   "physicalValidation": "SIMULATED_CONTACT_PLAN_REAL_CRYPTO",
   "source": {
     "script": "scripts/research-offline-guarantee.mjs",
-    "commit": "1f215f1",
+    "commit": "0c20eb6",
     "worktreeDirty": true
   },
   "theorem": {
@@ -110,6 +110,66 @@
         }
       ],
       "contactsEvaluated": 6,
+      "paths": [
+        {
+          "amount": 32768,
+          "contacts": [
+            {
+              "id": "ble-phone-neighbor",
+              "from": "PHONE",
+              "to": "NEIGHBOR_BLE",
+              "tStart": 0,
+              "tEnd": 600000,
+              "capacity": 32768
+            },
+            {
+              "id": "ble-neighbor-mule",
+              "from": "NEIGHBOR_BLE",
+              "to": "MULE_BLE",
+              "tStart": 3600000,
+              "tEnd": 3700000,
+              "capacity": 1048576
+            },
+            {
+              "id": "ble-mule-dest",
+              "from": "MULE_BLE",
+              "to": "DEST",
+              "tStart": 21600000,
+              "tEnd": 21700000,
+              "capacity": 1048576
+            }
+          ]
+        },
+        {
+          "amount": 262144,
+          "contacts": [
+            {
+              "id": "wifi-phone-neighbor",
+              "from": "PHONE",
+              "to": "NEIGHBOR_WIFI",
+              "tStart": 0,
+              "tEnd": 600000,
+              "capacity": 262144
+            },
+            {
+              "id": "wifi-neighbor-mule",
+              "from": "NEIGHBOR_WIFI",
+              "to": "MULE_WIFI",
+              "tStart": 7200000,
+              "tEnd": 7300000,
+              "capacity": 1048576
+            },
+            {
+              "id": "wifi-mule-dest",
+              "from": "MULE_WIFI",
+              "to": "DEST",
+              "tStart": 25200000,
+              "tEnd": 25300000,
+              "capacity": 1048576
+            }
+          ]
+        }
+      ],
       "guarantee": "CONDITIONAL_ON_DECLARED_CONTACT_PLAN",
       "model": "STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES",
       "note": "Existe una ruta de contactos con capacidad suficiente bajo el plan declarado."
@@ -138,6 +198,66 @@
         }
       ],
       "contactsEvaluated": 6,
+      "paths": [
+        {
+          "amount": 32768,
+          "contacts": [
+            {
+              "id": "ble-phone-neighbor",
+              "from": "PHONE",
+              "to": "NEIGHBOR_BLE",
+              "tStart": 0,
+              "tEnd": 600000,
+              "capacity": 32768
+            },
+            {
+              "id": "ble-neighbor-mule",
+              "from": "NEIGHBOR_BLE",
+              "to": "MULE_BLE",
+              "tStart": 3600000,
+              "tEnd": 3700000,
+              "capacity": 1048576
+            },
+            {
+              "id": "ble-mule-dest",
+              "from": "MULE_BLE",
+              "to": "DEST",
+              "tStart": 21600000,
+              "tEnd": 21700000,
+              "capacity": 1048576
+            }
+          ]
+        },
+        {
+          "amount": 262144,
+          "contacts": [
+            {
+              "id": "wifi-phone-neighbor",
+              "from": "PHONE",
+              "to": "NEIGHBOR_WIFI",
+              "tStart": 0,
+              "tEnd": 600000,
+              "capacity": 262144
+            },
+            {
+              "id": "wifi-neighbor-mule",
+              "from": "NEIGHBOR_WIFI",
+              "to": "MULE_WIFI",
+              "tStart": 7200000,
+              "tEnd": 7300000,
+              "capacity": 1048576
+            },
+            {
+              "id": "wifi-mule-dest",
+              "from": "MULE_WIFI",
+              "to": "DEST",
+              "tStart": 25200000,
+              "tEnd": 25300000,
+              "capacity": 1048576
+            }
+          ]
+        }
+      ],
       "guarantee": "CONDITIONAL_ON_DECLARED_CONTACT_PLAN",
       "model": "STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES",
       "note": "No hay capacidad suficiente antes del plazo bajo el plan declarado; el corte mínimo muestra el cuello de botella."
@@ -179,5 +299,5 @@
     "ECDSA P-256 no es post-cuántica; no hay revisión formal ni certificación.",
     "No se ha probado en Android real ni con radios reales."
   ],
-  "evidenceFile": "evidence/research/2026-11-30/offline-guarantee-2026-11-30T00-33-08-244Z.json"
+  "evidenceFile": "evidence/research/2026-11-30/offline-guarantee-2026-11-30T00-37-02-686Z.json"
 }

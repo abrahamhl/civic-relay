@@ -103,11 +103,51 @@ function createDinic(n) {
   return { g, edges, addEdge, maxFlow, reachableFrom };
 }
 
+function extractFlowPaths(din, s, t) {
+  const flowLeft = new Map();
+  for (const e of din.edges) {
+    if (!e.forward || e.origCap <= 0) continue;
+    const f = e.origCap - e.cap;
+    if (f > 1e-9) flowLeft.set(e, f);
+  }
+  const paths = [];
+  for (let guard = 0; guard < din.edges.length + 8; guard++) {
+    const path = [], seen = new Set();
+    const dfs = (v) => {
+      if (v === t) return true;
+      if (seen.has(v)) return false;
+      seen.add(v);
+      for (const e of din.g[v]) {
+        if (!e.forward || (flowLeft.get(e) ?? 0) <= 1e-9) continue;
+        path.push(e);
+        if (dfs(e.to)) return true;
+        path.pop();
+      }
+      return false;
+    };
+    if (!dfs(s)) break;
+    let amount = Infinity;
+    for (const e of path) amount = Math.min(amount, flowLeft.get(e) ?? 0);
+    if (!Number.isFinite(amount) || amount <= 1e-9) break;
+    for (const e of path) flowLeft.set(e, (flowLeft.get(e) ?? 0) - amount);
+    const contacts = path
+      .filter((e) => e.meta.kind === 'contact')
+      .map((e) => ({
+        id: e.meta.contact.id ?? `${e.meta.contact.from}->${e.meta.contact.to}`,
+        from: e.meta.contact.from, to: e.meta.contact.to,
+        tStart: e.meta.contact.tStart, tEnd: e.meta.contact.tEnd,
+        capacity: e.meta.contact.capacity,
+      }));
+    if (contacts.length) paths.push({ amount, contacts });
+  }
+  return paths;
+}
+
 /**
  * Flujo máximo en un plan de contactos con almacenamiento.
  * @param {{nodes:string[], contacts:Array<{from:string,to:string,tStart:number,tEnd:number,capacity:number,id?:string}>, source:string, sink:string, startTime:number, deadline:number, messageBytes?:number}} plan
  */
-export function temporalMaxFlow({ nodes, contacts, source, sink, startTime, deadline, messageBytes }) {
+export function temporalMaxFlow({ nodes, contacts, source, sink, startTime, deadline, messageBytes, withSchedule = false }) {
   assertPlan({ nodes, contacts, source, sink, startTime, deadline });
   if (messageBytes !== undefined) assertPositive('messageBytes', messageBytes);
   if (source === sink) {
@@ -149,6 +189,7 @@ export function temporalMaxFlow({ nodes, contacts, source, sink, startTime, dead
   const s = vid(source, startTime), t = vid(sink, deadline);
   const flow = din.maxFlow(s, t);
   const reach = din.reachableFrom(s);
+  const paths = withSchedule ? extractFlowPaths(din, s, t) : undefined;
   const minCut = din.edges
     .filter((e) => e.meta.kind === 'contact' && reach[e.from] && !reach[e.to] && e.origCap > EPS)
     .map((e) => ({
@@ -169,6 +210,7 @@ export function temporalMaxFlow({ nodes, contacts, source, sink, startTime, dead
     contactsEvaluated: active.length,
     contactsTotal: contacts.length,
     times,
+    ...(withSchedule ? { paths } : {}),
     model: 'STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES',
     guarantee: 'CONDITIONAL_ON_DECLARED_CONTACT_PLAN',
     note: feasible

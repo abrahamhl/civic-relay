@@ -117,3 +117,30 @@ test('entradas inválidas fallan en voz alta', () => {
   assert.throws(() => temporalMaxFlow({ nodes: ['A', 'B'], contacts: [{ from: 'A', to: 'B', tStart: 1, tEnd: 2, capacity: 0 }], source: 'A', sink: 'B', startTime: 0, deadline: 10 }), /capacity/);
   assert.throws(() => temporalMaxFlow({ nodes: ['A', 'B'], contacts: [], source: 'A', sink: 'B', startTime: 10, deadline: 10 }), /deadline/);
 });
+
+test('el schedule extrae los contactos reales y la suma coincide con el flujo', () => {
+  const r = temporalMaxFlow(plan([
+    { id: 'a-b', from: 'A', to: 'B', tStart: 5, tEnd: 10, capacity: 80 },
+    { id: 'b-d', from: 'B', to: 'D', tStart: 40, tEnd: 50, capacity: 60 },
+  ], { messageBytes: 60, withSchedule: true }));
+  assert.equal(r.flow, 60);
+  assert.equal(r.paths.length, 1);
+  assert.equal(r.paths[0].amount, 60);
+  assert.deepEqual(r.paths[0].contacts.map((c) => c.id), ['a-b', 'b-d']);
+  assert.equal(r.paths.reduce((a, p) => a + p.amount, 0), r.flow);
+});
+
+test('el schedule separa capacidades en paralelo y no inventa caminos sin flujo', () => {
+  const r = temporalMaxFlow(plan([
+    { id: 'p1', from: 'A', to: 'D', tStart: 1, tEnd: 10, capacity: 60 },
+    { id: 'p2', from: 'A', to: 'D', tStart: 2, tEnd: 20, capacity: 50 },
+  ], { messageBytes: 110, withSchedule: true }));
+  assert.equal(r.flow, 110);
+  assert.equal(r.paths.reduce((a, p) => a + p.amount, 0), 110);
+  assert.deepEqual(r.paths.map((p) => p.amount).sort((a, b) => a - b), [50, 60]);
+  const none = temporalMaxFlow(plan([
+    { id: 'a-b', from: 'A', to: 'B', tStart: 1, tEnd: 2, capacity: 10 },
+  ], { withSchedule: true }));
+  assert.equal(none.flow, 0);
+  assert.deepEqual(none.paths, []);
+});

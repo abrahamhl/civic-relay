@@ -44,7 +44,7 @@ const CONTACTS = [
 const BASE = { nodes: NODES, contacts: CONTACTS, source: 'PHONE', sink: 'DEST', startTime: 0, deadline: DAY };
 
 function contactResult(messageBytes) {
-  const r = temporalMaxFlow({ ...BASE, messageBytes });
+  const r = temporalMaxFlow({ ...BASE, messageBytes, withSchedule: true });
   return {
     messageBytes,
     feasible: r.feasible,
@@ -52,6 +52,7 @@ function contactResult(messageBytes) {
     minCutCapacity: r.minCutCapacity,
     minCut: r.minCut,
     contactsEvaluated: r.contactsEvaluated,
+    paths: r.paths,
     guarantee: r.guarantee,
     model: r.model,
     note: r.note,
@@ -162,6 +163,7 @@ async function main() {
   console.log(`Plan: ${NODES.length} nodos, ${CONTACTS.length} contactos, plazo ${DAY / 3_600_000} h`);
   console.log(`8 KB: ${small.feasible ? 'FACTIBLE' : 'NO'} · flujo ${small.flow} B · corte ${small.minCutCapacity} B`);
   console.log(`300 KB: ${large.feasible ? 'FACTIBLE' : 'NO'} · flujo ${large.flow} B · corte ${large.minCutCapacity} B · cuello ${large.minCut.map((c) => c.id).join(', ')}`);
+  console.log(`Rutas de capacidad máxima: ${small.paths.map((p) => p.contacts.map((c) => c.id).join('→')).join(' ; ')}`);
   console.log(`Custodia: cadena ${custody.chainOk ? 'verificada' : 'RECHAZADA'} (${custody.chainReason ?? 'ok'}), saltos ${custody.chainHops}, manipulado ${custody.tamperedRejected ? 'rechazado' : 'ACEPTADO'}`);
   console.log(`evidencia: ${relative(ROOT, file)}`);
 }
