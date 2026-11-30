@@ -9,10 +9,11 @@
  */
 import { sealMessage } from './core/envelope.mjs';
 import { verifyCredential, encodeCode, decodeCode, CODE } from './core/roles.mjs';
-import { signCommand, evaluateCommand, keyThumb, buildResidentResponse, aggregateResponses, RESPONSE_PREFIX, ACTIONS as CMD_ACTIONS } from './core/remote-command.mjs';
+import { signCommand, evaluateCommand, keyThumb, buildResidentResponse, aggregateResponses, RESPONSE_PREFIX, ACTIONS as CMD_ACTIONS, remoteCommandsEnabled, REMOTE_COMMANDS_DISABLED_TEXT } from './core/remote-command.mjs';
 import { prepareBuilding, locateAccessPoints, FLOOR_HEIGHT_M } from './core/building-twin.mjs';
 import { relayActivation } from './core/zones.mjs';
 import { packContact } from './core/envelope.mjs';
+import { syncAllRelays, parseRelayList, createAutoSync, subscribeRelayEvents } from './core/relay-client.mjs';
 import { emit } from './audio.mjs';
 import { beaconIdOf, nativeActionLink, parseSurvey } from './core/beacon.mjs';
 
@@ -22,6 +23,9 @@ const STATUS_ES = { SAFE: 'Estoy bien', NEED_HELP: 'Necesito ayuda', TRAPPED: 'E
 export function initCoordination(app) {
   const { S, kv, $, toast, persist, render, esc } = app;
   const now = () => Date.now();
+  const RELAY_CLIENT_ID = globalThis.crypto?.randomUUID?.() ?? `senda-${Math.random().toString(36).slice(2)}`;
+  let relayEventSubs = [];
+  let wakeTimer = null;
   const save = async () => { await kv.set('profile', S.profile); await kv.set('anchors', S.anchors); await kv.set('coord', S.coord); await kv.set('responses', S.responses); await kv.set('cmdLog', S.cmdLog); await kv.set('relayUrl', S.relayUrl); await persist(); };
 
   async function load() {
@@ -37,10 +41,14 @@ export function initCoordination(app) {
   /* ---------- residente: recibir una alerta/orden firmada ---------- */
   async function handleBroadcast(cmd, via) {
     if (S.seenCmds.has(cmd.id)) return;
+    if (!remoteCommandsEnabled()) {
+      S.cmdLog.unshift({ id: cmd.id, at: now(), via, accepted: false, reason: 'DISABLED_PUBLIC', message: cmd.message, issuer: null });
+      S.cmdLog = S.cmdLog.slice(0, 50); S.seenCmds.add(cmd.id); await save(); render();
+      return;
+    }
     const battery = await navigator.getBattery?.().then((b) => Math.round(b.level * 100)).catch(() => null) ?? null;
     const zone = relayActivation({ zones: S.zones, position: S.pos ?? { lat: 0, lon: 0 }, consent: S.consent, now: now() });
-    const targetsMyBuilding = !!cmd.target?.buildingId && cmd.target.buildingId === S.profile.buildingId;
-    const ev = await evaluateCommand(cmd, { anchors: S.anchors, consent: { remoteCommands: S.profile.consentRemote }, inDeclaredZone: zone.relayActive || targetsMyBuilding,
+    const ev = await evaluateCommand(cmd, { anchors: S.anchors, consent: { remoteCommands: S.profile.consentRemote }, inDeclaredZone: zone.relayActive, // SEC-04: apuntar a mi edificio NO sustituye a una zona declarada
       battery: battery ?? 100, radios: {}, me: { buildingId: S.profile.buildingId, floor: S.profile.floor }, seen: S.seenCmds, now: now() });
     S.cmdLog.unshift({ id: cmd.id, at: now(), via, accepted: ev.accepted, reason: ev.reason ?? null, message: cmd.message, issuer: ev.issuer ?? null });
     S.cmdLog = S.cmdLog.slice(0, 50); S.seenCmds.add(cmd.id); await save(); render();
@@ -111,6 +119,7 @@ export function initCoordination(app) {
   const parseFloors = (t) => { const out = new Set(); for (const part of String(t).split(',').map((x) => x.trim()).filter(Boolean)) { const [a, b] = part.split('-').map(Number); if (Number.isFinite(a)) for (let f = a; f <= (Number.isFinite(b) ? b : a); f++) out.add(f); } return out.size ? [...out].sort((x, y) => x - y) : null; };
 
   async function sendAlert() {
+    if (!remoteCommandsEnabled()) return toast(REMOTE_COMMANDS_DISABLED_TEXT, 6000);
     const st = await coordStatus(); if (!st.ok) return toast(st.text, 5000);
     const actions = [...document.querySelectorAll('#co-actions input:checked')].map((i) => i.value);
     const target = { buildingId: $('#co-building').value.trim() || null, floors: parseFloors($('#co-floors').value) };
@@ -133,18 +142,54 @@ export function initCoordination(app) {
   }
 
   /* ---------- relé por Internet ---------- */
-  async function syncRelay() {
-    const url = ($('#relay-url').value.trim() || S.relayUrl).replace(/\/$/, ''); if (!url) return toast('Indica la dirección del relé');
-    S.relayUrl = url; await save();
-    const p = S.store.prepareFor({ owner: 'senda-relay', ids: [], receipts: [], broadcasts: [] }, { now: now() });
-    const r = await fetch(url + '/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ summary: S.store.summary(), ...p }) });
-    if (!r.ok) throw new Error(`Relé respondió ${r.status}`);
-    const got = await S.store.ingest(await r.json(), { now: now() });
-    for (const e of got.forMe) await app.receiveEnvelope(e, 'relé');
-    for (const b of got.newBroadcasts) await handleBroadcast(b, 'relé');
-    await save(); render(); toast(`Relé: ${got.forMe.length} para ti, ${got.stored.length} en tránsito, ${got.newBroadcasts.length} alertas`);
-    return got;
+  // Varios relés separados por comas: basta con que funcione uno. Se sincroniza solo al ganar red y cada minuto.
+  async function syncRelay({ silent = false } = {}) {
+    const typed = $('#relay-url')?.value.trim();
+    const urls = parseRelayList(typed || S.relayUrl);
+    if (!urls.length) { if (!silent) toast('Indica la dirección del relé (https://…)'); return null; }
+    const previousRelayUrl = S.relayUrl;
+    S.relayUrl = urls.join(', ');
+    await save();
+    if (previousRelayUrl !== S.relayUrl) startRelayEvents();
+    // En zona declarada y con consentimiento, o con la pasarela voluntaria activada, este móvil también
+    // hace de pasarela: el relé le entrega la última copia sin borrarla, para que la lleve a otro país.
+    const act = relayActivation({ zones: S.zones, position: S.pos ?? { lat: 0, lon: 0 }, consent: S.consent, now: now() });
+    const role = S.gatewayMode || act.mode === 'RELAY_ACTIVE' ? 'gateway' : 'phone';
+    const res = await syncAllRelays({ store: S.store, urls, role, clientId: RELAY_CLIENT_ID });
+    for (const r of res.results) app.log?.({ ev: r.ok ? 'RELE_SINCRONIZADO' : 'RELE_FALLO', via: 'RELÉ', relay: new URL(r.url).host, role, uploaded: r.uploaded, downloaded: r.downloaded, bytesUp: r.bytesUp, bytesDown: r.bytesDown, rttMs: r.rttMs, error: r.error ?? null });
+    for (const e of res.forMe) await app.receiveEnvelope(e, 'relé');
+    const nb = res.results.flatMap((r) => r.newBroadcasts);
+    for (const b of nb) await handleBroadcast(b, 'relé');
+    await save(); render();
+    const up = res.results.reduce((a, r) => a + r.uploaded, 0);
+    if (!silent || res.forMe.length || up) toast(res.okCount ? `Relé (${res.okCount}/${urls.length}): ${res.forMe.length} para ti, ${up} subidos` : `Ningún relé respondió (${res.results[0]?.error ?? 'sin red'})`);
+    return res;
   }
+  const autoRelay = createAutoSync({ run: () => syncRelay({ silent: true }).then((r) => r ?? { okCount: 0, results: [] }), isOnline: () => navigator.onLine !== false && !!S.relayUrl, intervalMs: 60_000 });
+  function stopRelayEvents() {
+    for (const s of relayEventSubs) s.close();
+    relayEventSubs = [];
+    if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; }
+  }
+  function wakeRelay() {
+    if (wakeTimer) return;
+    wakeTimer = setTimeout(() => { wakeTimer = null; autoRelay.now(); }, 50);
+  }
+  /** SSE de actividad: en cuanto otro móvil deposita algo, se sincroniza sin esperar al minuto. */
+  function startRelayEvents() {
+    stopRelayEvents();
+    if (typeof EventSource === 'undefined') return;
+    for (const url of parseRelayList(S.relayUrl)) {
+      relayEventSubs.push(subscribeRelayEvents({
+        url, clientId: RELAY_CLIENT_ID, onActivity: wakeRelay,
+        onStatus: (st) => { if (st.state === 'open') app.log?.({ ev: 'RELE_SSE_ABIERTO', via: 'RELÉ', relay: new URL(url).host }); },
+      }));
+    }
+  }
+  addEventListener('online', () => autoRelay.now());
+  /** Arranca la sincronización automática y el despertar SSE si hay relés configurados. */
+  function startAutoRelay() { if (S.relayUrl) { autoRelay.start(); startRelayEvents(); } }
+  function relayState() { return autoRelay.state(); }
 
   /* ---------- render de la parte de coordinación ---------- */
   async function renderCoord() {
@@ -176,18 +221,18 @@ export function initCoordination(app) {
   document.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-co]'); if (!a) return;
     try {
-      if (a.dataset.co === 'anchor-add') { const t = await app.ask('Pega el código de ancla del organismo (SENDA-ANCLA:…)'); if (!t) return; const anc = decodeCode(CODE.ANCHOR, t); if (!anc.publicJwk || !anc.id) throw new Error('Ancla incompleta'); S.anchors = [...S.anchors.filter((x) => x.id !== anc.id), anc]; await save(); render(); toast(`Organismo de confianza añadido: ${anc.name}`); }
+      if (a.dataset.co === 'anchor-add') { if (!remoteCommandsEnabled()) return toast(REMOTE_COMMANDS_DISABLED_TEXT, 6000); const t = await app.ask('Pega el código de ancla del organismo (SENDA-ANCLA:…)'); if (!t) return; const anc = decodeCode(CODE.ANCHOR, t); if (!anc.publicJwk || !anc.id) throw new Error('Ancla incompleta'); S.anchors = [...S.anchors.filter((x) => x.id !== anc.id), anc]; await save(); render(); toast(`Organismo de confianza añadido: ${anc.name}`); }
       if (a.dataset.co === 'request') { await app.copy(encodeCode(CODE.REQUEST, { name: S.name, thumb: await keyThumb(S.me.publicIdentity.signPub) })); }
       if (a.dataset.co === 'cred-import') { const t = await app.ask('Pega la credencial firmada por el organismo (SENDA-CREDENCIAL:…)'); if (!t) return; S.coord.credential = decodeCode(CODE.CREDENTIAL, t); await save(); render(); toast((await coordStatus()).text, 5000); }
       if (a.dataset.co === 'send-alert') await sendAlert();
-      if (a.dataset.co === 'relay-sync') await syncRelay();
+      if (a.dataset.co === 'relay-sync') { await syncRelay(); startAutoRelay(); }
     } catch (err) { toast(err.message, 5000); }
   });
 
   // Ganchos de prueba equivalentes a los botones (pegar código / guardar perfil).
-  const importAnchorCode = async (t) => { const anc = decodeCode(CODE.ANCHOR, t); S.anchors = [...S.anchors.filter((x) => x.id !== anc.id), anc]; await save(); render(); };
+  const importAnchorCode = async (t) => { if (!remoteCommandsEnabled()) { toast(REMOTE_COMMANDS_DISABLED_TEXT, 6000); return; } const anc = decodeCode(CODE.ANCHOR, t); S.anchors = [...S.anchors.filter((x) => x.id !== anc.id), anc]; await save(); render(); };
   const importCredentialCode = async (t) => { S.coord.credential = decodeCode(CODE.CREDENTIAL, t); await save(); render(); return coordStatus(); };
   const setProfile = async (p) => { S.profile = { ...S.profile, ...p }; await save(); render(); };
   const requestCode = async () => encodeCode(CODE.REQUEST, { name: S.name, thumb: await keyThumb(S.me.publicIdentity.signPub) });
-  return { load, handleBroadcast, onResponseMessage, renderCoord, sendAlert, importSurvey, syncRelay, coordStatus, RESPONSE_PREFIX, importAnchorCode, importCredentialCode, setProfile, requestCode };
+  return { load, handleBroadcast, onResponseMessage, renderCoord, sendAlert, importSurvey, syncRelay, startAutoRelay, relayState, relayNow: () => { if (S.relayUrl) autoRelay.now(); }, coordStatus, RESPONSE_PREFIX, importAnchorCode, importCredentialCode, setProfile, requestCode };
 }

@@ -1,0 +1,232 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><title>SENDA · Plataforma guiada de emergencia</title>
+<meta name="description" content="SENDA: comunicación cifrada sin cobertura, ruta segura y coordinación clara paso a paso para ciudadanía, carretera, emergencias y ciencia.">
+<link rel="icon" href="/senda/icon.svg"><link rel="stylesheet" href="/senda/fonts/fonts.css">
+<style>
+/* Sistema unificado Apple HIG Dark + dirección visual SENDA */
+:root{
+  --bg:#000;--g1:#1c1c1e;--g2:#2c2c2e;--g3:#3a3a3c;--sep:rgba(84,84,88,.58);
+  --l1:#fff;--l2:rgba(235,235,245,.72);--l3:rgba(235,235,245,.6);
+  --acc:#ff7756;--cielo:#91d7e8;--menta:#34d399;--sol:#fbbf24;--rosa:#ff5b6e;--violeta:#a78bfa;--azul:#0066cc;
+  --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--l1);font:16px/1.4 Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cielo);outline-offset:2px}
+.view{display:none;max-width:920px;margin:0 auto;padding:calc(var(--top) + 14px) 16px calc(98px + var(--bot))}.view.on{display:block}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:30px;height:30px}
+.brand b{font-size:22px;letter-spacing:-.02em;display:block;line-height:1.1}
+.brand small{display:block;font-size:12.5px;color:var(--l2)}
+.role-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--g1);text-decoration:none;font-size:13px;font-weight:600;color:var(--l2)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.1;font-weight:700;letter-spacing:-.025em;margin:10px 0 6px}
+h2{font-size:13px;font-weight:600;color:var(--l2);text-transform:uppercase;letter-spacing:.03em;margin:26px 4px 10px}
+.foot{font-size:13px;color:var(--l2);margin:8px 4px 0;line-height:1.45}
+/* Selector de perfil */
+.profiles{display:flex;gap:8px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none;margin:0 -16px;padding-left:16px;padding-right:16px}
+.profiles::-webkit-scrollbar{display:none}
+.prof-btn{flex:none;border:0;border-radius:999px;padding:9px 14px;background:var(--g1);color:var(--l2);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.prof-btn.on{background:#fff;color:#05090c}
+/* Hero guiado */
+.hero{background:linear-gradient(155deg,#1d1f24 0%,#101419 72%);border-radius:22px;padding:20px;box-shadow:inset 0 .5px 0 rgba(255,255,255,.08)}
+.hero-kicker{font:600 12px/1.2 "IBM Plex Mono",ui-monospace,monospace;color:var(--acc);letter-spacing:.04em;text-transform:uppercase;margin:0}
+.hero h2.hero-h{font-size:clamp(22px,4.2vw,28px);line-height:1.15;font-weight:700;letter-spacing:-.02em;text-transform:none;color:#fff;margin:8px 0}
+.hero p.hero-p{margin:0;color:var(--l2);font-size:15px;line-height:1.48;max-width:64ch}
+.hero-cta-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.cta-main{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 18px;border-radius:12px;background:var(--acc);color:#180904;font-weight:700;font-size:15.5px;text-decoration:none}
+.cta-ghost{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 16px;border-radius:12px;background:var(--g2);color:#fff;font-weight:600;font-size:14.5px;text-decoration:none;border:0;cursor:pointer}
+.hero-hint{margin:10px 0 0;font-size:13px;color:var(--l3)}
+/* Acciones rápidas */
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:640px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qa{background:var(--g1);border-radius:16px;padding:14px 12px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:8px;transition:transform .12s,background .15s}
+.qa:active{transform:scale(.97);background:var(--g2)}
+.qa-top{display:flex;align-items:center;gap:10px}
+.qa .tile{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
+.qa .tile svg{width:20px;height:20px}
+.qa.sos .tile{background:var(--rosa)}
+.qa b{font-size:15px;font-weight:650;line-height:1.2}
+.qa span{font-size:12.5px;color:var(--l2);line-height:1.35}
+/* Recorrido guiado */
+.journey{background:var(--g1);border-radius:20px;padding:16px;box-shadow:inset 0 .5px 0 rgba(255,255,255,.06)}
+.journey-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.journey-head b{font-size:18px;display:block;line-height:1.2}
+.journey-head small{color:var(--l2);font-size:13.5px;display:block;margin-top:3px}
+.dur-badge{flex:none;font:600 12px "IBM Plex Mono",ui-monospace,monospace;padding:5px 10px;border-radius:999px;background:var(--g2);color:var(--cielo)}
+.step-list{display:grid;gap:8px}
+.j-step{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;background:#121316;text-decoration:none;color:inherit;transition:background .15s}
+.j-step:hover{background:var(--g2)}
+.j-num{width:28px;height:28px;border-radius:50%;background:var(--g2);color:var(--acc);font:700 13px "IBM Plex Mono",ui-monospace,monospace;display:grid;place-items:center;flex:none}
+.j-body{flex:1;min-width:0}
+.j-body b{display:block;font-size:15px;font-weight:600}
+.j-body small{display:block;font-size:13px;color:var(--l2);margin-top:2px;line-height:1.35}
+.chev{color:var(--l3);font-size:20px;flex:none}
+/* Destacados y recientes */
+.feat{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none;margin:0 -16px;padding-left:16px;padding-right:16px}
+.feat::-webkit-scrollbar{display:none}
+.feat a{flex:0 0 80%;max-width:340px;scroll-snap-align:start;position:relative;border-radius:20px;overflow:hidden;background:#1c1c1e;color:#fff;text-decoration:none;aspect-ratio:4/3.1}
+.feat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.feat a::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 30%,rgba(0,0,0,.88) 100%)}
+.feat .ft{position:absolute;left:16px;right:16px;bottom:14px;z-index:1}
+.feat .ft small{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ffb39f}
+.feat .ft b{display:block;font-size:20px;line-height:1.15;margin:4px 0}
+.feat .ft span{display:block;font-size:13px;color:rgba(255,255,255,.84);line-height:1.35}
+/* Etiqueta honesta de base epistémica (cuadrado discreto + texto sin pastilla) */
+.truth-tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--l2);margin-top:8px}
+.truth-sq{width:8px;height:8px;border-radius:2px;flex:none}
+.truth-sq.REAL{background:var(--menta)}.truth-sq.CALCULO{background:var(--cielo)}.truth-sq.SIMULACION{background:var(--sol)}
+/* Catálogo y tarjetas */
+.search{display:flex;align-items:center;gap:8px;background:var(--g1);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.search input{flex:1;border:0;background:none;outline:none;font-size:16px}.search svg{flex:none;opacity:.65}
+.pillar-bar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;align-items:center}
+.pillar-bar::-webkit-scrollbar{display:none}
+.pil-btn{flex:none;border:0;border-radius:999px;padding:7px 13px;background:var(--g1);color:var(--l2);font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pil-btn.on{background:var(--azul);color:#fff}
+.scope-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 4px 12px;font-size:13px;color:var(--l2)}
+.scope-toggle{border:0;background:var(--g1);color:var(--cielo);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.card{position:relative;background:var(--g1);border-radius:18px;padding:0;min-height:112px;display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .12s;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+.card:active{transform:scale(.97)}
+.card .pv{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#1c1c1e,#2c2c2e);overflow:hidden}.card .pv img{width:100%;height:100%;object-fit:cover;display:block}
+.card .pv::after{content:"";position:absolute;inset:auto 0 0 0;height:48%;background:linear-gradient(transparent,rgba(0,0,0,.62))}
+.card .pv .tile{position:absolute;left:10px;bottom:10px;z-index:1;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.card .pv .tile svg{width:18px;height:18px}
+.card .tx{padding:11px 12px 13px;flex:1;display:flex;flex-direction:column}
+.card b{display:block;font-weight:600;font-size:15px;line-height:1.25}
+.card small{display:block;color:var(--l2);font-size:12.5px;margin-top:4px;line-height:1.35}
+.card.lock{opacity:.62}.card .lk{position:absolute;top:10px;right:10px;color:#fff;z-index:2;background:rgba(0,0,0,.65);border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
+.locked-drawer{margin-top:24px;background:var(--g1);border-radius:16px;padding:14px 16px}
+.locked-drawer summary{cursor:pointer;font-weight:600;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.locked-drawer summary::-webkit-details-marker{display:none}
+/* Lista agrupada Ajustes */
+.group{background:var(--g1);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 16px;text-decoration:none;color:inherit;border:0;background:none;width:100%;text-align:left;position:relative;cursor:pointer}
+.row+.row::before{content:"";position:absolute;top:0;left:58px;right:0;border-top:.5px solid var(--sep)}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-weight:500}.row .t small{display:block;color:var(--l2);font-size:13px;line-height:1.35}
+.row .tile{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none}
+.row .tile svg{width:18px;height:18px}
+/* Barra de pestañas inferior */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:rgba(18,18,20,.9);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding:6px 0 calc(6px + var(--bot))}
+nav.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:500;color:var(--l2);text-decoration:none;padding:2px 0}
+nav.tabs a.on{color:var(--acc)}nav.tabs svg{width:24px;height:24px}
+/* Formularios y QR */
+.field{width:100%;background:var(--g2);border:0;border-radius:10px;padding:12px;font-size:16px;outline:none}
+textarea.field{min-height:96px;resize:vertical;font:13px/1.4 "IBM Plex Mono",ui-monospace,monospace}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:650;font-size:16px;background:var(--acc);color:#1a0b06;cursor:pointer;margin-top:12px}
+.btn.sec{background:var(--g2);color:var(--l1)}.btn.del{background:none;color:var(--rosa);border:.5px solid var(--sep)}
+.pad{padding:14px 16px}.ok{color:var(--menta)}.ko{color:var(--rosa)}.hide{display:none}
+code{font:12px "IBM Plex Mono",ui-monospace,monospace;color:var(--l2);overflow-wrap:anywhere}
+.qrbox{background:#fff;border-radius:12px;padding:10px;margin-top:12px;max-width:320px;margin-left:auto;margin-right:auto}.qrbox:empty{display:none}.qrbox svg{width:100%;height:auto;display:block}
+#scanner{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px}
+#scanner[hidden]{display:none}#scanner video{width:100%;max-width:480px;border-radius:16px;background:#111}
+.scanframe{position:absolute;width:min(62vw,300px);aspect-ratio:1;border:3px solid var(--acc);border-radius:18px;pointer-events:none}
+#scan-msg{color:var(--l2);margin:0}#scanner .btn{max-width:320px}
+@media (prefers-reduced-motion:reduce){.card,.qa,.j-step,.prof-btn,.pil-btn{transition:none}}
+</style></head><body>
+<main id="main">
+<section class="view on" id="v-inicio">
+  <div class="toprow">
+    <div class="brand">
+      <img src="/senda/icon.svg" alt="">
+      <div><b>SENDA</b><small>Emergencias, ruta y coordinación sin red</small></div>
+    </div>
+    <a class="role-chip" href="#ajustes" id="role-pill"><span class="dot" id="role-dot"></span><span id="role-short">Ciudadano</span></a>
+  </div>
+
+  <div class="profiles" id="profile-pills" role="tablist" aria-label="Elige cómo vas a usar SENDA"></div>
+  <div class="hero" id="hero"><span class="foot" style="margin:0">Cargando…</span></div>
+
+  <h2>Acciones directas</h2>
+  <div class="quick" id="quick-actions">
+    <a class="qa sos" href="/senda"><div class="qa-top"><div class="tile" data-ico="sos"></div><b>SOS y mensajes</b></div><span>Envía ayuda o habla sin Internet</span></a>
+    <a class="qa" href="/senda/reportar"><div class="qa-top"><div class="tile" style="background:var(--sol)" data-ico="bell"></div><b>Reportar peligro</b></div><span>Aviso privado con foto en 10 s</span></a>
+    <a class="qa" href="/senda/ruta"><div class="qa-top"><div class="tile" style="background:var(--azul)" data-ico="wave"></div><b>Ruta segura</b></div><span>Calles sin agua ni cortes</span></a>
+    <a class="qa" href="/senda/copiloto"><div class="qa-top"><div class="tile" style="background:var(--menta)" data-ico="eye"></div><b>Copiloto 5D</b></div><span>Agarre, frenada y entorno</span></a>
+  </div>
+
+  <h2>Recorrido guiado para empezar</h2>
+  <div class="journey" id="journey-box"></div>
+
+  <h2>Recomendado para tu perfil</h2>
+  <div class="feat" id="featured"></div>
+
+  <h2 id="recent-h">Abiertos recientemente</h2>
+  <div class="grid" id="recent"></div>
+  <p class="foot" id="recent-empty">Las pantallas que abras aparecerán aquí para volver en un toque.</p>
+</section>
+
+<section class="view" id="v-modulos">
+  <h1>Explorar módulos</h1>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Buscar función (ej. mensaje, ruta, fuego, radar…)" autocomplete="off" aria-label="Buscar módulos"></label>
+  <div class="pillar-bar" id="pillar-bar" role="group" aria-label="Filtrar por pilar"></div>
+  <div class="scope-row">
+    <span id="catalog-count">Cargando catálogo…</span>
+    <button type="button" class="scope-toggle" id="scope-toggle">Ver todo el catálogo</button>
+  </div>
+  <div id="catalog"></div>
+</section>
+
+<section class="view" id="v-ajustes">
+  <h1>Ajustes y acceso</h1>
+  <h2>Tu dispositivo</h2>
+  <div class="group"><div class="row"><div class="tile" style="background:var(--violeta)" data-ico="key"></div><div class="t"><b id="role-name">…</b><small id="role-why"></small></div></div></div>
+  <p class="foot">SENDA funciona primero en este móvil sin servidores. Los niveles de acceso solo ordenan las herramientas avanzadas de coordinación; tu identidad criptográfica privada vive en «SOS y mensajes».</p>
+
+  <div id="admin-zone" class="hide">
+    <h2>Vincular a una persona de confianza (solo administrador)</h2>
+    <div class="group pad">
+      <p class="foot" style="margin:0 0 10px">Genera un código temporal para que otro móvil pueda abrir también los paneles de operador, radar y simuladores avanzados.</p>
+      <input class="field" id="g-name" placeholder="Nombre de la persona" maxlength="40" aria-label="Nombre de la persona">
+      <select class="field" id="g-days" style="margin-top:10px" aria-label="Duración del acceso"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option></select>
+      <label class="row" style="padding:10px 0;min-height:0"><input type="checkbox" id="g-vault"><span class="t"><b>Incluir la bóveda de defensa</b><small>Solo si lo decides expresamente</small></span></label>
+      <button class="btn" id="g-issue">Crear código QR de acceso</button>
+      <div id="g-out" class="hide"><div class="qrbox" id="g-qr" aria-label="QR del código de acceso"></div>
+        <p class="foot" style="margin:8px 0 0">En el otro móvil: Ajustes → «Escanear QR». O comparte el texto:</p>
+        <textarea class="field" id="g-code" readonly style="margin-top:8px"></textarea>
+        <button class="btn sec" id="g-share">Compartir código</button></div>
+    </div>
+    <h2>Accesos emitidos</h2>
+    <div class="group" id="issued"></div>
+    <p class="foot">Revocar genera un código que la otra persona debe pegar en su móvil: sin red no hay otra forma de avisarle.</p>
+    <div id="r-out" class="hide group pad" style="margin-top:12px"><div class="qrbox" id="r-qr" aria-label="QR de la revocación"></div><textarea class="field" id="r-code" readonly style="margin-top:8px"></textarea><button class="btn sec" id="r-share">Compartir revocación</button></div>
+  </div>
+
+  <div id="setup-zone" class="hide">
+    <h2>Primer uso de coordinación</h2>
+    <div class="group pad"><p class="foot" style="margin:0 0 4px">Si eres el coordinador principal de este equipo, activa aquí tu clave administradora local para poder emitir códigos a otros dispositivos.</p>
+      <button class="btn" id="become-admin">Hacer administrador este móvil</button></div>
+  </div>
+
+  <div id="import-zone">
+    <h2>Activar un código recibido</h2>
+    <div class="group pad"><button class="btn" id="scan" style="margin:0 0 12px">Escanear QR con la cámara</button>
+      <textarea class="field" id="in-code" placeholder="O pega aquí el código recibido: SENDA-ROL:… o SENDA-REVOCA:…" aria-label="Código de acceso o revocación recibido"></textarea>
+      <button class="btn sec" id="in-apply">Aplicar código</button><p class="foot" id="in-msg" style="margin:8px 0 0"></p></div>
+  </div>
+
+  <h2>Entender y auditar SENDA</h2>
+  <div class="group">
+    <a class="row" href="/senda/explica"><div class="tile" style="background:var(--cielo)" data-ico="book"></div><div class="t"><b>Qué es SENDA en 8 capítulos</b><small>Historia visual, código vivo y modo Guía / Ciencia</small></div><span class="chev">›</span></a>
+    <a class="row" href="/senda/demo"><div class="tile" style="background:var(--azul)" data-ico="eye"></div><div class="t"><b>Demo interactiva de 3 minutos</b><small>Prueba criptografía y reportes en tu navegador</small></div><span class="chev">›</span></a>
+    <a class="row" href="/senda/estado"><div class="tile" style="background:var(--menta)" data-ico="check"></div><div class="t"><b>Verificación técnica y pruebas</b><small>Qué está comprobado y qué falta medir en campo</small></div><span class="chev">›</span></a>
+    <a class="row" href="/senda/descargas"><div class="tile" style="background:var(--g2)" data-ico="down"></div><div class="t"><b>Descargar app Android (APK)</b><small>Versiones Base offline y Play con SHA-256</small></div><span class="chev">›</span></a>
+  </div>
+  <p class="foot">Prototipo de investigación y pruebas de campo. No está certificado ni conectado al 112: ante peligro inmediato llama al 112.</p>
+</section>
+</main>
+
+<div id="scanner" hidden><video id="scan-video" playsinline muted></video><div class="scanframe"></div>
+  <p id="scan-msg">Apunta al QR del otro móvil</p><button class="btn sec" id="scan-close">Cerrar</button></div>
+<nav class="tabs" aria-label="Navegación principal">
+  <a href="#inicio" data-tab="inicio" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5z"/></svg>Inicio</a>
+  <a href="#modulos" data-tab="modulos"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Módulos</a>
+  <a href="/senda" data-tab="mensajes"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>Mensajes</a>
+  <a href="#ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
+</nav>
+<script type="module" src="/senda/app-shell.mjs"></script>
+</body></html>

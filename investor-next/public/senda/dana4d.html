@@ -1,0 +1,97 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><title>SENDA · DANA 4D</title>
+<link rel="icon" href="/senda/icon.svg"><link rel="stylesheet" href="/senda/fonts/fonts.css">
+<link rel="stylesheet" href="/senda/vendor/maplibre-gl-4.7.1/maplibre-gl.css">
+<style>
+:root{--bg:#000;--g1:#1c1c1e;--g2:#2c2c2e;--l1:#fff;--l2:rgba(235,235,245,.62);--real:#34c759;--model:#ff9f0a;--scen:#bf5af2;--acc:#0a84ff;--water:#5ac8fa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--l1);font:15px/1.35 Inter,-apple-system,system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+#map{position:absolute;inset:0}
+#top{position:absolute;left:10px;right:10px;top:58px;z-index:5;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#title{pointer-events:auto;background:rgba(20,20,22,.86);backdrop-filter:blur(14px);border-radius:14px;padding:8px 12px;flex:1;min-width:0}
+#title b{display:block;font-size:15px}#title small{color:var(--l2);font-size:12px}
+.badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 6px;margin-right:4px}
+.badge.real{background:rgba(52,199,89,.18);color:var(--real)}.badge.model{background:rgba(255,159,10,.18);color:var(--model)}.badge.scen{background:rgba(191,90,242,.18);color:var(--scen)}
+.tb{pointer-events:auto;width:42px;height:42px;border-radius:12px;background:rgba(20,20,22,.86);backdrop-filter:blur(14px);display:grid;place-items:center;font-size:18px}
+#panel{position:absolute;left:0;right:0;bottom:0;z-index:6;background:rgba(18,18,20,.94);backdrop-filter:blur(18px);border-radius:20px 20px 0 0;padding:8px 14px calc(12px + env(safe-area-inset-bottom));max-height:58vh;overflow-y:auto}
+#panel .grab{width:56px;height:6px;border-radius:3px;background:#636366;margin:0 auto 8px;display:block;cursor:pointer}
+#panel.mini .more{display:none}
+.lvl{display:flex;align-items:center;gap:10px}.lvl input{flex:1;accent-color:var(--water)}
+button.play{width:40px;height:40px;border-radius:50%;background:var(--water);color:#001a2a;font-size:16px;font-weight:800;flex:none}
+#clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;min-width:116px}
+#kpis2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}#kpis2 div{background:var(--g1);border-radius:10px;padding:6px 8px}#kpis2 b{display:block;font-size:16px}#kpis2 span{font-size:10.5px;color:var(--l2)}
+canvas#tq{width:100%;height:150px;background:var(--g1);border-radius:12px;display:block}
+#evlist .ev{display:flex;gap:8px;align-items:flex-start;padding:7px 2px;border-top:.5px solid rgba(84,84,88,.5);font-size:12.5px;line-height:1.35;cursor:pointer}
+#evlist .ev time{flex:none;width:46px;font-weight:700;font-variant-numeric:tabular-nums}#evlist .ev.fut{opacity:.42}#evlist .ev small{display:block;color:var(--l2);font-size:11px}
+.tv{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tv label{background:var(--g1);border-radius:10px;padding:6px 8px;font-size:11px;color:var(--l2)}.tv select{width:100%;margin-top:4px;background:var(--g2);border:0;border-radius:8px;padding:6px;color:#fff}.tv input{width:100%;accent-color:var(--scen)}.tv b{color:#fff;font-size:14px}
+.out{font-size:12.5px;color:var(--l2);line-height:1.45;margin:6px 2px}.out b{color:#fff}
+.sl{display:block;font-size:12px;color:var(--l2);margin:6px 2px}.sl input{width:100%;accent-color:var(--scen)}
+.filebtn{flex:1;padding:10px;border-radius:12px;background:var(--g2);font-weight:700;font-size:13px;text-align:center;cursor:pointer}
+.chip{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px}.chip.conectado{background:rgba(52,199,89,.18);color:#34c759}.chip.importable{background:rgba(10,132,255,.18);color:#64d2ff}.chip.requiere_clave{background:rgba(255,214,10,.15);color:#ffd60a}.chip.requiere_convenio{background:rgba(255,159,10,.15);color:#ff9f0a}
+#cCat .ev{cursor:default}.badge.imp{background:rgba(100,210,255,.18);color:#64d2ff}
+.badge.unv{background:rgba(255,159,10,.12);color:#ff9f0a;border:1px solid #ff9f0a}
+#lvlTxt{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;min-width:116px}
+#kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+#kpis div{background:var(--g1);border-radius:10px;padding:6px 8px;min-width:0}#kpis b{display:block;font-size:17px}#kpis span{font-size:10.5px;color:var(--l2)}
+h4{margin:12px 2px 6px;font-size:12px;color:var(--l2);text-transform:uppercase;letter-spacing:.04em}
+.layer{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:.5px solid rgba(84,84,88,.5)}
+.layer .t{flex:1;min-width:0}.layer .t small{display:block;color:var(--l2);font-size:11.5px;line-height:1.3}
+.layer input{width:20px;height:20px;accent-color:var(--acc)}.layer .i{width:26px;height:26px;border-radius:50%;background:var(--g2);color:#64d2ff;font-weight:800;font-size:13px;flex:none}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1;padding:10px;border-radius:12px;background:var(--g2);font-weight:700;font-size:13px}.row button.on{background:var(--water);color:#001a2a}
+#info{position:absolute;left:0;right:0;bottom:0;z-index:9;background:#fff;color:#1c1c1e;border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));max-height:72vh;overflow-y:auto;box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+#info h3{margin:0 0 6px}#info h4{color:#6e6e73}#info p,#info li{line-height:1.45}#info .src{font-size:12px;color:#6e6e73;word-break:break-word}
+#info .x{float:right;width:32px;height:32px;border-radius:50%;background:#eef0f3}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl td{padding:5px 4px;border-bottom:.5px solid #e5e5ea;vertical-align:top}.tbl td:nth-child(2){padding-left:8px}.tbl td:nth-child(3){text-align:right;white-space:nowrap}
+#science .tbl td{border-bottom-color:rgba(84,84,88,.5)}#science p.src{font-size:11.5px;color:var(--l2);line-height:1.4}
+canvas#csi{width:100%;height:150px;background:var(--g1);border-radius:12px;display:block}
+.leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--l2);margin:4px 2px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#msg{position:absolute;left:50%;transform:translateX(-50%);top:112px;z-index:7;background:rgba(10,132,255,.94);color:#fff;border-radius:12px;padding:6px 12px;font-size:13px;font-weight:600;max-width:90vw;text-align:center}
+.maplibregl-ctrl-attrib{font-size:9px}
+</style><script type="module" src="/senda/app-chrome.mjs"></script></head><body>
+<div id="map" aria-label="Mapa 3D de la DANA"></div>
+<div id="top"><div id="title"><b>DANA de Valencia · 29-10-2024 · l'Horta Sud</b><small><span class="badge real">REAL</span>observado · <span class="badge model">MODELO</span>calculado · <span class="badge scen">ESCENARIO</span>lo eliges tú</small></div>
+  <button class="tb" id="styleBtn" aria-label="Tipo de mapa">🗺️</button><button class="tb" id="helpBtn" aria-label="Cómo leer esta vista">?</button></div>
+<div id="msg" hidden></div>
+<section id="panel">
+  <button class="grab" id="grab" aria-label="Ver más o menos controles"></button>
+  <div class="lvl"><button id="tplay" class="play" aria-label="Reproducir el día">▶</button><input id="t" type="range" min="360" max="1800" step="5" value="1135" aria-label="Hora local desde el 29-10-2024 a las 06:00"><span id="clock"></span></div>
+  <div id="kpis"><div><b id="kQ">–</b><span>caudal (último dato)</span></div><div><b id="kLvl">–</b><span>frente al cauce urbano (800)</span></div><div><b id="kAlert">–</b><span>ES-Alert</span></div><div><b id="kCsi">–</b><span>acuerdo (CSI)</span></div></div>
+  <div class="row"><button id="basinBtn">💧 ¿De dónde viene?</button><button id="travelBtn">⏱️ ¿Cuándo llega?</button><button id="sciBtn">🔬 Ciencia</button></div>
+  <div class="more">
+  <h4>Telemetría del 29-10 (cada dato con su fuente)</h4>
+  <canvas id="tq" width="700" height="300" aria-label="Caudal del Poyo y umbrales"></canvas>
+  <div class="leg"><span><i style="background:#ff453a"></i>medido</span><span><i style="background:#bf5af2"></i>estimado (CEDEX)</span><span><i style="background:transparent;border:2px solid #ff9f0a"></i>no verificado</span><span><i style="background:#ffd60a"></i>umbral de aviso 150</span><span><i style="background:#ff9f0a"></i>capacidad urbana 800</span><span><i style="background:#64d2ff"></i>ES-Alert</span></div>
+  <div id="evlist"></div>
+  <h4>⏱️ ¿Cuándo llega el agua? <span class="badge scen">ESCENARIO</span></h4>
+  <div class="tv"><label>Sale a las <select id="tDep"></select></label><label>Velocidad según <select id="tMeth"><option value="cedex">dato del CEDEX (observado)</option><option value="temez">Témez (Norma 5.2-IC)</option><option value="kirpich">Kirpich (1940)</option><option value="manual">la que yo elija</option></select></label></div>
+  <label class="sl" id="tVelBox">Velocidad <b id="tVelTxt"></b> m/s<input id="tVel" type="range" min="0.5" max="20" step="0.5"></label>
+  <div class="row"><button id="tChiva">Ejemplo: desde Chiva</button><button id="tPick">Elegir punto</button><button id="tClear">Borrar</button></div>
+  <div id="tOut" class="out"></div>
+  <h4>🌊 Simulación hidrodinámica 2D <span class="badge model">MODELO</span></h4>
+  <div class="tv"><label>Variante <select id="sweVar"></select></label><label>Mostrar <select id="sweMode"><option value="now">el agua a la hora elegida</option><option value="max">el calado máximo</option></select></label></div>
+  <div class="leg"><span><i style="background:#9be7ff"></i>&lt; 0,5 m</span><span><i style="background:#3aa0ff"></i>0,5–1,5 m</span><span><i style="background:#1652d8"></i>1,5–3 m</span><span><i style="background:#7a2bd6"></i>&gt; 3 m</span></div>
+  <div id="sweOut" class="out"></div>
+  <h4>🔌 Conecta los datos de tu red</h4>
+  <p class="out" style="margin-top:0">Si tu organismo tiene aforos, pluviómetros o sensores propios, cárgalos aquí: <b>sustituyen a las estimaciones</b> y quedan con su fuente y su huella. El fichero no sale del dispositivo.</p>
+  <div class="tv"><label>Tipo <select id="cKind"><option value="caudal">Caudal (m³/s)</option><option value="lluvia">Lluvia (mm por intervalo)</option><option value="nivel">Nivel (m)</option></select></label><label>Estación <input id="cSta" placeholder="p. ej. Poyo en Riba-roja" style="width:100%;margin-top:4px;background:var(--g2);border:0;border-radius:8px;padding:6px;color:#fff"></label><label>Fuente <input id="cSrc" placeholder="quién lo mide" style="width:100%;margin-top:4px;background:var(--g2);border:0;border-radius:8px;padding:6px;color:#fff"></label><label>Licencia <input id="cLic" placeholder="p. ej. uso interno" style="width:100%;margin-top:4px;background:var(--g2);border:0;border-radius:8px;padding:6px;color:#fff"></label></div>
+  <div class="row"><label class="filebtn">📄 Cargar CSV o JSON<input id="cFile" type="file" accept=".csv,.json,text/csv,application/json" hidden></label><button id="cSample">Ver formato</button></div>
+  <div id="cOut" class="out"></div>
+  <details><summary class="out" style="cursor:pointer">Redes que se pueden conectar</summary><div id="cCat"></div></details>
+  <h4>Agua por nivel sobre el cauce <span class="badge scen">ESCENARIO</span></h4>
+  <div class="lvl"><button id="play" class="play" aria-label="Subir el agua">▶</button><input id="lvl" type="range" min="0" max="20" step="0.5" value="0" aria-label="Altura del agua sobre el cauce (metros)"><span id="lvlTxt"></span></div>
+  <div id="kpis2"><div><b id="kMod">–</b><span>km² modelo</span></div><div><b id="kObs">–</b><span>km² satélite</span></div><div><b id="kBest">–</b><span>mejor nivel</span></div></div>
+  <div id="proBox" hidden><h4>PRO · escritorio</h4><div class="row"><button id="expPack">⬇️ Paquete de datos con procedencia</button><button id="expCsv">⬇️ Cronología CSV</button></div><p class="src" id="proNote"></p></div>
+  <h4>Capas</h4>
+  <div id="layers"></div>
+  <div class="leg" id="cmpLeg" hidden><span><i style="background:#fff"></i>los dos</span><span><i style="background:#0a84ff"></i>solo el modelo</span><span><i style="background:#34c759"></i>solo el satélite</span></div>
+  <section id="science"></section>
+  </div>
+</section>
+  </div>
+</section>
+<section id="info" hidden><button class="x" id="infoX" aria-label="Cerrar">✕</button><div id="infoBody"></div></section>
+<script src="/senda/vendor/maplibre-gl-4.7.1/maplibre-gl-csp.js"></script>
+<script type="module" src="/senda/dana4d.mjs"></script>
+</body></html>

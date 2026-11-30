@@ -1,0 +1,123 @@
+// Marco común y guía contextual de SENDA:
+// - Dentro de la app (Android WebView, PWA standalone o ?app=1): barra superior Apple HIG (‹ Inicio + título + ? Guía)
+// - En navegador normal (páginas secundarias): barra ligera superior (sin interferir en vistas full-screen como conducir/alrededor/explica)
+// - Carga /senda/core/app-guide.mjs bajo demanda al abrir «? Guía» para no añadir 0 KB al arranque en 4G.
+const params = new URLSearchParams(location.search);
+const isEmbed = params.has('embed');
+const inApp = !!window.SendaNative || params.has('app') || matchMedia('(display-mode: standalone)').matches
+  || sessionStorage.getItem('senda.inApp') === '1';
+
+const cleanPage = () => {
+  const p = location.pathname.replace(/^\/+|\/+$/g, '').replace(/^senda\/?/, '').replace(/\.html$/, '');
+  return p || 'index';
+};
+
+const page = cleanPage();
+const isAppShell = page === 'app';
+const isFullBleed = ['conducir', 'alrededor', 'explica', 'index', 'app'].includes(page);
+
+if (inApp && !isAppShell) {
+  try { sessionStorage.setItem('senda.inApp', '1'); } catch { /* sin almacenamiento */ }
+  document.documentElement.classList.add('in-app');
+}
+
+const title = (document.title || 'SENDA').replace(/^SENDA(-3D)?\s*[·—:-]?\s*/i, '').replace(/\s*—.*$/, '').trim() || 'SENDA';
+
+const css = `
+.senda-chrome{position:sticky;top:0;z-index:2147483000;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  height:48px;padding:0 10px;background:rgba(10,12,16,.9);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:.5px solid rgba(84,84,88,.6);font:15px/1 Inter,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;color:#fff}
+.senda-chrome.web{position:relative;height:42px;background:#0c0e13}
+.senda-chrome a.back{display:inline-flex;align-items:center;gap:3px;color:#ff8f74;text-decoration:none;padding:8px 6px;font-size:15px;font-weight:600;justify-self:start}
+.senda-chrome a.back svg{width:18px;height:18px}
+.senda-chrome b{font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw;text-align:center}
+.senda-chrome button.gbtn{justify-self:end;border:.5px solid rgba(255,255,255,.18);background:#1c1c1e;color:#91d7e8;border-radius:999px;padding:6px 11px;font:600 12.5px/1 Inter,-apple-system,system-ui,sans-serif;cursor:pointer;min-height:30px}
+html.in-app [data-legacy-nav]>a.pill{display:none!important}
+dialog.senda-gdlg{background:#15181e;color:#f3f5f7;border:.5px solid rgba(255,255,255,.16);border-radius:20px;max-width:520px;width:92vw;padding:20px;font:15px/1.45 Inter,-apple-system,system-ui,sans-serif;box-shadow:0 24px 64px rgba(0,0,0,.75)}
+dialog.senda-gdlg::backdrop{background:rgba(0,0,0,.72)}
+.senda-gdlg h2{margin:6px 0 8px;font-size:21px;line-height:1.2;color:#fff}
+.senda-gdlg .g-k{font:600 11.5px "IBM Plex Mono",ui-monospace,monospace;color:#ff8f74;text-transform:uppercase;letter-spacing:.05em;margin:0}
+.senda-gdlg .g-sum{margin:0 0 12px;color:#cbd3dc}
+.senda-gdlg ol{margin:8px 0 14px;padding-left:20px;color:#eef2f6}.senda-gdlg li{margin:6px 0}
+.senda-gdlg .g-truth{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:#0c0e12;font-size:13px;color:#cbd3dc;margin-bottom:14px}
+.senda-gdlg .g-sq{width:9px;height:9px;border-radius:2px;margin-top:5px;flex:none}
+.senda-gdlg .g-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.senda-gdlg .g-acts a,.senda-gdlg .g-acts button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border-radius:10px;font:600 14px Inter,sans-serif;text-decoration:none;cursor:pointer;border:0}
+.senda-gdlg .g-next{background:#ff7756;color:#180904}.senda-gdlg .g-home{background:#242933;color:#fff}.senda-gdlg .g-close{background:transparent;color:#a4acb8}
+@media (prefers-reduced-motion:reduce){.senda-chrome,dialog.senda-gdlg{transition:none;animation:none}}`;
+
+const style = document.createElement('style');
+style.textContent = css;
+document.head.appendChild(style);
+
+let dlg = null;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function openGuide() {
+  try {
+    const { getGuide, BASIS_META, PILLARS, GUIDES } = await import('/senda/core/app-guide.mjs');
+    const g = getGuide(page);
+    const pil = PILLARS.find((p) => p.id === g.pillar);
+    const basis = BASIS_META[g.basis] || BASIS_META.REAL;
+    const sqColor = g.basis === 'REAL' ? '#34d399' : g.basis === 'CALCULO' ? '#91d7e8' : '#fbbf24';
+    const nextGuide = GUIDES[g.next];
+    const nextHref = g.next === 'index' ? '/senda' : g.next === 'app' ? '/senda/app' : `/senda/${g.next}`;
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.className = 'senda-gdlg';
+      dlg.setAttribute('aria-label', 'Guía de esta pantalla');
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+      document.body.appendChild(dlg);
+    }
+    dlg.innerHTML = `
+      <p class="g-k">${esc(pil?.title || 'SENDA')}</p>
+      <h2>${esc(g.plainTitle)}</h2>
+      <p class="g-sum">${esc(g.summary)}</p>
+      <strong style="font-size:13px;color:#a4acb8;text-transform:uppercase;letter-spacing:.04em">Qué probar aquí (30 s)</strong>
+      <ol>${g.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      <div class="g-truth">
+        <span class="g-sq" style="background:${sqColor}"></span>
+        <div><b>${esc(basis.label)}:</b> ${esc(g.limit)}</div>
+      </div>
+      <div class="g-acts">
+        <a class="g-home" href="/senda/app">‹ Todos los módulos</a>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" class="g-close" id="senda-gdlg-x">Cerrar</button>
+          ${nextGuide ? `<a class="g-next" href="${esc(nextHref)}">Siguiente: ${esc(nextGuide.plainTitle)} →</a>` : ''}
+        </div>
+      </div>`;
+    dlg.querySelector('#senda-gdlg-x').addEventListener('click', () => dlg.close());
+    dlg.showModal();
+  } catch (err) {
+    alert('No se pudo abrir la guía: ' + (err?.message || err));
+  }
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('[data-senda-guide]')) openGuide();
+});
+
+if (!isEmbed && !isAppShell && (inApp || !isFullBleed)) {
+  const bar = document.createElement('nav');
+  bar.className = inApp ? 'senda-chrome' : 'senda-chrome web';
+  bar.setAttribute('aria-label', 'Navegación de SENDA');
+
+  const back = document.createElement('a');
+  back.className = 'back';
+  back.href = '/senda/app';
+  back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Inicio';
+
+  const name = document.createElement('b');
+  name.textContent = title;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'gbtn';
+  btn.setAttribute('data-senda-guide', '1');
+  btn.textContent = '? Guía';
+
+  bar.append(back, name, btn);
+  const mount = () => document.body.prepend(bar);
+  if (document.body) mount(); else addEventListener('DOMContentLoaded', mount, { once: true });
+}

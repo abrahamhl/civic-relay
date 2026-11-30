@@ -1,8 +1,9 @@
 name: Deploy to GitHub Pages
 
+# Demo histórica V0.1: solo despliegue manual (auditoría 2026-11-30, ARCH-02).
+# El único dominio público oficial es civic-relay-investor.vercel.app.
 on:
-  push:
-    branches: [ master ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,6 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
     - uses: actions/checkout@v4
@@ -41,6 +43,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: build
     steps:
       - name: Deploy to GitHub Pages

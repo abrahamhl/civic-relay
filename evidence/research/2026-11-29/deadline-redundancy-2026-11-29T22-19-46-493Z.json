@@ -1,0 +1,379 @@
+{
+  "schema": "senda-research-deadline-redundancy/1",
+  "generatedAt": "2026-11-29T22:19:46.119Z",
+  "status": "THEOREM_AND_SIMULATION",
+  "physicalValidation": "NOT_APPLICABLE",
+  "source": {
+    "script": "scripts/research-deadline-redundancy.mjs",
+    "commit": "9aca7bc",
+    "worktreeDirty": true
+  },
+  "code": {
+    "module": "packages/senda/src/deadline-redundancy.mjs",
+    "tests": "packages/senda/tests/deadline-redundancy.test.mjs",
+    "erasure": "packages/senda/src/erasure.mjs"
+  },
+  "theorem": {
+    "name": "Exactitud del DP con poda FSD para redundancia con plazo",
+    "statement": "Para un conjunto finito de portadores, presupuesto n ≤ 255, umbral k y plazo T, el DP que conserva solo las distribuciones de éxito no dominadas en primer orden estocástico devuelve una asignación que maximiza P(≥k fragmentos antes de T) bajo el modelo de fallo declarado.",
+    "proofSketch": [
+      "La convolución con fragmentos o apagones independientes preserva la dominancia estocástica de primer orden.",
+      "En un estado (i, b), si una distribución domina a otra, cualquier extensión con los mismos counts futuros mantiene la dominancia; la dominada no puede ser estrictamente óptima.",
+      "El DP enumera todos los repartos del presupuesto y poda solo distribuciones dominadas; por inducción sobre i conserva al menos un óptimo."
+    ],
+    "assumptions": [
+      "Los fragmentos de un portador son independientes (INDEPENDENT_SHARDS) o caen todos juntos (CORRELATED_PATH_OUTAGE).",
+      "successProbability y latencyMs son parámetros conocidos o estimados; latencyMs > plazo excluye el portador.",
+      "El código de borrado es MDS k-de-n (Reed-Solomon GF(256), n ≤ 255)."
+    ],
+    "notClaimed": "No se afirma que estos parámetros sean los reales ni que haya validación de campo; el teorema es condicional al modelo."
+  },
+  "counterexampleSubmodularity": {
+    "statement": "P(≥k éxitos) no es submodular; el greedy no hereda la garantía (1−1/e).",
+    "k": 2,
+    "paths": [
+      {
+        "id": "A",
+        "successProbability": 1,
+        "latencyMs": 1
+      },
+      {
+        "id": "B",
+        "successProbability": 1,
+        "latencyMs": 1
+      }
+    ],
+    "marginalAtEmpty": 0,
+    "marginalAtA": 1,
+    "note": "La ganancia marginal crece al añadir A: no hay submodularidad."
+  },
+  "experiments": {
+    "deadlineIndependent": {
+      "failureModel": "INDEPENDENT_SHARDS",
+      "deadlineMs": 2000,
+      "k": 3,
+      "budget": 7,
+      "exact": {
+        "probability": 0.9712045,
+        "counts": [
+          {
+            "id": "SATELLITE_NTN",
+            "count": 0
+          },
+          {
+            "id": "LTE_ROAMING",
+            "count": 7
+          },
+          {
+            "id": "BLE_NEIGHBOR",
+            "count": 0
+          },
+          {
+            "id": "ACOUSTIC",
+            "count": 0
+          }
+        ],
+        "maxLatencyMs": 450,
+        "excluded": [
+          {
+            "id": "ACOUSTIC",
+            "reason": "LATENCY_OVER_DEADLINE",
+            "latencyMs": 9000
+          }
+        ]
+      },
+      "greedy": {
+        "probability": 0.926128,
+        "counts": [
+          {
+            "id": "SATELLITE_NTN",
+            "count": 0
+          },
+          {
+            "id": "LTE_ROAMING",
+            "count": 5
+          },
+          {
+            "id": "BLE_NEIGHBOR",
+            "count": 2
+          },
+          {
+            "id": "ACOUSTIC",
+            "count": 0
+          }
+        ]
+      },
+      "uniform": {
+        "probability": 0.8545645000000001,
+        "counts": [
+          {
+            "id": "SATELLITE_NTN",
+            "count": 3
+          },
+          {
+            "id": "LTE_ROAMING",
+            "count": 2
+          },
+          {
+            "id": "BLE_NEIGHBOR",
+            "count": 2
+          }
+        ]
+      }
+    },
+    "deadlineCorrelated": {
+      "failureModel": "CORRELATED_PATH_OUTAGE",
+      "deadlineMs": 2000,
+      "k": 3,
+      "budget": 7,
+      "exact": {
+        "probability": 0.865,
+        "counts": [
+          {
+            "id": "SATELLITE_NTN",
+            "count": 3
+          },
+          {
+            "id": "LTE_ROAMING",
+            "count": 3
+          },
+          {
+            "id": "BLE_NEIGHBOR",
+            "count": 0
+          },
+          {
+            "id": "ACOUSTIC",
+            "count": 0
+          }
+        ],
+        "maxLatencyMs": 1800,
+        "excluded": [
+          {
+            "id": "ACOUSTIC",
+            "reason": "LATENCY_OVER_DEADLINE",
+            "latencyMs": 9000
+          }
+        ]
+      },
+      "greedy": {
+        "probability": 0.4,
+        "counts": [
+          {
+            "id": "SATELLITE_NTN",
+            "count": 0
+          },
+          {
+            "id": "LTE_ROAMING",
+            "count": 0
+          },
+          {
+            "id": "BLE_NEIGHBOR",
+            "count": 7
+          },
+          {
+            "id": "ACOUSTIC",
+            "count": 0
+          }
+        ]
+      },
+      "uniform": {
+        "probability": 0.6759999999999999,
+        "counts": [
+          {
+            "id": "SATELLITE_NTN",
+            "count": 3
+          },
+          {
+            "id": "LTE_ROAMING",
+            "count": 2
+          },
+          {
+            "id": "BLE_NEIGHBOR",
+            "count": 2
+          }
+        ]
+      }
+    },
+    "exactVsBrute": {
+      "instances": 400,
+      "maxAbsError": 2.220446049250313e-16,
+      "allEqualWithin1e12": true
+    },
+    "greedyGap": {
+      "total": 1000,
+      "gaps": 787,
+      "fractionWithGap": 0.787,
+      "maxGap": 0.929752430685131,
+      "first": {
+        "failureModel": "INDEPENDENT_SHARDS",
+        "k": 3,
+        "budget": 7,
+        "paths": [
+          {
+            "id": "P0",
+            "successProbability": 0.17140669664368036,
+            "latencyMs": 17
+          },
+          {
+            "id": "P1",
+            "successProbability": 0.8725413693115116,
+            "latencyMs": 324
+          },
+          {
+            "id": "P2",
+            "successProbability": 0.3894029382383451,
+            "latencyMs": 228
+          },
+          {
+            "id": "P3",
+            "successProbability": 0.40754577950574455,
+            "latencyMs": 140
+          }
+        ],
+        "exact": 0.9994354448780443,
+        "greedy": 0.9880253983817495,
+        "gap": 0.011410046496294735,
+        "exactCounts": [
+          0,
+          7,
+          0,
+          0
+        ],
+        "greedyCounts": [
+          2,
+          5,
+          0,
+          0
+        ]
+      }
+    },
+    "monteCarloIndependent": {
+      "failureModel": "INDEPENDENT_SHARDS",
+      "trials": 20000,
+      "n": 7,
+      "k": 3,
+      "predicted": 0.9712045,
+      "empirical": 0.9709,
+      "absDiff": 0.00030450000000004085,
+      "fourSigma": 0.004730016421092001,
+      "within4Sigma": true,
+      "insufficient": 582,
+      "decodeErrors": 0,
+      "counts": [
+        {
+          "id": "SATELLITE_NTN",
+          "count": 0
+        },
+        {
+          "id": "LTE_ROAMING",
+          "count": 7
+        },
+        {
+          "id": "BLE_NEIGHBOR",
+          "count": 0
+        },
+        {
+          "id": "ACOUSTIC",
+          "count": 0
+        }
+      ],
+      "note": "Monte Carlo con el código Reed-Solomon MDS real; sin red, semilla fija."
+    },
+    "monteCarloCorrelated": {
+      "failureModel": "CORRELATED_PATH_OUTAGE",
+      "trials": 20000,
+      "n": 6,
+      "k": 3,
+      "predicted": 0.865,
+      "empirical": 0.86805,
+      "absDiff": 0.003049999999999997,
+      "fourSigma": 0.009665402216152207,
+      "within4Sigma": true,
+      "insufficient": 2639,
+      "decodeErrors": 0,
+      "counts": [
+        {
+          "id": "SATELLITE_NTN",
+          "count": 3
+        },
+        {
+          "id": "LTE_ROAMING",
+          "count": 3
+        },
+        {
+          "id": "BLE_NEIGHBOR",
+          "count": 0
+        },
+        {
+          "id": "ACOUSTIC",
+          "count": 0
+        }
+      ],
+      "note": "Monte Carlo con el código Reed-Solomon MDS real; sin red, semilla fija."
+    },
+    "minBudget": {
+      "feasible": true,
+      "exact": true,
+      "method": "EXACT_FSD_DP",
+      "failureModel": "INDEPENDENT_SHARDS",
+      "k": 3,
+      "budget": 9,
+      "totalBlocks": 9,
+      "n": 9,
+      "probability": 0.9957091059999998,
+      "maxLatencyMs": 450,
+      "counts": [
+        {
+          "id": "SATELLITE_NTN",
+          "count": 0,
+          "successProbability": 0.55,
+          "latencyMs": 1800,
+          "eligible": true
+        },
+        {
+          "id": "LTE_ROAMING",
+          "count": 9,
+          "successProbability": 0.7,
+          "latencyMs": 450,
+          "eligible": true
+        },
+        {
+          "id": "BLE_NEIGHBOR",
+          "count": 0,
+          "successProbability": 0.4,
+          "latencyMs": 120,
+          "eligible": true
+        },
+        {
+          "id": "ACOUSTIC",
+          "count": 0,
+          "successProbability": 0.25,
+          "latencyMs": 9000,
+          "eligible": false
+        }
+      ],
+      "excluded": [
+        {
+          "id": "ACOUSTIC",
+          "reason": "LATENCY_OVER_DEADLINE",
+          "latencyMs": 9000
+        }
+      ],
+      "eligible": [
+        "SATELLITE_NTN",
+        "LTE_ROAMING",
+        "BLE_NEIGHBOR"
+      ],
+      "target": 0.99,
+      "minBudget": 9
+    }
+  },
+  "limitations": [
+    "q y latencia son parámetros de escenario, no mediciones de campo.",
+    "El modelo independiente y el correlacionado son dos extremos; la realidad puede tener correlación parcial.",
+    "No se modela adversario, ni jamming dirigido, ni colusión de portadores.",
+    "El DP exacto es para presupuestos pequeños; si la frontera FSD crece demasiado, lanza EXACT_LIMIT_EXCEEDED en vez de aproximar en silencio.",
+    "Reed-Solomon GF(256) limita n ≤ 255; no se prueba en radios reales.",
+    "No hay certificación ni revisión independiente todavía."
+  ]
+}

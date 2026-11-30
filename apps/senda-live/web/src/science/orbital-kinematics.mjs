@@ -14,7 +14,24 @@ const DEG = Math.PI / 180;
 const TWO_PI = 2 * Math.PI;
 const SPEED_OF_LIGHT_MS = 299792458;
 
-export const AUTHENTIC_DATED_TLES = Object.freeze({
+/**
+ * Checksum de una línea TLE (módulo 10: suma de dígitos, cada «-» cuenta 1).
+ * @param {string} line
+ */
+export const TLE_CHECKSUM_VALID = (line) => {
+  if (typeof line !== 'string' || line.length !== 69) return false;
+  let s = 0;
+  for (const c of line.slice(0, 68)) { if (c >= '0' && c <= '9') s += +c; else if (c === '-') s += 1; }
+  return s % 10 === Number(line[68]);
+};
+
+/**
+ * Elementos orbitales ILUSTRATIVOS (no descargados de CelesTrak ni de Space-Track): sus líneas no
+ * pasan el checksum y la época es redonda. Reproducen inclinación y altitud aproximadas de cada
+ * misión para dibujar el globo; NUNCA sirven para predecir pasos, visibilidad ni Doppler reales.
+ * Antes se llamaban AUTHENTIC_DATED_TLES, lo que era falso (auditoría 2026-11-30, TRUTH-01).
+ */
+export const ILLUSTRATIVE_TLES = Object.freeze({
   SENTINEL_3A: {
     name: 'Sentinel-3A',
     sensorPayload: 'SLSTR (Thermal Wildfire), OLCI, SRAL',
@@ -49,8 +66,14 @@ export const AUTHENTIC_DATED_TLES = Object.freeze({
   },
 });
 
-export function parseTle(name, l1, l2) {
+/**
+ * @param {{allowIllustrative?: boolean}} [opts] Con `allowIllustrative`, acepta líneas sin checksum válido
+ *   y las marca como `basis: 'ILLUSTRATIVE_ELEMENTS_NOT_REAL'`. Sin él, un checksum inválido lanza.
+ */
+export function parseTle(name, l1, l2, { allowIllustrative = false } = {}) {
   if (!l1?.startsWith('1 ') || !l2?.startsWith('2 ')) throw new Error('TLE inválido');
+  const checksumOk = TLE_CHECKSUM_VALID(l1) && TLE_CHECKSUM_VALID(l2);
+  if (!checksumOk && !allowIllustrative) throw new Error('TLE_CHECKSUM: checksum inválido; no es un TLE real');
   const yy = +l1.slice(18, 20), day = +l1.slice(20, 32);
   const year = yy < 57 ? 2000 + yy : 1900 + yy;
   const epoch = Date.UTC(year, 0, 1) + (day - 1) * 86400_000;
@@ -64,6 +87,8 @@ export function parseTle(name, l1, l2) {
     argp: +l2.slice(34, 42) * DEG,
     M: +l2.slice(43, 51) * DEG,
     nRevDay: +l2.slice(52, 63),
+    checksumOk,
+    basis: checksumOk ? 'TLE_CHECKSUM_VALID' : 'ILLUSTRATIVE_ELEMENTS_NOT_REAL',
   };
 }
 
