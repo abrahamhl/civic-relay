@@ -1,8 +1,9 @@
 name: Deploy to GitHub Pages
 
+# Demo histórica V0.1: solo despliegue manual (auditoría 2026-11-30, ARCH-02).
+# El único dominio público oficial es civic-relay-investor.vercel.app.
 on:
-  push:
-    branches: [ master ]
+  workflow_dispatch:
 
 permissions:
   contents: read
