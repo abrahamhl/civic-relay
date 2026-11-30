@@ -1,0 +1,192 @@
+// @ts-check
+/**
+ * SENDA · Garantía condicional de entrega sin cobertura: flujo máximo en grafo temporal.
+ *
+ * Un móvil limpio (sin SIM, sin Wi-Fi de infraestructura) no puede entregar a distancia por sí solo.
+ * Lo que SÍ se puede demostrar es esto: dado un PLAN DE CONTACTOS declarado (BLE, Wi-Fi Direct,
+ * QR, sonido, una mula humana, un coche, un Punto SENDA), existe una ruta de almacenar-y-reenviar
+ * que entrega M bytes antes del plazo si y solo si el flujo máximo del grafo temporal es ≥ M.
+ *
+ * Construcción (red de tiempo expandido):
+ *  - Un vértice por (nodo, instante).
+ *  - Aristas de espera (u, t) → (u, t+1) con capacidad infinita: el móvil guarda el mensaje.
+ *  - Arista de contacto (u, inicio) → (v, fin) con capacidad del contacto: el mensaje se transfiere.
+ *  - Fuente = (origen, inicio); sumidero = (destino, plazo).
+ *
+ * Teorema (max-flow min-cut en el grafo temporal): el flujo máximo es la cantidad máxima de bytes
+ * entregables antes del plazo bajo el plan; un corte mínimo es un certificado de por qué no se puede
+ * entregar más. Las capacidades son enteras; el flujo es integral.
+ *
+ * LÍMITE HONESTO: esto no garantiza que los contactos ocurran. Garantiza la entrega CONDICIONADA a
+ * que el plan declarado se cumpla, con almacenamiento ilimitado y sin fallos. Sin ningún contacto,
+ * el flujo es 0 y no hay entrega posible. No se promete cobertura ni milagros.
+ */
+
+const INF = 1e15;
+const EPS = 1e-9;
+
+function assertNumber(name, v) {
+  if (!Number.isFinite(v)) throw new TypeError(`${name} debe ser un número finito`);
+}
+function assertPositive(name, v) {
+  if (!Number.isFinite(v) || v <= 0) throw new RangeError(`${name} debe ser > 0`);
+}
+function assertTime(name, v) {
+  if (!Number.isFinite(v)) throw new TypeError(`${name} debe ser un instante numérico`);
+}
+
+function assertPlan({ nodes, contacts, source, sink, startTime, deadline }) {
+  if (!Array.isArray(nodes) || nodes.length === 0) throw new TypeError('nodes debe ser un array no vacío');
+  if (!Array.isArray(contacts)) throw new TypeError('contacts debe ser un array');
+  if (!nodes.includes(source)) throw new Error(`source ${source} no está en nodes`);
+  if (!nodes.includes(sink)) throw new Error(`sink ${sink} no está en nodes`);
+  assertTime('startTime', startTime); assertTime('deadline', deadline);
+  if (!(deadline > startTime)) throw new RangeError('deadline debe ser > startTime');
+  for (const [i, c] of contacts.entries()) {
+    if (!c || !nodes.includes(c.from) || !nodes.includes(c.to)) throw new Error(`contacts[${i}] tiene from/to fuera de nodes`);
+    assertTime(`contacts[${i}].tStart`, c.tStart); assertTime(`contacts[${i}].tEnd`, c.tEnd);
+    if (!(c.tEnd >= c.tStart)) throw new RangeError(`contacts[${i}] tEnd < tStart`);
+    assertPositive(`contacts[${i}].capacity`, c.capacity);
+  }
+}
+
+function createDinic(n) {
+  const g = Array.from({ length: n }, () => []);
+  const edges = [];
+  function addEdge(from, to, cap, meta = {}) {
+    const a = { from, to, rev: g[to].length, cap, origCap: cap, meta, forward: true };
+    const b = { from: to, to: from, rev: g[from].length, cap: 0, origCap: 0, meta, forward: false };
+    g[from].push(a); g[to].push(b); edges.push(a);
+    return a;
+  }
+  let level = new Int32Array(n), it = new Int32Array(n);
+  function bfs(s, t) {
+    level = new Int32Array(n).fill(-1); level[s] = 0;
+    const q = [s];
+    for (let head = 0; head < q.length; head++) {
+      const v = q[head];
+      for (const e of g[v]) if (e.cap > EPS && level[e.to] < 0) { level[e.to] = level[v] + 1; q.push(e.to); }
+    }
+    return level[t] >= 0;
+  }
+  function dfs(v, t, f) {
+    if (v === t) return f;
+    for (; it[v] < g[v].length; it[v]++) {
+      const e = g[v][it[v]];
+      if (e.cap > EPS && level[e.to] === level[v] + 1) {
+        const d = dfs(e.to, t, Math.min(f, e.cap));
+        if (d > EPS) { e.cap -= d; g[e.to][e.rev].cap += d; return d; }
+      }
+    }
+    return 0;
+  }
+  function maxFlow(s, t) {
+    let flow = 0;
+    while (bfs(s, t)) {
+      it = new Int32Array(n);
+      for (;;) {
+        const d = dfs(s, t, INF);
+        if (d <= EPS) break;
+        flow += d;
+      }
+    }
+    return flow;
+  }
+  function reachableFrom(s) {
+    const seen = new Uint8Array(n); seen[s] = 1; const q = [s];
+    for (let head = 0; head < q.length; head++) {
+      const v = q[head];
+      for (const e of g[v]) if (e.cap > EPS && !seen[e.to]) { seen[e.to] = 1; q.push(e.to); }
+    }
+    return seen;
+  }
+  return { g, edges, addEdge, maxFlow, reachableFrom };
+}
+
+/**
+ * Flujo máximo en un plan de contactos con almacenamiento.
+ * @param {{nodes:string[], contacts:Array<{from:string,to:string,tStart:number,tEnd:number,capacity:number,id?:string}>, source:string, sink:string, startTime:number, deadline:number, messageBytes?:number}} plan
+ */
+export function temporalMaxFlow({ nodes, contacts, source, sink, startTime, deadline, messageBytes }) {
+  assertPlan({ nodes, contacts, source, sink, startTime, deadline });
+  if (messageBytes !== undefined) assertPositive('messageBytes', messageBytes);
+  if (source === sink) {
+    return {
+      flow: messageBytes ?? 0, minCutCapacity: 0, minCut: [], feasible: true,
+      sourceEqualsSink: true, source, sink, startTime, deadline,
+      model: 'STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES',
+      guarantee: 'CONDITIONAL_ON_DECLARED_CONTACT_PLAN',
+      note: 'source = sink: el mensaje ya está en el destino; no hay contacto que probar.',
+    };
+  }
+
+  const active = [];
+  for (const c of contacts) {
+    if (c.tEnd <= startTime || c.tStart > deadline || c.tEnd > deadline) continue;
+    const fromTime = Math.max(c.tStart, startTime);
+    if (fromTime > c.tEnd) continue;
+    if (c.from === c.to) continue;
+    active.push({ ...c, fromTime });
+  }
+  const timeSet = new Set([startTime, deadline]);
+  for (const c of active) { timeSet.add(c.fromTime); timeSet.add(c.tEnd); }
+  const times = [...timeSet].sort((a, b) => a - b);
+  const ti = new Map(times.map((t, i) => [t, i]));
+  const nodeIndex = new Map(nodes.map((n, i) => [n, i]));
+  const T = times.length, N = nodes.length;
+  const vid = (node, time) => nodeIndex.get(node) * T + ti.get(time);
+  const din = createDinic(N * T);
+
+  for (let n = 0; n < N; n++) {
+    for (let t = 0; t + 1 < T; t++) {
+      din.addEdge(n * T + t, n * T + t + 1, INF, { kind: 'storage', node: nodes[n], t: times[t], next: times[t + 1] });
+    }
+  }
+  for (const c of active) {
+    din.addEdge(vid(c.from, c.fromTime), vid(c.to, c.tEnd), c.capacity, { kind: 'contact', contact: c });
+  }
+
+  const s = vid(source, startTime), t = vid(sink, deadline);
+  const flow = din.maxFlow(s, t);
+  const reach = din.reachableFrom(s);
+  const minCut = din.edges
+    .filter((e) => e.meta.kind === 'contact' && reach[e.from] && !reach[e.to] && e.origCap > EPS)
+    .map((e) => ({
+      id: e.meta.contact.id ?? `${e.meta.contact.from}->${e.meta.contact.to}`,
+      from: e.meta.contact.from, to: e.meta.contact.to,
+      tStart: e.meta.contact.tStart, tEnd: e.meta.contact.tEnd,
+      capacity: e.meta.contact.capacity,
+    }));
+  const minCutCapacity = minCut.reduce((a, c) => a + c.capacity, 0);
+  const feasible = messageBytes === undefined ? flow > EPS : flow + EPS >= messageBytes;
+  return {
+    flow,
+    minCutCapacity,
+    minCut,
+    feasible,
+    messageBytes: messageBytes ?? null,
+    source, sink, startTime, deadline,
+    contactsEvaluated: active.length,
+    contactsTotal: contacts.length,
+    times,
+    model: 'STORE_AND_FORWARD_UNLIMITED_STORAGE_NO_FAILURES',
+    guarantee: 'CONDITIONAL_ON_DECLARED_CONTACT_PLAN',
+    note: feasible
+      ? 'Existe una ruta de contactos con capacidad suficiente bajo el plan declarado.'
+      : 'No hay capacidad suficiente antes del plazo bajo el plan declarado; el corte mínimo muestra el cuello de botella.',
+  };
+}
+
+/** Devuelve solo el certificado de imposibilidad o el flujo, para usar en UI/evidencia. */
+export function temporalFeasibility(plan) {
+  const r = temporalMaxFlow(plan);
+  return {
+    feasible: r.feasible,
+    flow: r.flow,
+    minCutCapacity: r.minCutCapacity,
+    minCut: r.minCut,
+    guarantee: r.guarantee,
+    model: r.model,
+    note: r.note,
+  };
+}
