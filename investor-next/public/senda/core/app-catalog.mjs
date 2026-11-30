@@ -80,6 +80,9 @@ const M = [
   ['referencias', 'Incendios de referencia', 'Casos reales', 'ciencia', O],
   ['paises', 'España y Países Bajos', 'Marco de cada país', 'ciencia', C],
   ['estado', 'Verificación', 'Pruebas de esta versión', 'ciencia', C],
+  ['112', 'Para el 112', 'Capa de evidencia, CAP Exercise y auditoría', 'mando', C],
+  ['europa', '10 casos para Europa', 'Defensa, protección civil y brechas declaradas', 'ciencia', C],
+  ['redundancia', 'Redundancia con plazo', 'Fragmentos, portadores y reconstrucción en vivo', 'redes', C],
   ['plataforma', 'Plataforma', 'Integraciones', 'admin', O],
   ['organismo', 'Organismos', 'Anclas y credenciales', 'admin', A],
 ];
