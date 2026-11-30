@@ -12,10 +12,10 @@
       "why": "Protección civil y defensa necesitan un canal degradado que funcione con contactos intermitentes y deje rastro de custodia.",
       "status": "PROTOTIPO",
       "statusLabel": "Prototipo probado en simulación",
-      "resolved": "Flujo temporal max-flow/min-cut, custodia ECDSA P-256, redundancia con plazo y reconstrucción Reed-Solomon; 29 pruebas nuevas.",
+      "resolved": "Flujo temporal max-flow/min-cut, custodia ECDSA P-256, redundancia con plazo, reconstrucción Reed-Solomon y probabilidad de entrega bajo contactos inciertos (grupos correlacionados + Monte Carlo); 36 pruebas nuevas.",
       "gap": "Medición real BLE/Wi-Fi Direct, energía, adversario y prueba con una mula.",
       "nextStep": "Piloto de campo con dos Android y una mula; sustituir capacidades de escenario por medidas.",
-      "evidence": ["packages/senda/src/temporal-flow.mjs", "packages/senda/src/custody-receipt.mjs", "docs/research/RESOLUCION_2026-11-30_SIN_COBERTURA_Y_CUSTODIA.md"],
+      "evidence": ["packages/senda/src/temporal-flow.mjs", "packages/senda/src/contact-uncertainty.mjs", "packages/senda/src/custody-receipt.mjs", "docs/research/RESOLUCION_2026-11-30_SIN_COBERTURA_Y_CUSTODIA.md", "docs/research/RESOLUCION_2026-11-30_INCERTIDUMBRE_CONTACTOS.md"],
       "fundingFit": ["Horizon Europe Cluster 3 (SSRI)", "UCPM", "European Defence Fund"],
       "visual": "Constelación de sobres cifrados con recibos en cada salto"
     },

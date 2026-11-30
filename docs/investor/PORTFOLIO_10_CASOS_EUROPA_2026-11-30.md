@@ -20,10 +20,10 @@ La propuesta a un organismo no es «financie una app». Es: **financie la madura
 ### 1. C2 offline con custodia y plazo · `PROTOTIPO_EN_CODIGO`
 - **Problema:** cuando cae la red, la cadena de mando civil queda ciega y no se sabe quién tiene cada mensaje.
 - **Por qué Europa:** protección civil y defensa necesitan un canal degradado con trazabilidad, no otro chat.
-- **Resuelto hoy:** flujo temporal max-flow/min-cut, custodia ECDSA P-256, redundancia con plazo y Reed-Solomon; 29 pruebas nuevas; laboratorio SE⇄NL⇄ES.
+- **Resuelto hoy:** flujo temporal max-flow/min-cut, custodia ECDSA P-256, redundancia con plazo, Reed-Solomon y probabilidad de entrega bajo contactos inciertos (grupos correlacionados + Monte Carlo); 36 pruebas nuevas; laboratorio SE⇄NL⇄ES.
 - **Brecha:** radio real, energía, adversario y prueba con una mula.
 - **Siguiente hito:** piloto de campo con dos Android y una mula; JSON de evidencia validado.
-- **Evidencia:** `temporal-flow.mjs`, `custody-receipt.mjs`, `deadline-redundancy.mjs`, `RESOLUCION_2026-11-30_SIN_COBERTURA_Y_CUSTODIA.md`.
+- **Evidencia:** `temporal-flow.mjs`, `contact-uncertainty.mjs`, `custody-receipt.mjs`, `deadline-redundancy.mjs`, `RESOLUCION_2026-11-30_SIN_COBERTURA_Y_CUSTODIA.md`, `RESOLUCION_2026-11-30_INCERTIDUMBRE_CONTACTOS.md`.
 - **Encaje:** Horizon Europe Cluster 3 (SSRI), UCPM, EDF.
 
 ### 2. Puente autenticado 112 / CAP Actual / EMSI / NG112 · `REFERENCIA_EN_CODIGO`

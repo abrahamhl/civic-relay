@@ -1,0 +1,200 @@
+{
+  "schema": "senda-contact-uncertainty/1",
+  "generatedAt": "2026-11-30T19:06:44.854Z",
+  "status": "THEOREM_AND_SIMULATION",
+  "physicalValidation": "NOT_FIELD_TESTED",
+  "source": {
+    "script": "scripts/research-contact-uncertainty.mjs",
+    "commit": "f8041af",
+    "worktreeDirty": true
+  },
+  "theorem": {
+    "name": "Probabilidad de entrega bajo contactos inciertos y grupos de fallo",
+    "statement": "Para un plan con grupos de fallo independientes, la enumeración de todos los grupos exitosos/fallidos calcula exactamente P(flujo máximo ≥ M) bajo el modelo. Con demasiados grupos, el estimador Monte Carlo es insesgado y su intervalo de Wilson cubre la probabilidad bajo el modelo.",
+    "assumptions": [
+      "Cada grupo de fallo ocurre o no con probabilidad p declarada; dentro del grupo, los contactos caen juntos.",
+      "Sin failureGroup, cada contacto es independiente.",
+      "Los contactos y capacidades son del escenario; p no está calibrada con campo.",
+      "El flujo se evalúa con temporal-flow (y opcionalmente temporalEnergyFlow si hay energyBudget)."
+    ],
+    "notClaimed": "No se afirma que p sea la probabilidad real; no hay medición de campo, adversario ni certificación."
+  },
+  "scenarios": {
+    "gatewayIndependent": {
+      "method": "EXACT_ENUMERATION",
+      "groups": 5,
+      "scenarios": 32,
+      "samples": 0,
+      "seed": null,
+      "deliveryProbability": 0.571824,
+      "messageBytes": 8192,
+      "energyBudget": null,
+      "meanFlow": 37475.057664,
+      "p05": 0,
+      "p50": 65536,
+      "p95": 65536,
+      "ci95": null,
+      "distribution": [
+        {
+          "flow": 0,
+          "probability": 0.428176
+        },
+        {
+          "flow": 65536,
+          "probability": 0.571824
+        }
+      ],
+      "model": "INDEPENDENT_OR_CORRELATED_CONTACT_GROUPS",
+      "note": "Exacto bajo el modelo declarado; las p son del escenario, no medidas de campo."
+    },
+    "gatewayHigh": {
+      "method": "EXACT_ENUMERATION",
+      "groups": 5,
+      "scenarios": 32,
+      "samples": 0,
+      "seed": null,
+      "deliveryProbability": 0.8756948474999999,
+      "messageBytes": 8192,
+      "energyBudget": null,
+      "meanFlow": 57389.537525759995,
+      "p05": 0,
+      "p50": 65536,
+      "p95": 65536,
+      "ci95": null,
+      "distribution": [
+        {
+          "flow": 0,
+          "probability": 0.12430515250000011
+        },
+        {
+          "flow": 65536,
+          "probability": 0.8756948474999999
+        }
+      ],
+      "model": "INDEPENDENT_OR_CORRELATED_CONTACT_GROUPS",
+      "note": "Exacto bajo el modelo declarado; las p son del escenario, no medidas de campo."
+    },
+    "gatewayLow": {
+      "method": "EXACT_ENUMERATION",
+      "groups": 5,
+      "scenarios": 32,
+      "samples": 0,
+      "seed": null,
+      "deliveryProbability": 0.14400000000000002,
+      "messageBytes": 8192,
+      "energyBudget": null,
+      "meanFlow": 9437.184000000001,
+      "p05": 0,
+      "p50": 0,
+      "p95": 65536,
+      "ci95": null,
+      "distribution": [
+        {
+          "flow": 0,
+          "probability": 0.8560000000000002
+        },
+        {
+          "flow": 65536,
+          "probability": 0.14400000000000002
+        }
+      ],
+      "model": "INDEPENDENT_OR_CORRELATED_CONTACT_GROUPS",
+      "note": "Exacto bajo el modelo declarado; las p son del escenario, no medidas de campo."
+    },
+    "gatewayCorrelated": {
+      "method": "EXACT_ENUMERATION",
+      "groups": 4,
+      "scenarios": 16,
+      "samples": 0,
+      "seed": null,
+      "deliveryProbability": 0.5266799999999999,
+      "messageBytes": 8192,
+      "energyBudget": null,
+      "meanFlow": 34516.500479999995,
+      "p05": 0,
+      "p50": 65536,
+      "p95": 65536,
+      "ci95": null,
+      "distribution": [
+        {
+          "flow": 0,
+          "probability": 0.47332
+        },
+        {
+          "flow": 65536,
+          "probability": 0.5266799999999999
+        }
+      ],
+      "model": "INDEPENDENT_OR_CORRELATED_CONTACT_GROUPS",
+      "note": "Exacto bajo el modelo declarado; las p son del escenario, no medidas de campo."
+    },
+    "mule": {
+      "method": "EXACT_ENUMERATION",
+      "groups": 2,
+      "scenarios": 4,
+      "samples": 0,
+      "seed": null,
+      "deliveryProbability": 0.5599999999999999,
+      "messageBytes": 8192,
+      "energyBudget": null,
+      "meanFlow": 587202.5599999999,
+      "p05": 0,
+      "p50": 1048576,
+      "p95": 1048576,
+      "ci95": null,
+      "distribution": [
+        {
+          "flow": 0,
+          "probability": 0.44
+        },
+        {
+          "flow": 1048576,
+          "probability": 0.5599999999999999
+        }
+      ],
+      "model": "INDEPENDENT_OR_CORRELATED_CONTACT_GROUPS",
+      "note": "Exacto bajo el modelo declarado; las p son del escenario, no medidas de campo."
+    },
+    "noContacts": {
+      "method": "EXACT_ENUMERATION",
+      "groups": 0,
+      "scenarios": 1,
+      "samples": 0,
+      "seed": null,
+      "deliveryProbability": 0,
+      "messageBytes": 8192,
+      "energyBudget": null,
+      "meanFlow": 0,
+      "p05": 0,
+      "p50": 0,
+      "p95": 0,
+      "ci95": null,
+      "distribution": [
+        {
+          "flow": 0,
+          "probability": 1
+        }
+      ],
+      "model": "INDEPENDENT_OR_CORRELATED_CONTACT_GROUPS",
+      "note": "Exacto bajo el modelo declarado; las p son del escenario, no medidas de campo."
+    },
+    "monteCarloCheck": {
+      "exact": 0.571824,
+      "monteCarlo": 0.57825,
+      "ci95": {
+        "low": 0.5713913542902245,
+        "high": 0.5850785909626914
+      },
+      "samples": 20000,
+      "seed": 20261130,
+      "withinCi": true
+    }
+  },
+  "limitations": [
+    "Las p son parámetros de escenario, no mediciones de campo; falta calibrarlas con pasarelas y mulas reales.",
+    "El modelo de grupos correlacionados es una simplificación; la realidad puede tener correlación parcial.",
+    "No se modela adversario, jamming, colusión ni agotamiento de batería (energía disponible en el motor, no calibrada).",
+    "No hay validación de campo ni revisión independiente."
+  ],
+  "evidenceFile": "evidence/research/2026-11-30/contact-uncertainty-2026-11-30T19-06-45-145Z.json"
+}
