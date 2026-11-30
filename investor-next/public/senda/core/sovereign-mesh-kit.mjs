@@ -197,7 +197,13 @@ export function calibrateOsintFeeds(feedSamples = [], options = {}) {
 // MÓDULO 2 — INTERCONEXIÓN SATELITAL (LEO/MEO/GEO) + GALILEO OSNMA ANTI-SPOOFING
 // ===========================================================================
 
-const DEFAULT_SATELLITE_TLES = [
+/**
+ * Elementos orbitales ILUSTRATIVOS: no son TLE descargados (no pasan el checksum de módulo 10).
+ * Solo sirven para que la función calcule algo sin red; NUNCA para predecir pasos reales.
+ * Para efemérides reales, pase `tleText` con un TLE de CelesTrak fechado (p. ej. el fixture
+ * evidence/senda/corridor-fabric/fixtures/celestrak-galileo-iridium.tle).
+ */
+export const ILLUSTRATIVE_SATELLITE_TLES = [
   'GSAT0101 (GALILEO-PFM)',
   '1 37846U 11060A   26100.51284192  .00000018  00000+0  00000+0 0  9995',
   '2 37846  56.7421 142.3180 0002841 312.1140  47.8921  1.70475421 89814',
@@ -231,7 +237,7 @@ export function planSatelliteStoreAndForward({
   networkId = 'IRIDIUM_SBD',
   observer = { lat: 51.985, lon: 5.911, altKm: 0.045 },
   timeMs = Date.parse('2026-11-08T15:30:00Z'),
-  tleText = DEFAULT_SATELLITE_TLES,
+  tleText = ILLUSTRATIVE_SATELLITE_TLES,
   isCiphertext = true,
   hardwareTransceiverAttached = false,
   erasureK = 3,
@@ -309,6 +315,7 @@ export function planSatelliteStoreAndForward({
     orbit: rf.orbit,
     standard: netSpec.standard,
     mtuBytes: rf.mtuBytes,
+    tleBasis: tleText === ILLUSTRATIVE_SATELLITE_TLES ? 'ILLUSTRATIVE_ELEMENTS_NOT_REAL' : 'CALLER_SUPPLIED',
     linkBudget: {
       trackedSatellite: selectedEl.name,
       noradId: selectedEl.norad,

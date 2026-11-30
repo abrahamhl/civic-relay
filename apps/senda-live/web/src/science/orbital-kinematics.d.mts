@@ -17,6 +17,8 @@ export interface ParsedTle {
   argp: number;
   M: number;
   nRevDay: number;
+  checksumOk?: boolean;
+  basis?: 'TLE_CHECKSUM_VALID' | 'ILLUSTRATIVE_ELEMENTS_NOT_REAL';
 }
 
 export interface ObserverLocation {
@@ -37,9 +39,11 @@ export interface LookAnglesResult {
   disclaimer: string;
 }
 
-export declare const AUTHENTIC_DATED_TLES: Record<string, SatelliteTleRecord>;
+export declare const TLE_CHECKSUM_VALID: (line: string) => boolean;
 
-export declare function parseTle(name: string, line1: string, line2: string): ParsedTle;
+export declare const ILLUSTRATIVE_TLES: Record<string, SatelliteTleRecord>;
+
+export declare function parseTle(name: string, line1: string, line2: string, opts?: { allowIllustrative?: boolean }): ParsedTle;
 
 export declare function propagateKeplerJ2(el: ParsedTle, timeMs: number): {
   x: number;
