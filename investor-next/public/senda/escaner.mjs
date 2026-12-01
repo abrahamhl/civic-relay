@@ -143,6 +143,9 @@ function ingest(scan) {
   for (const b of scan.ble ?? []) add('ble', b);
   analyse();
 }
+// Texto de la región de incertidumbre: «abierta» si toca el borde de la búsqueda (es mayor de lo que se ve).
+const regionTxt = (L) => (L.ellipse.clipped ? `≥ ${L.ellipse.a} m (región abierta)` : `±${L.ellipse.a} m`);
+const isSituado = (L) => L?.state === 'LOCALIZADO' && !L.ellipse?.clipped;
 function observerMoved(sinceMs) { const p = st.path.filter((q) => q.t >= sinceMs); if (p.length < 2) return 0; return Math.hypot(p.at(-1).x - p[0].x, p.at(-1).y - p[0].y); }
 function analyse() {
   const located = [];
@@ -150,12 +153,13 @@ function analyse() {
     v.loc = !st.stepM ? { state: 'SIN_PASO_CALIBRADO', places: 0 }
       : v.ranges?.length ? (() => { const r = locateByRanges(v.ranges, { minPlaces: 3, minSpreadM: 2, stepM: 0.25, searchM: OPT.searchM }); return r.state === 'LOCALIZADO' ? r : locateJoint(v.readings, OPT); })()
       : locateJoint(v.readings, OPT);
-    if (v.loc.state === 'LOCALIZADO') located.push(v.loc);
+    if (v.loc.state === 'LOCALIZADO') located.push(v.loc); // learnEnvironment descarta las regiones abiertas
     const win = v.readings.filter((r) => r.t >= Date.now() - 12_000), moved = observerMoved(Date.now() - 12_000);
     v.motion = motionState(win, { observerMovedM: moved, stillMaxM: 0.5, restSdDb: v.restSdDb });
     if (v.motion.state === 'QUIETO' && v.restSdDb == null && v.motion.n >= 8) v.restSdDb = v.motion.sdDb; // reposo MEDIDO de este emisor
   }
   st.env = learnEnvironment(located);
+  if (!$('#settings').hidden) paintCal();
   syncObjects(); paintStatus(); coach();
   if (st.selected) openInfo(st.selected, true);
 }
@@ -198,7 +202,7 @@ function paintTags() {
     const { distM } = bearingTo(st.me, L);
     const mv = v.motion?.state === 'SE_MUEVE' ? (v.motion.why === 'se acerca' ? ' ▲' : v.motion.why === 'se aleja' ? ' ▼' : ' ~') : '';
     el.className = `tag k-${v.cls?.type ?? 'DESCONOCIDO'}`;
-    el.innerHTML = `<span class="box"><b>${esc(KIND_ES[v.cls?.type] ?? '?')}</b>${mv}${L.basis === 'DISTANCIA_MEDIDA' ? ' · RTT' : ''}<small>${distM.toFixed(1)} m · ±${L.ellipse.a} m · ${v.readings.at(-1)?.rssi ?? '–'} dBm</small></span><i></i>`;
+    el.innerHTML = `<span class="box"><b>${esc(KIND_ES[v.cls?.type] ?? '?')}</b>${mv}${L.basis === 'DISTANCIA_MEDIDA' ? ' · RTT' : ''}<small>${L.state === 'FUERA_DE_ALCANCE' ? 'lejos · fuera del área' : `${distM.toFixed(1)} m · ${regionTxt(L)}`} · ${v.readings.at(-1)?.rssi ?? '–'} dBm</small></span><i></i>`;
     el.setAttribute('aria-label', `${KIND_ES[v.cls?.type] ?? 'Emisor'} a ${distM.toFixed(1)} metros`);
     if (behind || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2) { el.style.display = 'none'; continue; }
     el.style.display = ''; el.style.left = `${(p.x + 1) / 2 * w}px`; el.style.top = `${(1 - p.y) / 2 * h}px`;
@@ -238,22 +242,27 @@ function paintRadar() {
 
 // ── Estado, guía A → B → C y ficha de cada emisor ───────────────────────────
 function paintStatus() {
-  const all = [...st.devs.values()], loc = all.filter((v) => v.loc?.state === 'LOCALIZADO').length;
+  const all = [...st.devs.values()], loc = all.filter((v) => isSituado(v.loc)).length;
   $('#stDev').textContent = `${all.length} emisores`; $('#stLoc').textContent = `${loc} situados`;
   $('#stPos').textContent = st.stepM ? `tú: ${st.me.x.toFixed(1)}, ${st.me.y.toFixed(1)} m · ${st.steps} pasos` : `paso sin calibrar · ${st.steps} pasos`;
   $('#stSrc').textContent = HAS_RADIO ? `barrido ${st.scanN} · Wi-Fi ${st.wifiFresh === false ? 'limitado por Android' : 'fresco'}` : 'sin radio';
 }
+let coachExtra = ''; // aviso secundario (p. ej. sin cámara): se añade, no tapa la guía principal
 function coach() {
-  const c = $('#coach');
-  if (!HAS_RADIO) { c.textContent = 'Este navegador no puede leer el Wi-Fi ni el Bluetooth. Abre el escáner desde la app SENDA en Android.'; return; }
-  if (!st.stepM) { c.textContent = 'Calibra tu paso (Calibración → 1) para que tus desplazamientos tengan metros reales.'; return; }
-  const best = [...st.devs.values()].filter((v) => v.loc?.state === 'MIDIENDO').sort((a, b) => (b.readings.at(-1)?.rssi ?? -200) - (a.readings.at(-1)?.rssi ?? -200))[0];
-  if (!best) { c.textContent = st.devs.size ? 'Todo lo medido está situado. Camina para descubrir más.' : 'Escaneando…'; return; }
+  const c = $('#coach'), say = (t) => { c.textContent = coachExtra ? `${t} ${coachExtra}` : t; };
+  if (!HAS_RADIO) { say(st.stepM ? 'Paso calibrado. Para situar aparatos, abre esta pantalla en la app SENDA de Android.' : 'Puedes empezar ya: botón Calibración → 1 · Tu paso.'); return; }
+  if (!st.stepM) { say('Paso 1 de 3: calibra tu paso (botón Calibración) para que tus desplazamientos tengan metros reales.'); return; }
+  const devs = [...st.devs.values()], byRssi = (a, b) => (b.readings.at(-1)?.rssi ?? -200) - (a.readings.at(-1)?.rssi ?? -200);
+  const best = devs.filter((v) => v.loc?.state === 'MIDIENDO').sort(byRssi)[0];
+  const open = devs.filter((v) => v.loc?.state === 'LOCALIZADO' && v.loc.ellipse?.clipped).sort(byRssi)[0];
+  if (!best && open) { say(`«${KIND_ES[open.cls.type]}» tiene una posición aproximada, pero su región aún es abierta: mide desde 2–3 sitios más, separados unos metros («Medir aquí»).`); return; }
+  if (!best) { say(st.devs.size ? 'Todo lo medido está situado. Camina para descubrir más.' : 'Escaneando… (la primera lectura tarda unos segundos)'); return; }
   const L = best.loc, rd = best.readings, w = rd.length >= 2 ? warmer(rd.at(-2).rssi, rd.at(-1).rssi, best.restSdDb) : null;
-  const hot = w?.trend === 'MAS_CERCA' ? ` · más cerca (+${w.deltaDb} dB)` : w?.trend === 'MAS_LEJOS' ? ` · más lejos (${w.deltaDb} dB)` : '';
-  c.textContent = L.spreadM < L.needSpreadM
+  const hot = w?.trend === 'MAS_CERCA' ? ` · más cerca (+${w.deltaDb} dB)` : w?.trend === 'MAS_LEJOS' ? ` · más lejos (${w.deltaDb} dB)` : w?.trend === 'SIN_RUIDO_MEDIDO' ? ` · ${w.deltaDb > 0 ? '+' : ''}${w.deltaDb} dB (quédate quieto unos segundos para saber si es ruido)` : '';
+  const placesLeft = Math.max(0, L.needPlaces - L.places);
+  say(L.spreadM < L.needSpreadM
     ? `Para situar «${KIND_ES[best.cls.type]}»: camina ${Math.max(1, Math.ceil(L.needSpreadM - L.spreadM))} m más, mejor en forma de L${hot}.`
-    : `Para situar «${KIND_ES[best.cls.type]}»: para en ${L.needPlaces - L.places} sitio(s) más, quieto 3 s en cada uno («Medir aquí»)${hot}.`;
+    : `Para situar «${KIND_ES[best.cls.type]}»: para en ${placesLeft || 1} sitio(s) más, quieto 3 s en cada uno («Medir aquí»)${hot}.`);
 }
 function spark(cv, rd) {
   const x = cv.getContext('2d'), W = cv.width = cv.clientWidth * 2, H = cv.height = 128; x.clearRect(0, 0, W, H);
@@ -264,7 +273,7 @@ function openInfo(id, refresh = false) {
   const v = st.devs.get(id); if (!v) return; st.selected = id; const box = $('#info'); if (refresh && box.hidden) return;
   const L = v.loc, d = v.info, last = v.readings.at(-1);
   const pos = L?.state === 'LOCALIZADO' || L?.state === 'FUERA_DE_ALCANCE'
-    ? `${bearingTo(st.me, L).distM.toFixed(1)} m · región 95 %: ${L.ellipse.a} × ${L.ellipse.b} m (${L.places} sitios medidos)`
+    ? (L.state === 'FUERA_DE_ALCANCE' ? `más allá del área de búsqueda (${OPT.searchM} m): solo la dirección aproximada es útil` : `${bearingTo(st.me, L).distM.toFixed(1)} m · región 95 %: ${L.ellipse.clipped ? 'abierta, al menos ' : ''}${L.ellipse.a} × ${L.ellipse.b} m (${L.places} sitios medidos)${L.ellipse.clipped ? ' · mide desde más sitios para cerrarla' : ''}`)
     : L?.state === 'MIDIENDO' ? `midiendo: ${L.places}/${L.needPlaces} sitios, ${L.spreadM}/${L.needSpreadM} m recorridos` : L?.state === 'SIN_PASO_CALIBRADO' ? 'calibra tu paso para situarlo' : (L?.state ?? '–');
   const model = L?.model ? `P1m ${L.model.p1m} dBm · n ${L.model.n} · σ ${L.model.sigmaDb} dB · R² ${L.model.r2}` : 'aún no estimado';
   const kv = [
@@ -307,34 +316,57 @@ function calibrateOneMeter(v) {
 
 // ── Calibración: paso y campo de visión ─────────────────────────────────────
 const CAPS = (() => { try { return JSON.parse(N?.radioCaps?.() ?? 'null'); } catch { return null; } })();
+// Qué permite cada capacidad y qué pasa si el móvil no la tiene (lenguaje llano).
+const CAP_INFO = [
+  ['wifiRtt', 'Wi-Fi RTT (tiempo de vuelo)', 'mide la distancia a los routers compatibles (802.11mc) en vez de deducirla de la intensidad', 'se sitúa solo con la intensidad: hay que medir desde más sitios y la región sale mayor'],
+  ['uwb', 'UWB (banda ultraancha)', 'mide distancias muy cortas con otros aparatos UWB', 'el escáner no la usa todavía: no cambia nada'],
+  ['leCodedPhy', 'Bluetooth de largo alcance (Coded)', 'oye balizas Bluetooth desde más lejos', 'el alcance del Bluetooth es el normal'],
+  ['wifiAware', 'Wi-Fi Aware', 'enlace directo entre móviles sin router', 'los móviles se encuentran por Bluetooth'],
+];
 function capsHtml() {
-  if (!CAPS) return '<div><b>—</b><span>capacidades: solo en la app Android</span></div>';
-  const y = (v) => (v ? 'sí' : 'no');
-  return `<div><b>${y(CAPS.wifiRtt)}</b><span>Wi-Fi RTT (tiempo de vuelo)</span></div><div><b>${y(CAPS.uwb)}</b><span>UWB</span></div><div><b>${y(CAPS.leCodedPhy)}</b><span>Bluetooth largo alcance (Coded)</span></div><div><b>${y(CAPS.wifiAware)}</b><span>Wi-Fi Aware</span></div><div><b>${CAPS.sdk ?? '–'}</b><span>Android API · ${esc(CAPS.model ?? '')}</span></div>`;
+  if (!CAPS) return '<p class="note">Qué puede medir este móvil (Wi-Fi RTT, UWB, Bluetooth Coded, Wi-Fi Aware) solo lo sabe la app SENDA de Android: este navegador no tiene acceso a la radio.</p>';
+  return `<ul class="caps">${CAP_INFO.map(([k, name, yes, no]) => `<li><span class="sq" style="background:${CAPS[k] ? 'var(--g)' : '#5b6b74'}"></span><b>${name}: ${CAPS[k] ? 'sí' : 'no'}</b><span>${CAPS[k] ? yes : 'Sin ella: ' + no}</span></li>`).join('')}</ul><p class="note">Android API ${esc(CAPS.sdk ?? '–')} · ${esc(CAPS.model ?? '')} (lo informa el sistema).</p>`;
+}
+// Guía de calibración: 3 pasos con estado, resultado, incertidumbre y origen (medido / estimado).
+function calSteps() {
+  const sm = st.stepM, env = st.env;
+  return [
+    { done: !!sm, title: 'Tu paso', res: sm ? `${sm.stepM.toFixed(2)} m por paso${sm.sdM != null ? ` ± ${sm.sdM.toFixed(2)} m` : ''}` : null,
+      origin: sm ? (sm.basis === 'MEDIDO_GPS' ? `medido con GPS (${sm.steps} pasos, ${sm.distanceM} m)${sm.relErr > 0.1 ? ' · margen grande: camina más metros o mide con cinta' : ''}` : `medido a mano (${sm.steps} pasos, ${sm.distanceM} m; incertidumbre no medida)`) : null },
+    { done: !!st.fovDeg, title: 'Campo de visión de la cámara', res: st.fovDeg ? `${Math.round(st.fovDeg)}°` : null, origin: st.fovDeg ? 'medido con la brújula al girar' : null },
+    { done: !!env, title: 'Entorno de radio', res: env ? `n ${env.n} · σ ${env.sigmaDb} dB` : null,
+      origin: env ? `estimado de ${env.emitters} emisor(es) situado(s) en esta sesión` : null, auto: true },
+  ];
 }
 function paintCal() {
-  $('#calState').innerHTML = `<div><b>${st.stepM ? st.stepM.stepM.toFixed(2) + ' m' : '—'}</b><span>paso ${st.stepM ? '(' + st.stepM.steps + ' pasos, ' + st.stepM.distanceM + ' m)' : 'sin calibrar'}</span></div>`
-    + `<div><b>${st.fovDeg ? Math.round(st.fovDeg) + '°' : '—'}</b><span>campo de visión ${st.fovDeg ? 'medido' : 'sin medir'}</span></div>`
-    + `<div><b>${st.env ? 'n ' + st.env.n : '—'}</b><span>${st.env ? `σ ${st.env.sigmaDb} dB · ${st.env.emitters} emisores` : 'entorno sin medir'}</span></div>` + capsHtml();
+  const steps = calSteps(), done = steps.filter((x) => x.done).length;
+  $('#calProg').innerHTML = `<div class="prog-h"><b>${done} de 3 hechos</b><span>${done === 3 ? 'Calibración completa' : `Siguiente: ${steps.find((x) => !x.done).title.toLowerCase()}`}</span></div><div class="prog"><i style="width:${(done / 3) * 100}%"></i></div>`;
+  steps.forEach((x, k) => {
+    const el = $(`#calSt${k + 1}`); if (!el) return;
+    el.innerHTML = x.done ? `<span class="sq" style="background:var(--g)"></span><b>Hecho:</b> ${esc(x.res)} <span class="org">· ${esc(x.origin)}</span>`
+      : `<span class="sq" style="background:#5b6b74"></span><b>Pendiente</b>${x.auto ? (HAS_RADIO ? ' · se completa solo al situar el primer emisor' : ' · necesita la app Android (radio)') : ''}`;
+  });
+  $('#calCaps').innerHTML = capsHtml();
 }
 $('#calStep').addEventListener('click', () => {
   const b = $('#calStep');
   if (!st.stepCal) { st.stepCal = { steps: 0, gps0: st.gps && st.gps.acc <= 8 ? { ...st.gps } : null }; b.textContent = 'Midiendo… pulsa al terminar'; return; }
-  const c = st.stepCal; st.stepCal = null; let dist = null;
-  if (c.gps0 && st.gps && st.gps.acc <= 8) { const k = Math.cos(c.gps0.lat * Math.PI / 180); dist = Math.hypot((st.gps.lon - c.gps0.lon) * 111320 * k, (st.gps.lat - c.gps0.lat) * 111320); if (dist < 15) dist = null; }
+  const c = st.stepCal; st.stepCal = null; let dist = null, distSd = null;
+  // GPS: la incertidumbre de la distancia combina la de los dos extremos (precisión que da el propio móvil, ≈ 1σ).
+  if (c.gps0 && st.gps && st.gps.acc <= 8) { const k = Math.cos(c.gps0.lat * Math.PI / 180); dist = Math.hypot((st.gps.lon - c.gps0.lon) * 111320 * k, (st.gps.lat - c.gps0.lat) * 111320); distSd = Math.hypot(c.gps0.acc, st.gps.acc); if (dist < 15) { dist = null; distSd = null; } }
   if (dist == null) { const v = prompt(`Has dado ${c.steps} pasos. ¿Cuántos metros has recorrido? (medidos con cinta o baldosas)`); dist = v ? +String(v).replace(',', '.') : null; }
-  const r = calibrateStep({ distanceM: dist, steps: c.steps });
-  b.textContent = r ? `Paso calibrado: ${r.stepM.toFixed(2)} m` : 'No se pudo: hacen falta ≥ 5 pasos y una distancia medida';
+  const r = calibrateStep({ distanceM: dist, steps: c.steps, distanceSdM: distSd });
+  b.textContent = r ? `Paso calibrado: ${r.stepM.toFixed(2)} m${r.sdM != null ? ` ± ${r.sdM.toFixed(2)} m` : ''} · pulsa para repetir` : 'No se pudo: hacen falta ≥ 5 pasos y una distancia medida. Pulsa para repetir';
   if (r) { st.stepM = r; LS.set('senda.scan.stepM', r); }
   paintCal(); paintStatus(); coach();
 });
 $('#calFov').addEventListener('click', () => {
   const b = $('#calFov');
-  if (!st.hasOrientation) { b.textContent = 'Hace falta la brújula del móvil'; return; }
+  if (!st.hasOrientation) { b.textContent = 'Este dispositivo no da brújula: aquí no se puede medir (la vista 3D se muestra sin superponer)'; return; }
   if (!st.fovCal) { st.fovCal = { h0: st.heading }; b.textContent = 'Ahora gira hasta el borde DERECHO y pulsa'; return; }
   const d = ((st.fovCal.h0 - st.heading + 540) % 360) - 180; st.fovCal = null; // girar a la izquierda mueve el objeto hacia la derecha
   const fov = Math.abs(d);
-  if (fov < 20 || fov > 120) { b.textContent = `Giro medido ${fov.toFixed(0)}°: no plausible para una cámara, repite`; return; }
+  if (fov < 20 || fov > 120) { b.textContent = `Giro medido ${fov.toFixed(0)}°: no es plausible para una cámara (20–120°). Pulsa para repetir`; return; }
   st.fovDeg = fov; LS.set('senda.scan.fovDeg', fov); resize(); b.textContent = `Campo de visión medido: ${fov.toFixed(0)}°`; paintCal(); syncCam();
 });
 const labLabel = () => { $('#calLab').textContent = `Modo laboratorio: ${st.lab ? 'ENCENDIDO' : 'apagado'}`; };
@@ -351,7 +383,7 @@ async function syncCam() {
   $('#cam').classList.toggle('off', !want || !camStream);
   if (want && !camStream) {
     try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); $('#cam').srcObject = camStream; $('#cam').classList.remove('off'); }
-    catch { $('#coach').textContent = 'Sin cámara: se muestra solo la escena 3D.'; }
+    catch { coachExtra = '(Sin cámara: se ve solo la escena 3D.)'; coach(); }
   }
   if (!want && camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
   grid.material.opacity = st.fovDeg && camStream ? 0.22 : 0.35;

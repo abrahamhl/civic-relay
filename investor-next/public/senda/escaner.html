@@ -27,16 +27,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #reticle{position:absolute;left:50%;top:50%;width:110px;height:110px;transform:translate(-50%,-50%);pointer-events:none}
 #status{position:absolute;left:12px;top:calc(64px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;font:600 12px "IBM Plex Mono",monospace;color:var(--g);text-shadow:0 0 6px rgba(57,255,143,.6);pointer-events:none}
 #status span{background:rgba(0,16,6,.5);border:1px solid var(--g3);border-radius:4px;padding:3px 7px}
-#sim{position:absolute;left:12px;right:12px;text-align:center;top:calc(186px + env(safe-area-inset-top));background:var(--rose);color:#fff;font:700 11.5px Inter,sans-serif;letter-spacing:.02em;padding:4px 10px;border-radius:4px}
+#sim{position:absolute;left:12px;right:12px;top:calc(186px + env(safe-area-inset-top));background:rgba(20,4,8,.86);border:1px solid var(--rose);color:var(--ink);font:500 13px/1.4 Inter,sans-serif;padding:10px 12px;border-radius:6px}
+#sim b{color:var(--rose);font-weight:650}#sim a{color:var(--ink);font-weight:600}
 #sim[hidden]{display:none}
-#coach{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(214px + env(safe-area-inset-bottom));max-width:min(92vw,460px);text-align:center;font-size:13px;color:var(--ink);background:rgba(0,16,6,.62);border:1px solid var(--g3);border-radius:6px;padding:7px 12px}
+#coach{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(272px + env(safe-area-inset-bottom));max-width:min(92vw,460px);text-align:center;font-size:13px;color:var(--ink);background:rgba(0,16,6,.62);border:1px solid var(--g3);border-radius:6px;padding:7px 12px}
 #coach:empty{display:none}
 #radar{position:absolute;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:180px;height:180px;border-radius:50%;background:rgba(0,14,6,.55);border:1px solid var(--g2);box-shadow:0 0 22px rgba(57,255,143,.18)}
 #bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.8) 40%)}
 #bar button,.sheet button{min-height:42px;padding:0 14px;border-radius:6px;border:1px solid var(--g2);background:rgba(0,20,8,.6);color:var(--ink);font-weight:600;font-size:13.5px}
 #bar button.on{background:var(--g);color:#002a12;border-color:var(--g)}
 #bar a{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:6px;border:1px solid var(--g3);color:var(--mute);text-decoration:none;font-weight:600;font-size:13.5px}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78dvh;overflow:auto;background:rgba(2,12,6,.96);border-top:1px solid var(--g2);border-radius:12px 12px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -12px 40px rgba(0,0,0,.6)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78dvh;overflow:auto;background:#020c06;border-top:1px solid var(--g2);border-radius:12px 12px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -12px 40px rgba(0,0,0,.6)}
 .sheet[hidden]{display:none}
 .sheet h3{margin:0 0 2px;font-size:19px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .sheet .sub{color:var(--mute);font-size:13px;margin:0 0 10px}
@@ -48,7 +49,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .field{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--g3);font-size:14px}
 .field input{width:96px;background:#021208;border:1px solid var(--g2);border-radius:6px;color:var(--ink);padding:8px;font:500 14px "IBM Plex Mono",monospace;text-align:right}
 .h4{margin:16px 0 4px;font-size:14px;font-weight:600;color:var(--g)}
-#calState{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#calState div{border:1px solid var(--g3);border-radius:6px;padding:8px}#calState b{display:block;font:600 16px "IBM Plex Mono",monospace;color:var(--g)}#calState span{font-size:11px;color:var(--mute)}
+.prog-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}.prog-h b{font-weight:650}.prog-h span{color:var(--mute);font-size:12.5px}
+.prog{height:6px;border-radius:3px;background:var(--g3);margin:6px 0 4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--g);transition:width .4s}
+.stt{font-size:13.5px;margin:4px 0 6px}.stt .org{color:var(--mute)}
+.caps{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}.caps li{font-size:13px;line-height:1.4}.caps b{font-weight:600}.caps span:not(.sq){display:block;color:var(--mute);margin-left:14px}
 .sheet > button{width:100%;margin-top:8px}
 .note{font-size:12.5px;color:var(--mute);line-height:1.45;margin:10px 0 0}
 @media (orientation:landscape) and (max-height:520px){#radar{width:140px;height:140px;bottom:calc(64px + env(safe-area-inset-bottom))}#coach{bottom:12px;left:12px;transform:none;max-width:44vw}.sheet{left:auto;width:min(460px,60vw);max-height:100dvh;border-radius:12px 0 0 0;border-left:1px solid var(--g2)}}
@@ -62,7 +66,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   <div id="tape"><canvas id="tapeC" width="1120" height="60"></canvas></div><div id="hdg">–</div>
   <svg id="reticle" viewBox="0 0 110 110" aria-hidden="true"><g fill="none" stroke="#39ff8f" stroke-width="1.5" opacity=".8"><path d="M8 30V8h22M80 8h22v22M102 80v22H80M30 102H8V80"/><circle cx="55" cy="55" r="3"/><path d="M55 40v8M55 62v8M40 55h8M62 55h8"/></g></svg>
   <div id="status"><span id="stDev">0 emisores</span><span id="stLoc">0 situados</span><span id="stPos">tú: 0,0 m</span><span id="stSrc">–</span></div>
-  <div id="sim" hidden>SIN RADIO · este navegador no puede escanear: abre SENDA en Android</div>
+  <div id="sim" hidden><b>Sin radio en este navegador.</b> Para escanear Wi-Fi y Bluetooth abre esta pantalla desde la app SENDA de Android. Aquí puedes calibrar tu paso y la cámara, o <a href="/senda/medir#situar">ver cómo sitúa un aparato (simulación)</a>.</div>
   <div id="coach"></div>
   <canvas id="radar" width="360" height="360" aria-label="Radar cenital: tú en el centro"></canvas>
   <div id="bar">
@@ -76,17 +80,22 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   <section class="sheet" id="info" hidden role="dialog" aria-label="Información del emisor"></section>
   <section class="sheet" id="settings" hidden role="dialog" aria-label="Calibración del escáner">
     <h3>Calibración <button id="setClose">Hecho</button></h3>
-    <p class="sub">Aquí no hay valores supuestos: todo sale de tus medidas y se guarda solo en este móvil.</p>
-    <div id="calState"></div>
+    <p class="sub">Tres pasos, unos minutos. No hay valores supuestos: todo sale de tus medidas y se guarda solo en este móvil.</p>
+    <div id="calProg"></div>
     <h4 class="h4">1 · Tu paso</h4>
+    <p class="stt" id="calSt1"></p>
     <p class="note">Al aire libre con GPS: pulsa, camina en línea recta al menos 15 m y vuelve a pulsar. Dentro de casa: camina una distancia que midas con cinta y escríbela al terminar.</p>
     <button id="calStep">Empezar a medir el paso</button>
     <h4 class="h4">2 · Campo de visión de la cámara</h4>
+    <p class="stt" id="calSt2"></p>
     <p class="note">Apunta el borde IZQUIERDO de la pantalla a una esquina o un objeto y pulsa; gira hasta que ese mismo objeto quede en el borde DERECHO y pulsa otra vez. El giro medido por la brújula es tu campo de visión. Sin esto, la vista 3D no se superpone a la cámara.</p>
     <button id="calFov">Medir campo de visión</button>
     <h4 class="h4">3 · Entorno de radio</h4>
+    <p class="stt" id="calSt3"></p>
     <p class="note">Se aprende solo: cada emisor que se sitúa aporta la potencia a 1 m y el exponente de pérdida medidos (n, σ). Para un aparato concreto puedes además abrir su ficha y pulsar «Calibrar a 1 m» con el móvil a un metro.</p>
-    <h4 class="h4">4 · Laboratorio de administrador</h4>
+    <h4 class="h4">Qué puede medir este móvil</h4>
+    <div id="calCaps"></div>
+    <h4 class="h4">Laboratorio de administrador</h4>
     <p class="note">Para ensayos propios: muestra nombre de red, BSSID y dirección Bluetooth reales, y permite el eco GATT (conectar sin emparejar, medir y desconectar) tocando un aparato. Todo queda en este móvil.</p>
     <button id="calLab">Modo laboratorio: apagado</button>
     <button id="calReset">Borrar calibración de este móvil</button>

@@ -12,6 +12,11 @@
  * El tipo de dispositivo es una inferencia con confianza y motivo.
  * Privacidad: se trabaja con identificadores con sal de sesión (Android nunca entrega MAC ni nombre de red a la web).
  */
+/**
+ * Cuantil 0,95 de la F de Snedecor con (2, ν) grados de libertad, EXACTO: para p = 2 la cola es 1 − F(x) = (1 + 2x/ν)^(−ν/2),
+ * así que x = ν/2 · (α^(−2/ν) − 1) con α = 0,05. Tabla de referencia: ν=1 → 199,5; 3 → 9,55; 10 → 4,10; ∞ → 3,00.
+ */
+export const f95p2 = (nu) => (nu / 2) * (0.05 ** (-2 / nu) - 1);
 const need = (o, keys, fn) => { for (const k of keys) if (typeof o?.[k] !== 'number' || !Number.isFinite(o[k])) throw new Error(`${fn}: falta el parámetro declarado «${k}»`); };
 
 /**
@@ -36,6 +41,7 @@ export function fitPathLoss(pairs) {
 /** Distancia e intervalo (±1σ) con un modelo CALIBRADO (p1m, n, sigmaDb medidos). */
 export function rssiToRange(rssi, model) {
   need(model, ['p1m', 'n', 'sigmaDb'], 'rssiToRange');
+  if (!(model.n > 0) || !(model.sigmaDb >= 0)) throw new Error('rssiToRange: n debe ser > 0 y σ ≥ 0 (modelo medido)');
   const d = 10 ** ((model.p1m - rssi) / (10 * model.n)), k = 10 ** (model.sigmaDb / (10 * model.n));
   return { d, lo: d / k, hi: d * k };
 }
@@ -76,16 +82,21 @@ export function locateJoint(obs, opts) {
   }
   if (!top) return { state: 'SIN_SOLUCION_FISICA', places: pts.length, spreadM: +spread.toFixed(1) };
   // Región de confianza del 95 % para (x, y) (Draper & Smith, regresión no lineal): SSE ≤ SSEmín·(1 + p/ν·F(p,ν;0,95)),
-  // p = 2 parámetros de interés, ν = lugares − 4 (x, y, P1m, n). F(2,ν;0,95) ≈ 3 + 12/ν (error < 4 % para ν ≥ 3).
-  const dof = Math.max(1, pts.length - 4), F = 3 + 12 / dof, lim = top.sigmaDb ** 2 * (1 + 2 / dof * F);
+  // p = 2 parámetros de interés, ν = lugares − 4 (x, y, P1m, n). F(2,ν;0,95) EXACTO en forma cerrada (f95p2).
+  // (Auditoría 2026-12-01: la aproximación anterior «3 + 12/ν» daba 15 en vez de 199,5 con ν = 1 → región 26× pequeña.)
+  const dof = pts.length - 4;
+  if (dof < 1) return { state: 'MIDIENDO', places: pts.length, needPlaces: Math.max(5, opts.minPlaces), spreadM: +spread.toFixed(1), needSpreadM: opts.minSpreadM, strongest: { x: best.x, y: best.y, rssi: +best.rssi.toFixed(1) } };
+  const lim = top.sigmaDb ** 2 * (1 + 2 / dof * f95p2(dof));
   const ok = cells.filter((c) => c.sigmaDb ** 2 <= lim);
+  // Si la región toca el borde de la búsqueda, su tamaño real es MAYOR que lo que se ve: se marca «abierta».
+  const clipped = ok.some((c) => Math.abs(c.x - cx) >= opts.searchM - opts.stepM || Math.abs(c.y - cy) >= opts.searchM - opts.stepM);
   const errM = Math.max(opts.stepM, ...ok.map((c) => Math.hypot(c.x - top.x, c.y - top.y)));
   // Forma real de la región: ejes principales (la intensidad fija bien la distancia y peor el ángulo → elipse alargada).
   let sxx = 0, syy = 0, sxy = 0; for (const c of ok) { const dx = c.x - top.x, dy = c.y - top.y; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
   const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(ang), uy = Math.sin(ang);
   let a = opts.stepM, b = opts.stepM; for (const c of ok) { const dx = c.x - top.x, dy = c.y - top.y; a = Math.max(a, Math.abs(dx * ux + dy * uy)); b = Math.max(b, Math.abs(-dx * uy + dy * ux)); }
   let angDeg = ang * 180 / Math.PI; if (b > a) { [a, b] = [b, a]; angDeg += 90; }
-  const ellipse = { a: +a.toFixed(1), b: +b.toFixed(1), angleDeg: +(((angDeg % 180) + 180) % 180).toFixed(0), conf: 0.95 }; // ángulo desde el eje x (este)
+  const ellipse = { a: +a.toFixed(1), b: +b.toFixed(1), angleDeg: +(((angDeg % 180) + 180) % 180).toFixed(0), conf: 0.95, clipped }; // ángulo desde el eje x (este)
   const atEdge = Math.abs(top.x - cx) >= opts.searchM - opts.stepM || Math.abs(top.y - cy) >= opts.searchM - opts.stepM;
   return {
     state: atEdge ? 'FUERA_DE_ALCANCE' : 'LOCALIZADO', places: pts.length, spreadM: +spread.toFixed(1),
@@ -99,7 +110,7 @@ export function locateJoint(obs, opts) {
  * Solo con este perfil se puede dar distancia a un emisor medido desde un único sitio.
  */
 export function learnEnvironment(located) {
-  const ok = located.filter((l) => l?.state === 'LOCALIZADO' && l.model);
+  const ok = located.filter((l) => l?.state === 'LOCALIZADO' && l.model && !l.ellipse?.clipped); // región abierta: modelo poco determinado
   if (!ok.length) return null;
   const W = ok.reduce((s, l) => s + l.places, 0);
   const avg = (k) => ok.reduce((s, l) => s + l.model[k] * l.places, 0) / W;
@@ -131,17 +142,26 @@ export function motionState(series, ctx) {
   return { state: 'QUIETO', why: ctx.restSdDb != null ? 'estable respecto a su reposo medido' : 'sin tendencia significativa', ...out };
 }
 
-/** Largo de paso calibrado: distancia medida (GPS bueno o cinta) / pasos contados. */
-export function calibrateStep({ distanceM, steps }) {
+/**
+ * Largo de paso calibrado: distancia medida (GPS bueno o cinta) / pasos contados.
+ * `distanceSdM` (opcional): incertidumbre de la distancia (p. ej. √(acc₀² + acc₁²) con GPS). Sin ella, sdM = null
+ * («no medida»), nunca 0. El mínimo de 5 pasos es una regla de la app (contar 1–2 pasos no promedia nada).
+ */
+export function calibrateStep({ distanceM, steps, distanceSdM = null }) {
   if (!(distanceM > 0) || !(steps >= 5)) return null;
-  return { stepM: +(distanceM / steps).toFixed(3), steps, distanceM: +distanceM.toFixed(2), basis: 'MEDIDO' };
+  const sdM = Number.isFinite(distanceSdM) && distanceSdM >= 0 ? +(distanceSdM / steps).toFixed(3) : null;
+  return { stepM: +(distanceM / steps).toFixed(3), sdM, relErr: sdM != null ? +(distanceSdM / distanceM).toFixed(3) : null, steps, distanceM: +distanceM.toFixed(2), basis: distanceSdM != null ? 'MEDIDO_GPS' : 'MEDIDO_A_MANO' };
 }
 
-/** Guía «frío/caliente» entre dos estaciones de medida del mismo emisor (A → B). */
+/**
+ * Guía «frío/caliente» entre dos estaciones de medida del mismo emisor (A → B).
+ * El umbral es el ruido MEDIDO en reposo de ese emisor; sin él no se decide (antes se suponían 3 dB sin fuente).
+ */
 export function warmer(prevRssi, nowRssi, restSdDb) {
-  const d = nowRssi - prevRssi, noise = restSdDb ?? 3;
-  if (Math.abs(d) <= noise) return { trend: 'IGUAL', deltaDb: +d.toFixed(1) };
-  return { trend: d > 0 ? 'MAS_CERCA' : 'MAS_LEJOS', deltaDb: +d.toFixed(1) };
+  const d = nowRssi - prevRssi;
+  if (!(restSdDb > 0)) return { trend: 'SIN_RUIDO_MEDIDO', deltaDb: +d.toFixed(1) };
+  if (Math.abs(d) <= restSdDb) return { trend: 'IGUAL', deltaDb: +d.toFixed(1) };
+  return { trend: d > 0 ? 'MAS_CERCA' : 'MAS_LEJOS', deltaDb: +d.toFixed(1), noiseDb: restSdDb };
 }
 
 // Identificadores de compañía del Bluetooth SIG (Assigned Numbers, documento público).
@@ -209,5 +229,7 @@ export function locateByRanges(obs, opts) {
   const ok = cells.filter((c) => c[2] <= best[2] + 5.99);
   const errM = Math.max(opts.stepM, ...ok.map((c) => Math.hypot(c[0] - best[0], c[1] - best[1])));
   const dof = Math.max(1, pts.length - 2);
-  return { state: 'LOCALIZADO', places, spreadM: +spread.toFixed(1), x: +best[0].toFixed(2), y: +best[1].toFixed(2), errorM: +errM.toFixed(2), ellipse: { a: +errM.toFixed(2), b: +errM.toFixed(2), angleDeg: 0, conf: 0.95 }, chi2PerDof: +(best[2] / dof).toFixed(2), basis: 'DISTANCIA_MEDIDA' };
+  const edge = (x, y) => Math.abs(x - cx) >= opts.searchM - opts.stepM || Math.abs(y - cy) >= opts.searchM - opts.stepM;
+  const clipped = ok.some((c) => edge(c[0], c[1]));
+  return { state: edge(best[0], best[1]) ? 'FUERA_DE_ALCANCE' : 'LOCALIZADO', places, spreadM: +spread.toFixed(1), x: +best[0].toFixed(2), y: +best[1].toFixed(2), errorM: +errM.toFixed(2), ellipse: { a: +errM.toFixed(2), b: +errM.toFixed(2), angleDeg: 0, conf: 0.95, clipped }, chi2PerDof: +(best[2] / dof).toFixed(2), basis: 'DISTANCIA_MEDIDA' };
 }
