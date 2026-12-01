@@ -1,6 +1,6 @@
 // Portada guiada de la app SENDA: perfiles de entrada, recorridos paso a paso, catálogo por pilares y acceso por rol.
 import { createAdmin, issueCredential, issueRevocation, acceptRevocation, resolveRole, ROLES, GRANTS, encodeQr, decodeQr, QR_PREFIX, sameAnchor } from './core/app-roles.mjs';
-import { MODULES, SECTIONS, allowed, search } from './core/app-catalog.mjs';
+import { MODULES, SECTIONS, allowed, search, visibleModules } from './core/app-catalog.mjs';
 import { PILLARS, PROFILES, JOURNEYS, BASIS_META, GUIDES, recommendForProfile } from './core/app-guide.mjs';
 
 const $ = (s) => document.querySelector(s);
@@ -85,6 +85,9 @@ async function refreshRole() {
   if (me.reason !== 'CLOCK_ROLLBACK') LS.set('lastSeen', Math.max(now, LS.get('lastSeen', 0)));
 }
 
+const LAB_MODE = new URLSearchParams(location.search).has('lab') || location.pathname.startsWith('/senda/lab');
+const CATALOG = visibleModules(MODULES, { lab: LAB_MODE });
+
 // ── Renderizado de componentes ──
 function card(m, lockedView = false) {
   const sec = SECTIONS.find((s) => s.id === m.section);
@@ -124,7 +127,7 @@ function renderHero() {
 function renderJourney() {
   const j = JOURNEYS.find((x) => x.profile === activeProfile) || JOURNEYS[0];
   const stepsHtml = j.steps.map((st, idx) => {
-    const mod = MODULES.find((m) => m.page === st.page);
+    const mod = CATALOG.find((m) => m.page === st.page);
     const ok = !mod || allowed(mod, me.role);
     const href = ok ? (mod?.href || `/senda/${st.page}`) : '#ajustes';
     return `<a class="j-step" href="${esc(href)}" data-page="${esc(st.page)}"${ok ? '' : ' aria-disabled="true"'}>
@@ -162,7 +165,7 @@ function renderFeatured() {
 }
 
 function renderRecent() {
-  const rec = LS.get('recent', []).map((p) => MODULES.find((m) => m.page === p)).filter(Boolean).slice(0, 4);
+  const rec = LS.get('recent', []).map((p) => CATALOG.find((m) => m.page === p)).filter(Boolean).slice(0, 4);
   $('#recent').innerHTML = rec.map((m) => card(m)).join('');
   $('#recent-empty').classList.toggle('hide', rec.length > 0);
 }
@@ -177,7 +180,7 @@ function renderPillarBar() {
 
 function renderCatalog() {
   const q = $('#q').value.trim();
-  const matched = search(q);
+  const matched = search(q, CATALOG);
   const byPillar = (m) => activePillar === 'all' || GUIDES[m.page]?.pillar === activePillar;
   const openList = matched.filter((m) => allowed(m, me.role) && byPillar(m));
   const lockedList = matched.filter((m) => !allowed(m, me.role) && byPillar(m));
@@ -192,7 +195,7 @@ function renderCatalog() {
     : coreOnly
       ? `${visibleOpen.length} esenciales (${hiddenMoreCount} laboratorios más en «Ver todo»)`
       : `${openList.length} módulos disponibles`;
-  $('#scope-toggle').textContent = showAllModules ? 'Ver solo esenciales' : `Ver todo (${MODULES.length})`;
+  $('#scope-toggle').textContent = showAllModules ? 'Ver solo esenciales' : `Ver todo (${CATALOG.length})`;
   $('#scope-toggle').hidden = !!q;
 
   const grouped = PILLARS.map((p) => {
@@ -272,7 +275,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   const c = e.target.closest('a[data-page]');
-  const mod = c && MODULES.find((m) => m.page === c.dataset.page);
+  const mod = c && CATALOG.find((m) => m.page === c.dataset.page);
   if (mod?.native && !c.hasAttribute('aria-disabled')) {
     e.preventDefault();
     const fn = window.SendaNative?.[mod.native];

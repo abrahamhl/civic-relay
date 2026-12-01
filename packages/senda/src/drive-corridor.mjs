@@ -162,11 +162,11 @@ export function hazardsAhead({ pos, headingDeg = null, speedMs = null, routeCoor
     if (i == null || i.lat == null || i.lon == null) continue;
     const isBridge = i.type === 'BridgeOpening' || i.feed === 'brugopeningen';
     const cat = isBridge ? 'CORTE' : fromDatex(i);
-    const label = isBridge ? 'Puente levadizo abierto' : (CATEGORIES[cat]?.label ?? 'Peligro');
+    const label = isBridge ? 'Puente levadizo abierto' : i.v16 ? 'Vehículo detenido con baliza V16' : (CATEGORIES[cat]?.label ?? 'Peligro');
     const isNl = i.country === 'NL';
     consider({
       key: `${isNl ? 'ndw' : 'dgt'}:${i.id ?? `${cat}@${Number(i.lat).toFixed(4)},${Number(i.lon).toFixed(4)}`}`,
-      source: isNl ? 'NDW' : 'DGT',
+      source: isNl ? 'NDW' : i.feed && i.feed !== 'DGT' ? i.feed : 'DGT',
       sourceLabel: incSource,
       cat,
       label,
@@ -177,6 +177,8 @@ export function hazardsAhead({ pos, headingDeg = null, speedMs = null, routeCoor
       lon: Number(i.lon),
       rank: SEVERITY_RANK[cat] ?? 1,
       verified: true,
+      sources: Array.isArray(i.sources) && i.sources.length ? i.sources : [isNl ? 'NDW' : i.feed ?? 'DGT'],
+      v16: !!i.v16,
     });
   }
 

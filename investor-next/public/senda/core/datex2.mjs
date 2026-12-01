@@ -59,6 +59,13 @@ export function parseDatex2(xml, { maxBytes = 50_000_000 } = {}) {
       lat, lon, line,
       road: firstTag(body, 'roadNumber') ?? firstTag(body, 'roadName'), comment: firstTag(body, 'value'), subtypes, direction: dirRaw,
       publisher: firstTag(/<[\w.-]*:?sourceName\b[\s\S]*?<\/[\w.-]*:?sourceName>/.exec(body)?.[0] ?? '', 'value'), alertCLocation: firstTag(body, 'specificLocation'), issues,
+      // 2026-12-01: la causa vivía solo en subtypes.causeType y el clasificador de la app leía `cause` (inexistente):
+      // en el feed real 778 de 812 registros salían como «peligro» genérico (24 accidentes y 58 vehículos parados perdidos).
+      cause: subtypes.causeType?.[0] ?? null,
+      detail: subtypes.vehicleObstructionType?.[0] ?? subtypes.accidentType?.[0] ?? subtypes.roadMaintenanceType?.[0] ?? subtypes.obstructionType?.[0] ?? subtypes.poorEnvironmentType?.[0] ?? subtypes.abnormalTrafficType?.[0] ?? null,
+      creationRef: firstTag(body, 'situationRecordCreationReference'),
+      // Baliza V16 conectada (DGT 3.0): referencia de creación «V16_…» en el feed DATEX II v3.7 del NAP.
+      v16: /^V16_/.test(firstTag(body, 'situationRecordCreationReference') ?? ''),
     });
   }
   return out;

@@ -12,8 +12,9 @@ test('la app web usa EXACTAMENTE el núcleo probado (sin copias divergentes)', (
     assert.ok(existsSync(resolve(web, 'core', f)), `falta core/${f} en la app; ejecuta pnpm --filter @senda/core sync-web`);
     assert.equal(readFileSync(resolve(web, 'core', f), 'utf8'), readFileSync(resolve(src, f), 'utf8'), `core/${f} difiere del núcleo probado`);
   }
+  // CLAUDE.md: la bóveda de defensa queda separada de las superficies civiles (web pública y APK).
+  assert.ok(!existsSync(resolve(web, 'core/defense')), 'core/defense/ no puede publicarse en la web civil ni entrar en el APK');
   for (const f of readdirSync(resolve(src, 'defense')).filter((x) => x.endsWith('.mjs'))) {
-    assert.equal(readFileSync(resolve(web, 'core/defense', f), 'utf8'), readFileSync(resolve(src, 'defense', f), 'utf8'), `core/defense/${f} difiere de la bóveda`);
     if (f !== 'index.mjs') assert.ok(!existsSync(resolve(web, 'core', f)), `core/${f}: módulo de defensa fuera de la bóveda`);
   }
 });

@@ -36,6 +36,36 @@ const FORBIDDEN_UNHEDGED_PATTERNS = [
     regex: /\b(?:certificado\s+por\s+la\s+(?:ue|dgt|esa)|homologaci[oó]n\s+oficial\s+concedida)\b/i,
     allowedContext: /pendiente|hoja de ruta|en proceso|no certificad|requiere/i,
     reason: 'Afirmación de certificación oficial no concedida todavía.'
+  },
+  {
+    regex: /\b(?:entrega\s+garantizada|garantiza(?:mos)?\s+la\s+entrega|delivery\s+guaranteed)\b/i,
+    allowedContext: /no |nunca|imposible|probabil/i,
+    reason: 'La entrega en redes oportunistas no puede garantizarse; debe decirse «sin garantía».'
+  },
+  {
+    regex: /\b(?:m[aá]s\s+r[aá]pido\s+que\s+whatsapp|faster\s+than\s+whatsapp)\b/i,
+    allowedContext: /no |nunca|sin comparaci[oó]n/i,
+    reason: 'Comparación de latencia no medida contra WhatsApp.'
+  },
+  {
+    regex: /\b(?:interoperable\s+con\s+(?:denm|c-its|dgt\s*3\.0))\b/i,
+    allowedContext: /no |sin |pendiente|inspirad/i,
+    reason: 'El códec compacto no es interoperable con DENM/C-ITS/DGT 3.0 sin ASN.1 y PKI.'
+  },
+  {
+    regex: /\b(?:integrado\s+con\s+el\s+112|integrated\s+with\s+112)\b/i,
+    allowedContext: /no |sin |pendiente|convenio|ejercicio/i,
+    reason: 'No hay convenio ni integración operativa con el 112.'
+  },
+  {
+    regex: /\bprobado\s+en\s+pixel\s*7\b/i,
+    allowedContext: /emulad|viewport|deviceKind|no |pendiente/i,
+    reason: 'Una captura de viewport emulado no es una prueba en Pixel 7 físico.'
+  },
+  {
+    regex: /\b100\s*%\s*(?:real|seguro|garantizado|infalible)\b/i,
+    allowedContext: /no |nunca|simulaci[oó]n|modelo/i,
+    reason: 'Ninguna red de emergencia es 100 % real, segura o garantizada.'
   }
 ];
 

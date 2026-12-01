@@ -8,7 +8,6 @@ import {
   lookAngles,
 } from '../web/src/science/orbital-kinematics.mjs';
 
-test('Orbital Kinematics P0-07: illustrative TLEs parse into plausible LEO orbits (not real ephemerides)', () => {
 test('Orbital Kinematics P0-07: los TLE ilustrativos tienen NORAD y rangos LEO plausibles y se marcan como ilustrativos', () => {
   const keys = Object.keys(ILLUSTRATIVE_TLES);
   assert.ok(keys.includes('SENTINEL_3A'));
@@ -17,7 +16,6 @@ test('Orbital Kinematics P0-07: los TLE ilustrativos tienen NORAD y rangos LEO p
   assert.ok(keys.includes('ISS'));
 
   for (const [key, t] of Object.entries(ILLUSTRATIVE_TLES)) {
-    const el = parseTle(t.name, t.line1, t.line2);
     const el = parseTle(t.name, t.line1, t.line2, { allowIllustrative: true });
     assert.equal(el.norad, t.norad);
     assert.ok(el.epoch > Date.parse('2025-01-01T00:00:00Z'));
@@ -30,7 +28,6 @@ test('Orbital Kinematics P0-07: los TLE ilustrativos tienen NORAD y rangos LEO p
 
 test('Orbital Kinematics P0-07: Kepler J2 propagation computes physically valid ECI coordinates', () => {
   const s3 = ILLUSTRATIVE_TLES.SENTINEL_3A;
-  const el = parseTle(s3.name, s3.line1, s3.line2);
   const el = parseTle(s3.name, s3.line1, s3.line2, { allowIllustrative: true });
 
   const t0 = el.epoch;
@@ -58,7 +55,6 @@ test('Orbital Kinematics P0-07: Kepler J2 propagation computes physically valid 
 
 test('Orbital Kinematics P0-07: topocentric look angles, elevation, azimuth and Doppler shift', () => {
   const s3 = ILLUSTRATIVE_TLES.SENTINEL_3A;
-  const el = parseTle(s3.name, s3.line1, s3.line2);
   const el = parseTle(s3.name, s3.line1, s3.line2, { allowIllustrative: true });
 
   // Ground station in Valencia, Spain (39.4699° N, -0.3763° E, 15m alt)
@@ -111,6 +107,9 @@ test('Veracidad: los TLE ilustrativos NO pasan la suma de control (no son efemé
   // Épocas redondeadas: ninguna de las cuatro es una época real con fracción de día medida.
   for (const t of Object.values(ILLUSTRATIVE_TLES)) {
     assert.equal(t.line1.slice(18, 32), '26308.50000000');
+  }
+});
+
 test('TRUTH-01: un TLE con checksum inválido no se acepta como real', () => {
   const s3 = ILLUSTRATIVE_TLES.SENTINEL_3A;
   assert.throws(() => parseTle(s3.name, s3.line1, s3.line2), /TLE_CHECKSUM/);

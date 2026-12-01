@@ -1,0 +1,163 @@
+{
+  "schema": "senda-112-case/1",
+  "generatedAt": "2026-11-30T18:24:14.837Z",
+  "status": "EXERCISE_SIMULATED_NOT_AN_OFFICIAL_ALERT",
+  "source": {
+    "script": "scripts/demo-112-case.mjs",
+    "commit": "93abffa",
+    "worktreeDirty": true
+  },
+  "assessment": {
+    "incidentId": "INC-1",
+    "state": "RECON",
+    "pReal": 0.923,
+    "basis": "MODEL_UNCALIBRATED_LR",
+    "reporters": 3,
+    "reports": 3,
+    "lifeRisk": true,
+    "trapped": 1,
+    "injured": 0,
+    "why": [
+      "3 seudónimo(s)/clave(s) distinta(s) (3 reportes; identidades no verificadas)",
+      "medida de subida coherente"
+    ],
+    "canPublicWarn": false,
+    "publicAlertAuthorityVerified": false
+  },
+  "cluster": {
+    "id": "INC-1",
+    "family": "WATER",
+    "center": {
+      "lat": 39.46510000000001,
+      "lon": -0.37503333333333333
+    },
+    "firstAt": 1796061254837,
+    "lastAt": 1796062454837,
+    "kinds": [
+      "RIVER_RISING",
+      "STREET_FLOODED",
+      "CAR_SWEPT"
+    ]
+  },
+  "cap": {
+    "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<alert xmlns=\"urn:oasis:names:tc:emergency:cap:1.2\"><identifier>SENDA-REP-INC-1-1796061254837</identifier><sender>senda@organismo.example</sender><sent>2026-11-30T18:24:14+00:00</sent><status>Exercise</status><msgType>Alert</msgType><scope>Restricted</scope><restriction>Exercise participants only; not a public or operational emergency alert</restriction><info><language>es-ES</language><category>Met</category><event>Reportes ciudadanos: El río sube, Calle inundada, Coche arrastrado / persona en el agua</event><urgency>Immediate</urgency><severity>Extreme</severity><certainty>Unknown</certainty><senderName>senda@organismo.example</senderName><headline>3 seudónimo(s) no verificado(s), 3 reporte(s) · estado RECON</headline><description>Agrupado por SENDA a partir de reportes firmados de móviles (seudónimos). Probabilidad del modelo 0.923 (razones de verosimilitud sin calibrar). Motivos: 3 seudónimo(s)/clave(s) distinta(s) (3 reportes; identidades no verificadas); medida de subida coherente. SENDA no ha avisado a la población.</description><parameter><valueName>SENDA_STATE</valueName><value>RECON</value></parameter><parameter><valueName>SENDA_REPORTERS</valueName><value>3</value></parameter><parameter><valueName>SENDA_TRAPPED</valueName><value>1</value></parameter><parameter><valueName>SENDA_INJURED</valueName><value>0</value></parameter><parameter><valueName>SENDA_RISE_CM_MIN_MAX</valueName><value>1.20</value></parameter><parameter><valueName>SENDA_MODEL_BASIS</valueName><value>MODEL_UNCALIBRATED_LR</value></parameter><area><areaDesc>Zona de los reportes</areaDesc><circle>39.4651,-0.37503 0.1</circle></area></info></alert>",
+    "sha256": "f00a7c24e760db152744f2c422bb492f893f2b7d504c1d6c1249c54ddbe5d135",
+    "status": "Exercise",
+    "scope": "Restricted",
+    "actualBlocked": true
+  },
+  "audit": {
+    "entries": [
+      {
+        "seq": 0,
+        "at": 1796061254837,
+        "actor": "citizen:k1",
+        "action": "REPORT_SIGNED_SCENARIO",
+        "data": {
+          "kind": "RIVER_RISING",
+          "lat": 39.465,
+          "lon": -0.375
+        },
+        "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "b13ce3698c4884f7c366d15a8c15b85aad710c4a6c9d67edb46d48846e579aab"
+      },
+      {
+        "seq": 1,
+        "at": 1796061854837,
+        "actor": "citizen:k2",
+        "action": "REPORT_SIGNED_SCENARIO",
+        "data": {
+          "kind": "STREET_FLOODED",
+          "lat": 39.4652,
+          "lon": -0.3752
+        },
+        "prev": "b13ce3698c4884f7c366d15a8c15b85aad710c4a6c9d67edb46d48846e579aab",
+        "hash": "4eecc4c9643d7a184a5d629951974d9ee12416898adaf0717d3c6f6d8e68789a"
+      },
+      {
+        "seq": 2,
+        "at": 1796062454837,
+        "actor": "citizen:k3",
+        "action": "REPORT_SIGNED_SCENARIO",
+        "data": {
+          "kind": "CAR_SWEPT",
+          "lat": 39.4651,
+          "lon": -0.3749
+        },
+        "prev": "4eecc4c9643d7a184a5d629951974d9ee12416898adaf0717d3c6f6d8e68789a",
+        "hash": "f533e4db05d56bd6b0f3df597c7ea9a9517975514596ad734255fac871c7ab2d"
+      },
+      {
+        "seq": 3,
+        "at": 1796062754837,
+        "actor": "senda:engine",
+        "action": "CLUSTERED",
+        "data": {
+          "incidentId": "INC-1",
+          "family": "WATER",
+          "reports": 3
+        },
+        "prev": "f533e4db05d56bd6b0f3df597c7ea9a9517975514596ad734255fac871c7ab2d",
+        "hash": "db0360ff9d4787046cde1db42fc828e7845a53fdcbe6c50863346fcbe64b17f0"
+      },
+      {
+        "seq": 4,
+        "at": 1796062814837,
+        "actor": "senda:engine",
+        "action": "ASSESSED",
+        "data": {
+          "state": "RECON",
+          "pReal": 0.923,
+          "basis": "MODEL_UNCALIBRATED_LR",
+          "lifeRisk": true
+        },
+        "prev": "db0360ff9d4787046cde1db42fc828e7845a53fdcbe6c50863346fcbe64b17f0",
+        "hash": "89ea433da528ca5bdbcd6ec0e0bc23ee035e1d42ef03fc150f914f0b2af1685d"
+      },
+      {
+        "seq": 5,
+        "at": 1796062874837,
+        "actor": "operator:exercise",
+        "action": "CAP_EXPORTED",
+        "data": {
+          "identifier": "SENDA-REP-INC-1-1796061254837",
+          "status": "Exercise",
+          "scope": "Restricted",
+          "sha256": "f00a7c24e760db152744f2c422bb492f893f2b7d504c1d6c1249c54ddbe5d135"
+        },
+        "prev": "89ea433da528ca5bdbcd6ec0e0bc23ee035e1d42ef03fc150f914f0b2af1685d",
+        "hash": "455a9acbe185454aad7420bb156232778324e62ad39abec3af77f81edf7ebceb"
+      },
+      {
+        "seq": 6,
+        "at": 1796062934837,
+        "actor": "senda:guard",
+        "action": "PUBLIC_WARNING_BLOCKED",
+        "data": {
+          "canPublicWarn": false,
+          "capActualBlocked": true
+        },
+        "prev": "455a9acbe185454aad7420bb156232778324e62ad39abec3af77f81edf7ebceb",
+        "hash": "95e72abbecfd1cd3504c2e0a5546c4f560a52152878a64edb3e87c5e7cadf01f"
+      }
+    ],
+    "ok": true,
+    "tamperedRejected": true,
+    "tamperedBrokenAt": 2
+  },
+  "kpis": {
+    "reports": 3,
+    "reporters": 3,
+    "state": "RECON",
+    "pReal": 0.923,
+    "capBytes": 1685,
+    "auditEntries": 7
+  },
+  "limitations": [
+    "Es un ejercicio simulado; no hay reportes reales ni organismo conectado.",
+    "CAP Actual está bloqueado; solo Exercise/Restricted. La difusión pública la decide y firma el organismo.",
+    "La probabilidad del modelo usa razones de verosimilitud sin calibrar; no es una probabilidad de campo.",
+    "No hay certificación ENS, ENS/ENI, Common Criteria ni revisión independiente.",
+    "La integración operativa con el 112 requiere convenio, adaptador autenticado y pruebas conjuntas."
+  ]
+}
