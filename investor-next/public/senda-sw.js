@@ -1,7 +1,8 @@
 /* SENDA Campo · service worker (raíz, alcance /senda): la app entera queda instalada en el teléfono y abre sin red.
    Está en la raíz porque el sitio usa URL limpias (/senda sin barra final). */
-const VERSION = 'senda-campo-v66';
+const VERSION = 'senda-campo-v67';
 const ASSETS = [
+  '/senda/conducir', '/senda/conducir.mjs', '/senda/dashcam-rec.mjs', '/senda/save-file.mjs', '/senda/core/blackbox.mjs', '/senda/core/waze-compare.mjs', '/senda/core/drive-autocal.mjs',
   '/senda/redundancia', '/senda/redundancia.mjs', '/senda/data/research/deadline-redundancy.json',
   '/senda/core/deadline-redundancy.mjs', '/senda/core/redundancy-scenario.mjs',
   '/senda', '/senda/app', '/senda/app.css', '/senda/app.mjs', '/senda/nexus-ui.mjs', '/senda/app-shell.mjs', '/senda/app-chrome.mjs', '/senda/db.mjs', '/senda/audio.mjs', '/senda/icon.svg', '/senda/manifest.webmanifest',
