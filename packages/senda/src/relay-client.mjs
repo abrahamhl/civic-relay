@@ -35,11 +35,11 @@ export function parseRelayList(text) {
   return out.slice(0, 8);
 }
 
-async function postJson(fetchImpl, url, body, timeoutMs) {
+async function postJson(fetchImpl, url, body, timeoutMs, token = '') {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
   try {
-    const r = await fetchImpl(url + '/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl?.signal });
+    const r = await fetchImpl(url + '/sync', { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body), signal: ctrl?.signal });
     if (!r.ok) throw new Error(`relé respondió ${r.status}`);
     return await r.json();
   } finally { if (timer) clearTimeout(timer); }
@@ -57,7 +57,7 @@ async function postJson(fetchImpl, url, body, timeoutMs) {
  *   con su propia subida (el SSE de actividad excluye ese id).
  * @returns {Promise<{url:string, ok:boolean, error?:string, forMe:object[], newBroadcasts:object[], uploaded:number, downloaded:number, bytesUp:number, bytesDown:number, rttMs:number, rounds:number}>}
  */
-export async function syncWithRelay({ store, url, fetchImpl = globalThis.fetch, now = () => Date.now(), clock = () => Date.now(), timeoutMs = 20_000, maxBytes = 1024 * 1024, role = 'phone', clientId = '' }) {
+export async function syncWithRelay({ store, url, fetchImpl = globalThis.fetch, now = () => Date.now(), clock = () => Date.now(), timeoutMs = 20_000, maxBytes = 1024 * 1024, role = 'phone', clientId = '', token = '' }) {
   const t0 = clock();
   const cid = String(clientId ?? '').slice(0, 64);
   const out = { url, ok: false, forMe: [], newBroadcasts: [], uploaded: 0, downloaded: 0, bytesUp: 0, bytesDown: 0, rttMs: 0, rounds: 0 };
@@ -65,7 +65,7 @@ export async function syncWithRelay({ store, url, fetchImpl = globalThis.fetch, 
     // Ronda 1: resumen → lo que me falta + resumen del relé.
     const b1 = { summary: store.summary(), wantSummary: true, role, clientId: cid, envelopes: [], receipts: [], broadcasts: [] };
     out.bytesUp += bytesOf(b1);
-    const r1 = await postJson(fetchImpl, url, b1, timeoutMs); out.rounds = 1;
+    const r1 = await postJson(fetchImpl, url, b1, timeoutMs, token); out.rounds = 1;
     out.bytesDown += bytesOf(r1);
     const g1 = await store.ingest(r1, { now: now() });
     out.forMe.push(...g1.forMe); out.newBroadcasts.push(...g1.newBroadcasts);
@@ -77,7 +77,7 @@ export async function syncWithRelay({ store, url, fetchImpl = globalThis.fetch, 
       const b2 = { summary: store.summary(), role, clientId: cid, envelopes: res.envelopes, receipts: res.receipts, broadcasts: res.broadcasts };
       out.bytesUp += bytesOf(b2);
       let r2;
-      try { r2 = await postJson(fetchImpl, url, b2, timeoutMs); } catch (e) { res.rollback(); throw e; }
+      try { r2 = await postJson(fetchImpl, url, b2, timeoutMs, token); } catch (e) { res.rollback(); throw e; }
       res.commit(); out.rounds = 2;
       out.uploaded = res.envelopes.length;
       out.bytesDown += bytesOf(r2);

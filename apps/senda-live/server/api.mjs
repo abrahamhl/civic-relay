@@ -343,6 +343,11 @@ export function createApiHandler({
     sendJson(res, 200, { alerts: list });
   });
 
+  // Auditoría P1-4: claves públicas (JWKS) para verificar `provenance.signature` sin confiar en el servidor.
+  router.get('/api/alerts/keys', (req, res) => {
+    sendJson(res, 200, emergency.alertSigningKeys());
+  });
+
   router.get('/api/alerts/:id', (req, res, { params }) => {
     const alert = emergency.getAlert(params.id);
     sendJson(res, 200, { alert });
@@ -388,20 +393,35 @@ export function createApiHandler({
     sendJson(res, 200, result);
   });
 
+  // Auditoría P1-1: los bundles DTN exigen sesión; el POST tiene límite de cuerpo aplicado
+  // MIENTRAS se lee (no tras acumularlo) y `peerSummary` malformado devuelve 400, no 500.
+  const DTN_BUNDLE_MAX_BYTES = 2 * 1024 * 1024;
   router.get('/api/dtn/bundle', (req, res, { query }) => {
-    const peerSummary = query.peerSummary ? JSON.parse(query.peerSummary) : {};
+    requireUser(req);
+    let peerSummary = {};
+    if (query.peerSummary) {
+      if (query.peerSummary.length > 64 * 1024) throw new HttpError(413, 'PAYLOAD_TOO_LARGE');
+      try { peerSummary = JSON.parse(query.peerSummary); } catch { throw bad('INVALID_PEER_SUMMARY'); }
+      if (!peerSummary || typeof peerSummary !== 'object' || Array.isArray(peerSummary)) throw bad('INVALID_PEER_SUMMARY');
+    }
     const bundleText = emergency.exportDtnBundle(peerSummary);
     res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="sync.senda"' });
     res.end(bundleText);
   });
 
   router.post('/api/dtn/bundle', async (req, res) => {
-    const text = await (async () => {
-      let chunks = [];
-      for await (const c of req) chunks.push(c);
-      return Buffer.concat(chunks).toString('utf8');
-    })();
-    const result = await emergency.importDtnBundle(text);
+    requireUser(req);
+    const declared = Number(req.headers['content-length']);
+    if (Number.isFinite(declared) && declared > DTN_BUNDLE_MAX_BYTES) throw new HttpError(413, 'PAYLOAD_TOO_LARGE');
+    let size = 0; const chunks = [];
+    for await (const c of req) {
+      size += c.length;
+      if (size > DTN_BUNDLE_MAX_BYTES) throw new HttpError(413, 'PAYLOAD_TOO_LARGE');
+      chunks.push(c);
+    }
+    let result;
+    try { result = await emergency.importDtnBundle(Buffer.concat(chunks).toString('utf8')); }
+    catch (e) { if (e instanceof HttpError) throw e; throw bad('INVALID_BUNDLE', 'Bundle DTN no válido'); }
     sendJson(res, 200, result);
   });
 
