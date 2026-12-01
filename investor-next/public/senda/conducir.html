@@ -42,7 +42,7 @@ button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;backgroun
 #crashSay{background:#fff;color:#202124;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.35}#crashState{font-size:14.5px;font-weight:600}
 /* Dashcam minimizada: sigue grabando en una ventana pequeña mientras usas la app */
 html.dashmini #dash{inset:auto;left:12px;top:calc(env(safe-area-inset-top) + 200px);width:118px;height:196px;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:8;cursor:pointer}
-html.dashmini #dashCanvas{object-fit:cover}html.dashmini #dashBar,html.dashmini #dashSpeed,html.dashmini #dashInfo,html.dashmini .dashX,html.dashmini #dashMore,html.dashmini #wazeGrid,html.dashmini #micMeter{display:none!important}
+html.dashmini #dashCanvas{object-fit:cover}html.dashmini #dashBar,html.dashmini #dashSpeed,html.dashmini #dashInfo,html.dashmini .dashX,html.dashmini #dashMore,html.dashmini #wazeGrid,html.dashmini #micMeter,html.dashmini #dashSpeedBox{display:none!important}
 html.dashmini #dashHud{left:4px;right:4px;top:4px;font-size:11px}html.dashmini #dashHud span{padding:3px 6px}
 html.dashmini #dash::after{content:"Toca para ampliar";position:absolute;left:0;right:0;bottom:0;padding:4px;text-align:center;font-size:10px;font-weight:600;background:rgba(0,0,0,.55)}
 /* Micrófono de apoyo */
@@ -110,31 +110,47 @@ html.dashmode #tele{display:none!important} /* en la dashcam los datos ya van di
 html.dashmode #markBtn{bottom:auto;top:58px;left:auto;right:12px;z-index:10}
 #bbBtn.on{background:var(--red);color:#fff}
 .maplibregl-ctrl-attrib{font-size:10px}
-/* Dashcam · pantalla completa, 4 botones grandes, el resto en «Ajustes» (2026-12-01: antes 13 controles tapaban la vía) */
-#dash{position:absolute;inset:0;z-index:9;background:#000;color:#fff}
+/* Dashcam · lenguaje iOS/CarPlay: cristal oscuro, Inter, iconos de trazo, la velocidad como protagonista (2026-12-01) */
+#dash{position:absolute;inset:0;z-index:9;background:#000;color:#fff;font-family:Inter,-apple-system,system-ui,sans-serif;--glass:rgba(22,22,24,.58);--hair:rgba(255,255,255,.12)}
+#dash button{font-family:inherit}
 #dashCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#dashHud{position:absolute;left:10px;right:58px;top:calc(8px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}
-#dashHud>span{background:rgba(0,0,0,.6);border-radius:10px;padding:5px 9px;white-space:nowrap}#recDot{color:#ff3b30}#recDot small{color:#fff;opacity:.8;font-weight:600}
-#dashInfo{font-size:11px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis}#dashInfo:empty{display:none}
-#micMeter{display:inline-flex;align-items:center;gap:5px}#micMeter i{display:block;width:44px;height:7px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}#micMeter b{display:block;height:100%;width:0;background:#30d158;transition:width .15s}#micMeter small{font-size:11px;font-variant-numeric:tabular-nums}
-.dashX{position:absolute;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:3;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:18px;font-weight:700}
-#dashBar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:14px;align-items:center;justify-content:space-evenly;padding:14px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.8))}
-.dbig{width:64px;min-height:64px;border-radius:18px;background:rgba(255,255,255,.16);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none}.dbig b{font-size:22px;line-height:1}.dbig small{font-size:10.5px;font-weight:700;line-height:1.1;text-align:center}
-.dbig.waze{background:#33ccff;color:#062430}.dbig.on{background:#fff;color:#000}.dbig.flash{background:#ff9500;color:#000}
-#recBtn{width:76px;height:76px;border-radius:50%;border:5px solid #fff;display:grid;place-items:center;flex:none}#recBtn span{width:52px;height:52px;border-radius:50%;background:#ff3b30;transition:all .2s}
-#recBtn.on span{width:28px;height:28px;border-radius:7px}
-#wazeGrid{z-index:31}#dashMore,#wazeGrid{position:absolute;left:8px;right:8px;bottom:calc(112px + env(safe-area-inset-bottom));max-height:calc(100% - 190px);overflow-y:auto;background:rgba(18,18,20,.94);border-radius:18px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.glass,#dashHud>span,.dbig,.dashX,#dashSpeedBox,#dashMore,#wazeGrid{background:var(--glass,rgba(22,22,24,.58));backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);box-shadow:inset 0 0 0 .5px var(--hair,rgba(255,255,255,.12))}
+#dashHud{position:absolute;left:12px;right:64px;top:calc(10px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:600;font-size:13px;pointer-events:none}
+#dashHud>span{border-radius:8px;padding:6px 9px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+#recDot{background:#ff3b30!important;box-shadow:none!important;font-variant-numeric:tabular-nums}#recDot i{width:7px;height:7px;border-radius:50%;background:#fff;animation:recblink 1s steps(2) infinite}#recDot small{opacity:.8;font-weight:500}
+@keyframes recblink{50%{opacity:.25}}
+#dashInfo{font:500 11px/1.2 "IBM Plex Mono",ui-monospace,monospace;color:rgba(235,235,245,.7);max-width:100%;overflow:hidden;text-overflow:ellipsis}#dashInfo:empty{display:none}
+#micMeter i{display:block;width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}#micMeter b{display:block;height:100%;width:0;background:#30d158;transition:width .2s}#micMeter.hot b{background:#ff9f0a}#micMeter small{font:500 11px "IBM Plex Mono",ui-monospace,monospace;color:rgba(235,235,245,.75)}
+#dashSpeedBox{position:absolute;left:12px;bottom:calc(122px + env(safe-area-inset-bottom));border-radius:14px;padding:8px 14px 6px;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
+#dashSpeed{font-size:44px;line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#dashSpeedBox small{font-size:11px;font-weight:600;color:rgba(235,235,245,.6);letter-spacing:.02em}
+.dashX{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:3;width:38px;height:38px;border-radius:50%;color:#fff;display:grid;place-items:center}
+#dashBar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:center;justify-content:space-evenly;padding:18px 12px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.72) 45%)}
+.dbig{width:68px;height:64px;border-radius:16px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:none;transition:transform .12s,background .2s}.dbig:active{transform:scale(.94)}
+.dbig small{font-size:10.5px;font-weight:600;line-height:1;color:rgba(235,235,245,.85)}
+.dbig.accent{background:rgba(10,132,255,.9);box-shadow:none}.dbig.accent small{color:#fff}.dbig.on{background:#fff;color:#000}.dbig.on small{color:#000}.dbig.flash{background:#ff9f0a;color:#000}.dbig.flash small{color:#000}
+#recBtn{width:78px;height:78px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;flex:none;background:rgba(0,0,0,.2);transition:transform .12s}#recBtn:active{transform:scale(.94)}#recBtn span{width:62px;height:62px;border-radius:50%;background:#ff3b30;transition:all .25s cubic-bezier(.2,.8,.2,1)}
+#recBtn.on span{width:30px;height:30px;border-radius:7px}
+#dashMore,#wazeGrid{position:absolute;left:8px;right:8px;bottom:calc(116px + env(safe-area-inset-bottom));max-height:calc(100% - 190px);overflow-y:auto;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;--glass:rgba(28,28,30,.82);color:#fff;font-family:Inter,-apple-system,system-ui,sans-serif}
+#wazeGrid{z-index:31;--hair:rgba(255,255,255,.14)}
 #dashMore[hidden],#wazeGrid[hidden]{display:none}
-#dashMore h4{margin:4px 0 0;font-size:12px;color:rgba(235,235,245,.6);text-transform:uppercase;letter-spacing:.05em}
+#dashMore h4{margin:6px 2px 0;font-size:13px;font-weight:600;color:rgba(235,235,245,.6)}
 .dmrow{display:flex;flex-wrap:wrap;gap:8px}
-#wazeGrid p{margin:0;font-weight:700}#wazeGrid p small{display:block;font-weight:500;font-size:12px;opacity:.75}
-#wazeGrid .wg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}#wazeGrid .wg button{min-height:56px;border-radius:14px;background:#33ccff;color:#062430;font-weight:800;font-size:14px;padding:6px}
-.seg{display:flex;flex-wrap:wrap;background:rgba(255,255,255,.15);border-radius:10px;padding:2px}.seg button{flex:1;padding:9px 10px;border-radius:8px;color:#fff;font-size:13px;font-weight:600;min-height:40px}.seg button.on{background:#fff;color:#000}
-.tog{font-size:14px;display:flex;gap:8px;align-items:center;min-height:36px}.tog input{width:20px;height:20px;flex:none}
-.dashSmall{background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:10px 12px;font-weight:600;font-size:13px;min-height:40px}.dashSmall.on{background:var(--red)}
+#wazeGrid p{margin:0 2px;font-weight:600;font-size:17px;letter-spacing:-.01em}#wazeGrid p small{display:block;font-weight:400;font-size:13px;color:rgba(235,235,245,.6);margin-top:2px}
+#wazeGrid .wg{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}#wazeGrid .wg button{min-height:58px;border-radius:12px;background:rgba(10,132,255,.92);color:#fff;font-weight:600;font-size:14px;padding:6px;line-height:1.15;transition:transform .12s}#wazeGrid .wg button:active{transform:scale(.95)}
+#wazeGrid #wazeClose{align-self:stretch}
+.seg{display:flex;background:rgba(118,118,128,.24);border-radius:9px;padding:2px}.seg button{flex:1;padding:8px 10px;border-radius:7px;color:#fff;font-size:13px;font-weight:600;min-height:36px}.seg button.on{background:#636366;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.tog{font-size:15px;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px;padding:0 2px;border-bottom:.5px solid rgba(84,84,88,.55)}
+.tog input{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);position:relative;flex:none;transition:background .2s;cursor:pointer}
+.tog input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15);transition:transform .2s}
+.tog input:checked{background:#30d158}.tog input:checked::after{transform:translateX(20px)}
+.dashSmall{background:rgba(118,118,128,.24);color:#fff;border-radius:8px;padding:9px 12px;font-weight:600;font-size:13px;min-height:38px}.dashSmall.on{background:#ff3b30}
+#autocal .ac-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#autocal .ac-kpis div{background:rgba(118,118,128,.18);border-radius:10px;padding:8px}#autocal .ac-kpis b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}#autocal .ac-kpis span{font-size:11px;color:rgba(235,235,245,.6)}
+#autocal .ac-bars{display:flex;align-items:flex-end;gap:4px;height:56px;margin-top:8px}#autocal .ac-bars i{flex:1;height:var(--h);background:linear-gradient(#30d158,#0a84ff);border-radius:3px 3px 0 0;position:relative}#autocal .ac-bars em{position:absolute;bottom:-15px;left:0;right:0;text-align:center;font:500 9px "IBM Plex Mono",monospace;color:rgba(235,235,245,.5);font-style:normal}
+#autocal .ac-note,#autocal .ac-empty{font-size:12.5px;line-height:1.4;color:rgba(235,235,245,.62);margin:16px 2px 0}#autocal .ac-empty{margin-top:0}
 /* Mapa pequeño durante la dashcam (vertical: esquina; horizontal: columna derecha) */
 html.dashmode #map{inset:auto;left:10px;top:calc(100px + env(safe-area-inset-top));width:34%;height:24%;z-index:10;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-html.dashmode.nomini #map{display:none}
+html.dashmode.nomini #map,html.dashmode.dashpanel #map{display:none}
+@media (orientation:landscape){html.dashmode.dashpanel #map{display:block}}
 html.dashmode .senda-chrome{display:none!important}html.in-app.dashmode #app{top:0}
 html.dashmode #markBtn{display:none!important}
 html.dashmode #toast{top:calc(52px + env(safe-area-inset-top));bottom:auto;z-index:32}
@@ -148,7 +164,8 @@ html.dashmode .maplibregl-ctrl-attrib:not(.maplibregl-compact-show) .maplibregl-
   html.dashmode #dashHud{right:calc(var(--mapW,0px) + var(--railW,92px) + 6px)}
   html.dashmode .dashX{right:calc(var(--mapW,0px) + 26px)}
   html.dashmode #dashBar{left:auto;right:var(--mapW,0px);top:0;width:var(--railW,92px);flex-direction:column;justify-content:center;gap:10px;padding:56px 6px calc(8px + env(safe-area-inset-bottom));background:rgba(0,0,0,.85)}
-  html.dashmode .dbig{width:68px;min-height:54px}html.dashmode #recBtn{width:68px;height:68px}html.dashmode #recBtn span{width:46px;height:46px}
+  html.dashmode #dashSpeedBox{bottom:12px}
+  html.dashmode .dbig{width:70px;height:56px}html.dashmode #recBtn{width:68px;height:68px}html.dashmode #recBtn span{width:52px;height:52px}html.dashmode #recBtn.on span{width:26px;height:26px}
   html.dashmode #dashMore,html.dashmode #wazeGrid{left:auto;right:calc(var(--mapW,0px) + var(--railW,92px) + 6px);top:8px;bottom:8px;width:min(340px,calc(100% - var(--mapW,0px) - var(--railW,92px) - 20px));max-height:none}
 }
 html.dashmode .maplibregl-ctrl-attrib{font-size:9px;max-width:92%}
@@ -268,28 +285,31 @@ html.dashmode #top,html.dashmode #side,html.dashmode #speed,html.dashmode #repor
 
   <div id="dash" hidden>
     <canvas id="dashCanvas" aria-label="Dashcam"></canvas>
-    <div id="dashHud"><span id="recDot" hidden>● REC <b id="recTime">00:00</b> <small id="recSeg"></small></span><span id="dashSpeed">– km/h</span><span id="micMeter" hidden title="Nivel del micrófono (dBFS, sin calibrar)">🎙<i><b id="micBar"></b></i><small id="micDb">–</small></span><span id="dashInfo"></span></div>
-    <button id="dashExit" class="dashX" aria-label="Salir de la dashcam">✕</button>
+    <div id="dashHud"><span id="recDot" hidden><i></i><b id="recTime">00:00</b><small id="recSeg"></small></span><span id="micMeter" hidden title="Nivel del micrófono (dBFS, sin calibrar)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><i><b id="micBar"></b></i><small id="micDb">–</small></span><span id="dashInfo"></span></div>
+    <div id="dashSpeedBox" aria-live="off"><b id="dashSpeed">–</b><small>km/h</small></div>
+    <button id="dashExit" class="dashX" aria-label="Salir de la dashcam"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div id="dashBar">
-      <button class="dbig" id="dashMark" aria-label="Marcar este momento"><b>⚑</b><small>Marcar</small></button>
+      <button class="dbig" id="dashMark" aria-label="Marcar este momento"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><small>Marcar</small></button>
       <button id="recBtn" aria-label="Grabar"><span></span></button>
-      <button class="dbig waze" id="wazeBtn" aria-label="Anotar un aviso que te ha dado Waze"><b>W</b><small>Waze avisó</small></button>
-      <button class="dbig" id="dashGear" aria-label="Ajustes de la dashcam" aria-expanded="false"><b>⚙</b><small>Ajustes</small></button>
+      <button class="dbig accent" id="wazeBtn" aria-label="Anotar un aviso que te ha dado Waze"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg><small>Waze avisó</small></button>
+      <button class="dbig" id="dashGear" aria-label="Ajustes de la dashcam" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><small>Ajustes</small></button>
     </div>
     <div id="dashMore" hidden>
+      <h4>Aprendido de tus viajes</h4>
+      <div id="autocal"></div>
       <h4>Vídeo</h4>
       <div class="seg" role="group" aria-label="Calidad"><button data-q="low" class="on">720p</button><button data-q="high">1080p</button></div>
-      <label class="tog"><input type="checkbox" id="withData" checked> Datos dibujados en el vídeo</label>
-      <label class="tog"><input type="checkbox" id="withVoice"> Micro: sonido en el vídeo y nivel en la caja negra</label>
-      <div class="seg" role="group" aria-label="Duración de cada archivo"><button data-segm="3">Archivos de 3 min</button><button data-segm="5">5 min</button><button data-segm="10">10 min</button></div>
+      <div class="seg" role="group" aria-label="Duración de cada archivo"><button data-segm="3">3 min</button><button data-segm="5">5 min</button><button data-segm="10">10 min</button></div>
+      <label class="tog"><span>Datos dibujados en el vídeo</span><input type="checkbox" id="withData" checked></label>
+      <label class="tog"><span>Micro: sonido y nivel</span><input type="checkbox" id="withVoice"></label>
       <h4>Uso</h4>
       <div class="seg" role="group" aria-label="Uso de la cámara"><button data-uso="COCHE">Coche</button><button data-uso="BICI_ATRAS">Bici · atrás</button><button data-uso="PEATON">Peatón</button></div>
-      <div class="dmrow"><button class="dashSmall" id="bbDash">Caja negra</button><button class="dashSmall" data-info="cajanegra" aria-label="Qué es la caja negra">ⓘ</button><button class="dashSmall" id="geomBtn">Montaje</button><button class="dashSmall" id="dashRadar">Radar USB</button></div>
-      <div class="dmrow"><button class="dashSmall" id="miniMap">Mapa sí/no</button><button class="dashSmall" id="dashMin">Minimizar</button></div>
+      <div class="dmrow"><button class="dashSmall" id="bbDash">Caja negra</button><button class="dashSmall" id="geomBtn">Montaje</button><button class="dashSmall" id="dashRadar">Radar USB</button><button class="dashSmall" data-info="cajanegra" aria-label="Qué es la caja negra">Qué es</button></div>
+      <div class="dmrow"><button class="dashSmall" id="miniMap">Mapa</button><button class="dashSmall" id="dashMin">Minimizar</button></div>
     </div>
   </div>
   <div id="wazeGrid" hidden role="dialog" aria-label="¿Qué te ha avisado Waze?">
-      <p>¿Qué te ha avisado Waze? <small>Se anota la hora y el GPS para comparar con SENDA.</small></p>
+      <p>¿Qué te ha avisado Waze?<small>Se guarda la hora y el GPS para compararlo con SENDA al llegar.</small></p>
       <div class="wg"></div>
       <button class="dashSmall" id="wazeClose">Cancelar</button>
     </div>
