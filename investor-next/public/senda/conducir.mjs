@@ -550,7 +550,9 @@ function renderLegend() {
 
 // ── Sin ubicación: qué significa y qué hacer (activar permiso o ver una demostración rotulada) ──
 const DEMO_POS = [-3.7038, 40.4168]; // Puerta del Sol (Madrid): solo el centro del mapa de ejemplo, no es una medida
-let gpsCode = navigator.geolocation ? null : 'NO_API', gpsCardClosed = false, demoMk = null;
+// La ayuda completa se abre al tocar la pastilla «sin GPS · toca» (no sola): un bloque grande que aparece a los
+// ~3 s se convertía en el LCP de la página y rompía el presupuesto 4G (CI: 2680 ms frente a 340 ms en master).
+let gpsCode = navigator.geolocation ? null : 'NO_API', gpsCardClosed = true, demoMk = null;
 function renderGpsCard() {
   const el = $('#gpsCard'); if (!el) return;
   if (st.demo) {
@@ -566,7 +568,7 @@ function renderGpsCard() {
 }
 function onGpsError(e) {
   gpsCode = e?.code ?? 2;
-  if (!st.pos) setHtml($('#speed'), '<div>–<small>sin GPS</small></div>');
+  if (!st.pos) setHtml($('#speed'), '<div>–<small>sin GPS · toca</small></div>');
   renderGpsCard();
 }
 function askGps() {
