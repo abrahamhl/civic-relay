@@ -13,7 +13,11 @@
 import { haversineM } from './route-planner.mjs';
 
 export const SCHEMA = 'senda-blackbox/v1';
-export const KINDS = Object.freeze(['gps', 'imu', 'det', 'alert', 'corridor', 'net', 'bat', 'ble', 'nav', 'note', 'radio']);
+// 2026-12-01: 'voice', 'surround', 'insight' y 'field_lab' ya los emitía conducir.mjs y se DESCARTABAN en silencio.
+// 'audio' (nivel del micro en dBFS sin calibrar), 'waze' (aviso que vio el conductor en Waze), 'say' (lo que SENDA dijo)
+// y 'seg' (segmentos de vídeo de la dashcam) sirven para comparar SENDA con Waze y calibrar con el vídeo al lado.
+export const KINDS = Object.freeze(['gps', 'imu', 'det', 'alert', 'corridor', 'net', 'bat', 'ble', 'nav', 'note', 'radio',
+  'voice', 'surround', 'insight', 'field_lab', 'audio', 'waze', 'say', 'seg']);
 export const LIMITS = Object.freeze({ maxRows: 200_000, gpsGapS: 3, imuHz: 10 }); // reglas de la app (tamaño y cadencia)
 
 /** Crea una caja negra. `now` en ms (inyectable para pruebas). */
@@ -91,5 +95,10 @@ export function summarize(rows) {
     ble: by('ble').length,
     radio: (() => { const r = by('radio'); return r.length ? { scans: r.length, wifiMax: Math.max(...r.map((x) => x.wifiN ?? 0)), wifiMedian: median(r.map((x) => x.wifiN ?? 0)), bleMax: Math.max(...r.map((x) => x.bleN ?? 0)), sendaMax: Math.max(...r.map((x) => x.sendaNear ?? 0)) } : null; })(),
     notes: by('note').map((n) => ({ atS: r1(n.t / 1000), text: n.text })),
+    voice: by('voice').length,
+    audio: (() => { const a = by('audio').map((x) => x.dbfs).filter((v) => typeof v === 'number'); return a.length ? { samples: a.length, unit: 'dBFS (sin calibrar: no son dB SPL)', p50: r1(pct(a, 0.5)), p95: r1(pct(a, 0.95)), max: r1(Math.max(...a)) } : null; })(),
+    waze: by('waze').length,
+    spoken: by('say').length,
+    videoSegments: by('seg').filter((x) => x.ev === 'end').length,
   };
 }

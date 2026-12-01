@@ -29,6 +29,10 @@ import { fromCamera, fromMmwave, coverage, summarize, SECTORS } from './core/sur
 import { createFrameParser, cleanTargets, CMD as RADAR_CMD, SERIAL as RADAR_SERIAL } from './core/mmwave-radar.mjs';
 import { CATEGORIES, FROM_REPORT, fromDatex, markerSvg } from './core/report-style.mjs';
 import { saveBlob } from './save-file.mjs';
+import { createSegmentRecorder } from './dashcam-rec.mjs';
+import { compareWithWaze, WAZE_TYPES } from './core/waze-compare.mjs';
+import { parseTomTom, parseHere, parseWazeFeed, fuseIncidents } from './core/traffic-feeds.mjs';
+import { emptyProfile, learnTrip, describeProfile, audioAnomaly, sustainableAiHz } from './core/drive-autocal.mjs';
 import { compassHeading, createHeadingFusion } from './core/heading-fusion.mjs';
 import { packReports, unpackReports, mergeReports, isReportPack, SHARE_RULES } from './core/hazard-share.mjs';
 import { b64, unb64 } from './core/b64.mjs';
@@ -64,9 +68,10 @@ const st = {
   osintEvents: [], osintState: null, pmArchives: new Map(), lastVision: null,
 };
 const setHtml = (el, html) => { if (el && el.__lastHtml !== html) { el.__lastHtml = html; el.innerHTML = html; } };
-const say = (t) => {
+const say = (t, { ui = false } = {}) => {
   if (!t) return;
   st.spokenLog.push({ t: Date.now(), text: String(t) });
+  try { bbLog('say', ui ? { text: String(t).slice(0, 200), ui: true } : { text: String(t).slice(0, 200) }); } catch { /* la caja negra aún no existe al arrancar */ }
   if (st.spokenLog.length > 200) st.spokenLog.shift();
   try {
     if (typeof speechSynthesis !== 'undefined') {
@@ -274,8 +279,51 @@ Promise.allSettled([
   drawMarkers(); updateRadars();
 });
 
-const activeIncidents = () => (st.region === 'NL' ? st.nlIncidents : st.incidents);
-const activeIncSource = () => (st.region === 'NL' ? (st.nlIncSource || 'NDW NL') : (st.incSource || 'DGT'));
+// ── Fuentes en vivo de terceros (clave o URL del propio usuario, guardadas solo en este móvil) ──
+// Radio de fusión 150 m: elegido por la app (declarado, no calibrado): dos avisos de la misma causa más cerca se cuentan como uno.
+const FEEDS = { cfg: LS.get('senda.feeds', { tomtom: { key: '', on: false }, here: { key: '', on: false }, waze: { url: '', on: false } }), data: { TOMTOM: [], HERE: [], WAZE: [] }, status: {}, fusedKey: '', fused: [] };
+const FUSE_RADIUS_M = 150;
+function feedBbox() { const [lon, lat] = st.pos ?? [null, null]; if (lon == null) return null; const d = 0.25; return { w: lon - d, s: lat - d, e: lon + d, n: lat + d }; }
+async function pullFeed(name, url, parse) {
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const list = parse(await r.json()); FEEDS.data[name] = list;
+    FEEDS.status[name] = { ok: true, n: list.length, at: Date.now(), ms: Math.round(performance.now() - t0) };
+  } catch (e) { FEEDS.status[name] = { ok: false, err: String(e.message || e).slice(0, 80), at: Date.now(), n: FEEDS.data[name].length }; }
+}
+async function loadFeeds() {
+  const b = feedBbox(), c = FEEDS.cfg; if (!b || !navigator.onLine) return;
+  const jobs = [];
+  if (c.tomtom.on && c.tomtom.key) jobs.push(pullFeed('TOMTOM', `https://api.tomtom.com/traffic/services/5/incidentDetails?key=${encodeURIComponent(c.tomtom.key)}&bbox=${b.w},${b.s},${b.e},${b.n}&language=es-ES&timeValidityFilter=present&fields=${encodeURIComponent('{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description},startTime,endTime,from,to,roadNumbers}}}')}`, parseTomTom));
+  if (c.here.on && c.here.key) jobs.push(pullFeed('HERE', `https://data.traffic.hereapi.com/v7/incidents?in=bbox:${b.w},${b.s},${b.e},${b.n}&locationReferencing=shape&lang=es-ES&apiKey=${encodeURIComponent(c.here.key)}`, parseHere));
+  if (c.waze.on && /^https:\/\/www\.waze\.com\//.test(c.waze.url)) jobs.push(pullFeed('WAZE', c.waze.url, parseWazeFeed));
+  if (!jobs.length) return;
+  await Promise.all(jobs); FEEDS.fusedKey = ''; drawMarkers(true); updateCorridor(); renderFeeds();
+}
+const activeIncidents = () => {
+  const own = st.region === 'NL' ? st.nlIncidents : st.incidents;
+  const extra = [FEEDS.data.TOMTOM, FEEDS.data.HERE, FEEDS.data.WAZE];
+  if (!extra.some((x) => x.length)) return own;
+  const key = `${own?.length}|${extra.map((x) => x.length).join(',')}|${st.incLoadedAt}|${FEEDS.status.TOMTOM?.at}|${FEEDS.status.HERE?.at}|${FEEDS.status.WAZE?.at}`;
+  if (key !== FEEDS.fusedKey) { FEEDS.fusedKey = key; FEEDS.fused = fuseIncidents([own ?? [], ...extra], { radiusM: FUSE_RADIUS_M }); }
+  return FEEDS.fused;
+};
+const activeIncSource = () => {
+  const base = st.region === 'NL' ? (st.nlIncSource || 'NDW NL') : (st.incSource || 'DGT');
+  const live = Object.entries(FEEDS.status).filter(([, v]) => v.ok).map(([k]) => ({ TOMTOM: 'TomTom', HERE: 'HERE', WAZE: 'Waze' }[k]));
+  return live.length ? `${base} + ${live.join(' + ')}` : base;
+};
+function renderFeeds() {
+  const box = $('#feedsBox'); if (!box) return;
+  const ago = (t) => (t ? `${Math.max(0, Math.round((Date.now() - t) / 1000))} s` : '–');
+  const row = (name, label, src) => { const v = FEEDS.status[name]; return `<li><span><b>${label}</b><small>${src}</small></span><em class="${v ? (v.ok ? 'ok' : 'bad') : ''}">${v ? (v.ok ? `${v.n} avisos · hace ${ago(v.at)} · ${v.ms} ms` : `error: ${v.err}`) : 'apagada'}</em></li>`; };
+  const dgtAge = st.incLoadedAt ? ago(st.incLoadedAt) : '–';
+  box.querySelector('ul').innerHTML = `<li><span><b>DGT · NAP</b><small>oficial, incluye balizas V16</small></span><em class="ok">${(st.incidents ?? []).length} avisos · ${(st.incidents ?? []).filter((i) => i.v16).length} V16 · hace ${dgtAge}</em></li>`
+    + row('TOMTOM', 'TomTom', 'clave propia') + row('HERE', 'HERE', 'clave propia') + row('WAZE', 'Waze for Cities', 'URL del feed de un organismo socio');
+}
+setInterval(() => { if (!document.hidden && ((st.speed ?? 0) > 2 || dash.on)) loadFeeds(); }, 90_000);
+setTimeout(loadFeeds, 4000);
 
 // ── Avisos por delante en el corredor (100 % en el móvil, con o sin red, auto ES / NL) ──
 function updateCorridor() {
@@ -1156,6 +1204,7 @@ async function dashCamera() {
 async function dashOpen() {
   if (camOn) camStop();
   document.documentElement.classList.add('dashmode'); $('#dash').hidden = false; dash.on = true;
+  { const at = document.querySelector('.maplibregl-ctrl-attrib'); at?.classList.add('maplibregl-compact'); at?.classList.remove('maplibregl-compact-show'); } // la atribución sigue a un toque (ⓘ)
   $('#dashInfo').textContent = 'Cargando cámara…';
   try {
     await Promise.all([getDetector(), dashCamera()]); tracker = createTracker(FULL_RULES);
@@ -1166,7 +1215,7 @@ async function dashOpen() {
 function dashClose() {
   if (dash.rec) dashRecord();
   dash.on = false; st.lastVision = null; dash.stream?.getTracks().forEach((t) => t.stop()); dash.stream = null;
-  document.documentElement.classList.remove('dashmode', 'nomini', 'dashmini'); $('#dash').hidden = true; st.map?.resize();
+  document.documentElement.classList.remove('dashmode', 'nomini', 'dashmini', 'dashpanel'); $('#dash').hidden = true; $('#wazeGrid').hidden = true; $('#dashMore').hidden = true; st.map?.resize();
 }
 /** Minimizar: la cámara sigue grabando en una ventana pequeña y la app queda libre; tocarla la vuelve a ampliar. */
 function dashMini(on) { const h = document.documentElement.classList; h.toggle('dashmini', on); h.toggle('dashmode', !on); st.map?.resize(); if (on) hint(dash.rec ? 'Sigue grabando en la ventana pequeña. Tócala para ampliar.' : 'Cámara en ventana pequeña. Tócala para ampliar.'); }
@@ -1186,6 +1235,8 @@ function dashFrame(now) {
       const top = topAlert(dash.objs); if (top) warnDash(top); }
     drawDashData(x, W, H, iv);
     $('#dashInfo').textContent = `${dash.objs.length} obj · ${st.region} · ${W}×${H} · ${(1000 / iv).toFixed(0)} Hz`;
+    const kmh = VC.cal.gate(st.speed) == null ? '–' : String(Math.round(st.speed * 3.6)); if ($('#dashSpeed').textContent !== kmh) $('#dashSpeed').textContent = kmh;
+    if (now - (dash.aheadT ?? 0) > 500) { dash.aheadT = now; renderAhead(); }
   }
   requestAnimationFrame(dashFrame);
 }
@@ -1202,31 +1253,155 @@ function pickMime() {
   for (const m of ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) if (window.MediaRecorder?.isTypeSupported?.(m)) return m;
   return '';
 }
+// Grabación por segmentos escritos en disco mientras se graba (ver dashcam-rec.mjs). Duración elegida por la persona.
+const SEG_MIN = () => { const m = +LS.get('senda.dash.segMin', 5); return [3, 5, 10].includes(m) ? m : 5; };
+const mic = { ctx: null, an: null, buf: null, timer: null, lastLog: 0 };
+// Autocalibración por uso propio (core/drive-autocal.mjs). Umbrales DECLARADOS por la app, no calibrados:
+// margen de 12 dB sobre el p95 de tu cabina a esa velocidad y 60 s de muestras por tramo antes de decidir nada.
+const AUTOCAL = { profile: LS.get('senda.drive.autocal', null) ?? emptyProfile(), audio: { marginDb: 12, minN: 60 }, lastAuto: 0 };
+function autocalLearn(rows) {
+  try { AUTOCAL.profile = learnTrip(AUTOCAL.profile, rows); LS.set('senda.drive.autocal', AUTOCAL.profile); renderAutocal(); } catch (e) { console.warn('autocal', e); }
+}
+function renderAutocal() {
+  const box = $('#autocal'); if (!box) return;
+  const d = describeProfile(AUTOCAL.profile, { minN: AUTOCAL.audio.minN });
+  if (!d.trips) { box.innerHTML = '<p class="ac-empty">Aún no ha aprendido nada. Cada viaje grabado con la caja negra le enseña cómo suena tu coche, cómo vibra tu soporte y dónde falla tu GPS.</p>'; return; }
+  const bins = d.cabinNoise.filter((b) => b.enough);
+  const hz = sustainableAiHz(AUTOCAL.profile, { budgetFrac: 0.4, minN: AUTOCAL.audio.minN });
+  box.innerHTML = `<div class="ac-kpis"><div><b>${d.trips}</b><span>viajes</span></div><div><b>${Math.round(d.minutes)}</b><span>minutos</span></div><div><b>${bins.length}</b><span>tramos de ruido</span></div><div><b>${hz ?? '–'}</b><span>Hz de IA sostenibles</span></div></div>`
+    + (bins.length ? `<div class="ac-bars">${bins.map((b) => `<i style="--h:${Math.max(6, Math.min(100, (b.p50 + 80) * 1.4))}%" title="${b.kmh} km/h · p50 ${b.p50} dBFS · n ${b.n}"><em>${b.kmh.split('–')[0]}</em></i>`).join('')}</div><p class="ac-note">Ruido de cabina medido por velocidad (dBFS sin calibrar). Con él marca solo el vídeo si algo suena ${AUTOCAL.audio.marginDb} dB por encima de lo normal.</p>`
+      : `<p class="ac-note">Hacen falta ${AUTOCAL.audio.minN} s de micro en un mismo tramo de velocidad para empezar a decidir.</p>`)
+    + '<p class="ac-note">Solo en este móvil: guarda contadores, no tu recorrido.</p>';
+}
+function micMeterStart(stream) {
+  try {
+    mic.ctx = new AudioContext(); mic.ctx.resume?.().catch(() => {});
+    mic.clone = new MediaStream(stream.getAudioTracks().map((t) => t.clone())); // copia: la pista original la consume el grabador
+    const src = mic.ctx.createMediaStreamSource(mic.clone);
+    mic.an = mic.ctx.createAnalyser(); mic.an.fftSize = 2048; mic.buf = new Float32Array(mic.an.fftSize); src.connect(mic.an);
+    // Chromium solo «tira» del analizador si llega a la salida: ganancia 0, no se oye nada.
+    const mute = mic.ctx.createGain(); mute.gain.value = 0; mic.an.connect(mute); mute.connect(mic.ctx.destination);
+    $("#micMeter").hidden = false; mic.acc = { e: 0, n: 0, pk: 0 }; mic.lastLog = Date.now();
+    const dB = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
+    mic.timer = setInterval(() => { // ~every 40 ms ≈ ventana de 2048 muestras: se cubre todo el segundo, no un trozo
+      mic.an.getFloatTimeDomainData(mic.buf); let sum = 0, peak = 0;
+      for (const v of mic.buf) { sum += v * v; peak = Math.max(peak, Math.abs(v)); }
+      mic.acc.e += sum / mic.buf.length; mic.acc.n++; mic.acc.pk = Math.max(mic.acc.pk, peak);
+      if (Date.now() - mic.lastLog >= 1000) {
+        mic.lastLog = Date.now(); const dbfs = dB(Math.sqrt(mic.acc.e / Math.max(1, mic.acc.n))), pk = dB(mic.acc.pk); mic.acc = { e: 0, n: 0, pk: 0 };
+        $('#micBar').style.width = `${Math.max(0, Math.min(100, (dbfs + 70) / 70 * 100))}%`; $('#micDb').textContent = `${Math.round(dbfs)} dBFS`;
+        bbLog('audio', { dbfs: +dbfs.toFixed(1), peak: +pk.toFixed(1), basis: 'dBFS sin calibrar · media de 1 s' });
+        const an = audioAnomaly(AUTOCAL.profile, { dbfs, speedMs: st.speed }, AUTOCAL.audio);
+        $('#micMeter').classList.toggle('hot', an.state === 'ANOMALO');
+        if (an.state === 'ANOMALO' && Date.now() - AUTOCAL.lastAuto > 8000) { AUTOCAL.lastAuto = Date.now(); dashMarkNow('SONIDO_ANOMALO', { excessDb: an.excessDb, refP95: an.refP95, n: an.n }); }
+      }
+    }, 40);
+  } catch (e) { hint('Sin medidor de micro: ' + (e.message || e.name)); }
+}
+function micMeterStop() { clearInterval(mic.timer); mic.clone?.getTracks().forEach((t) => t.stop()); mic.timer = null; try { mic.ctx?.close(); } catch { /* */ } mic.ctx = null; $('#micMeter').hidden = true; }
+const tripStamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 async function dashRecord() {
-  if (dash.rec) { // parar y guardar
+  if (dash.rec) { // parar: cierra el segmento abierto y guarda el índice del viaje
     const r = dash.rec; dash.rec = null; clearInterval(dash.timer); $('#recBtn').classList.remove('on'); $('#recDot').hidden = true;
-    dash.mic?.getTracks().forEach((tr) => tr.stop()); dash.mic = null;
-    await new Promise((ok) => { r.onstop = ok; r.stop(); });
-    const mime = r.mimeType || 'video/webm', ext = mime.includes('mp4') ? 'mp4' : 'webm';
-    const blob = new Blob(dash.chunks, { type: mime }); dash.chunks = [];
-    $('#dashInfo').textContent = `Guardando ${(blob.size / 1e6).toFixed(1)} MB…`;
-    const res = await saveBlob(blob, `senda-dashcam-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${QUALITY[dash.q].label}.${ext}`, (f) => { $('#dashInfo').textContent = `Guardando… ${Math.round(f * 100)} %`; });
-    say(res.ok ? 'Vídeo guardado' : 'No se pudo guardar el vídeo');
-    $('#dashInfo').textContent = res.ok ? `Vídeo guardado en ${res.where} (${(blob.size / 1e6).toFixed(1)} MB)` : 'No se pudo guardar';
+    $('#dashInfo').textContent = 'Cerrando el último archivo…';
+    const segs = await r.stop();
+    dash.mic?.getTracks().forEach((tr) => tr.stop()); dash.mic = null; micMeterStop();
+    const idx = r.index({ quality: QUALITY[dash.q].label, withData: $('#withData').checked, withMic: $('#withVoice').checked, wazeMarks: r.marks.filter((m) => m.reason.startsWith('WAZE')).length });
+    await saveBlob(new Blob([JSON.stringify(idx, null, 2)], { type: 'application/json' }), `${dash.base}-indice.json`);
+    const okN = segs.filter((g) => g.ok).length, mb = segs.reduce((a, g) => a + g.bytes, 0) / 1e6;
+    say(okN === segs.length ? 'Vídeo guardado' : 'Algún archivo de vídeo no se pudo guardar');
+    hint(`Vídeo: ${okN}/${segs.length} archivos · ${mb.toFixed(0)} MB · ${r.marks.length} marcas · ${segs[0]?.where || ''}. El índice dice en qué archivo y segundo está cada marca.`);
     return;
   }
   if (!dash.stream) return;
   const q = QUALITY[dash.q], mime = pickMime();
-  const src = $('#withData').checked ? $('#dashCanvas').captureStream(30) : dash.stream; // con datos = lo que ves; sin datos = cámara tal cual
+  const src = $('#withData').checked ? $('#dashCanvas').captureStream(30) : new MediaStream(dash.stream.getVideoTracks());
   if ($('#withVoice').checked) { // la voz va en una petición aparte (la app solo concede micrófono o cámara por separado)
-    try { dash.mic = await navigator.mediaDevices.getUserMedia({ audio: true }); dash.mic.getAudioTracks().forEach((tr) => src.addTrack(tr)); if (VC.on) hint('Con la voz en el vídeo, algunos móviles pausan el micrófono de apoyo: las notas seguirán en el audio del vídeo.'); }
+    try { dash.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); dash.mic.getAudioTracks().forEach((tr) => src.addTrack(tr)); micMeterStart(dash.mic); if (VC.on) hint('Con el micro en el vídeo, algunos móviles pausan el reconocimiento de voz: las notas quedarán en el audio del vídeo.'); }
     catch (e) { hint('Sin micrófono para el vídeo: ' + (e.message || e.name)); }
   }
-  dash.chunks = []; dash.rec = new MediaRecorder(src, { mimeType: mime || undefined, videoBitsPerSecond: q.bps });
-  dash.rec.ondataavailable = (e) => { if (e.data.size) dash.chunks.push(e.data); };
-  dash.rec.start(1000); dash.t0 = Date.now(); $('#recBtn').classList.add('on'); $('#recDot').hidden = false;
-  dash.timer = setInterval(() => { const s = Math.floor((Date.now() - dash.t0) / 1000); $('#recTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; $('#dashSpeed').textContent = `${VC.cal.gate(st.speed) == null ? '–' : Math.round(st.speed * 3.6)} km/h`; }, 500);
+  if (!st.bb.active) bbStart(); // el vídeo sin caja negra no se puede sincronizar con GPS ni con los avisos
+  dash.base = `senda-dashcam-${tripStamp()}-${q.label}`;
+  try {
+    dash.rec = createSegmentRecorder({ stream: src, mime, bps: q.bps, segmentS: SEG_MIN() * 60, baseName: dash.base,
+      onSegment: (g) => { bbLog('seg', { ev: 'end', name: g.name, bytes: g.bytes, ok: g.ok, startMs: g.startMs, endMs: g.endMs }); if (!g.ok) hint(`No se pudo guardar ${g.name}`); },
+      onError: (e) => hint('Error del grabador: ' + (e?.message || e?.name || e)) });
+  } catch (e) { return hint('No se pudo grabar: ' + (e.message || e.name)); }
+  bbLog('seg', { ev: 'start', base: dash.base, segmentMin: SEG_MIN(), native: dash.rec.native });
+  dash.t0 = Date.now(); $('#recBtn').classList.add('on'); $('#recDot').hidden = false;
+  hint(dash.rec.native ? `Grabando en Descargas/SENDA en archivos de ${SEG_MIN()} min: se guardan mientras conduces.` : `Grabando: cada ${SEG_MIN()} min se descarga un archivo.`);
+  dash.timer = setInterval(() => { const s = Math.floor((Date.now() - dash.t0) / 1000); $('#recTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; $('#recSeg').textContent = `${dash.rec?.segments.length ?? 0}`; }, 500);
 }
+/** ⚑ Marcar: queda en la caja negra y en el índice del vídeo (archivo + segundo exacto). */
+function dashMarkNow(reason = 'MARCA_CONDUCTOR', extra = {}) {
+  const m = dash.rec?.mark(reason, extra) ?? null;
+  bbLog('note', { text: `${reason}${m ? ` · ${m.segment} @ ${m.offsetS} s` : ''}` });
+  navigator.vibrate?.(60);
+  const b = $('#dashMark'); b?.classList.add('flash'); setTimeout(() => b?.classList.remove('flash'), 600);
+  return m;
+}
+
+// ── Tarjeta «Delante» sobre el vídeo: el aviso más urgente del corredor, con distancia, llegada y quién lo confirma ──
+const SRC_COLOR = { DGT: '#34d399', NDW: '#34d399', TOMTOM: '#91d7e8', HERE: '#fbbf24', WAZE: '#ff7756', SENDA: '#f2f4f4' };
+const SRC_NAME = { DGT: 'DGT', NDW: 'NDW', TOMTOM: 'TomTom', HERE: 'HERE', WAZE: 'Waze', SENDA: 'SENDA' };
+function renderAhead() {
+  const card = $('#aheadCard'); if (!card) return;
+  const t = st.corridor?.top;
+  if (!t) { card.hidden = true; return; }
+  card.hidden = false; card.className = t.urgency ?? '';
+  setHtml($('#ahIco'), markerSvg(t.cat, 30));
+  $('#ahDist').textContent = t.distM >= 1000 ? `${(t.distM / 1000).toFixed(1)} km` : `${Math.round(t.distM / 10) * 10} m`;
+  $('#ahLabel').textContent = `${t.label}${t.road ? ' · ' + t.road : ''}`;
+  $('#ahEta').textContent = t.etaS != null && Number.isFinite(t.etaS) ? (t.etaS >= 60 ? `${Math.round(t.etaS / 60)} min` : `${Math.round(t.etaS)} s`) : '–';
+  const srcs = (t.sources ?? [t.source ?? 'DGT']).map((k) => `<span><i style="background:${SRC_COLOR[k] ?? '#a9bcc5'}"></i>${SRC_NAME[k] ?? k}</span>`).join('');
+  const age = st.incLoadedAt ? `hace ${Math.round((Date.now() - st.incLoadedAt) / 1000)} s` : '';
+  setHtml($('#ahSrc'), `${srcs}${t.v16 ? '<span><i style="background:#ff5b6e"></i>baliza V16</span>' : ''}<span>${age}</span>`);
+}
+// ── Ajustes de conducción ──
+function openDriveSettings(on = true) {
+  $('#driveSettings').hidden = !on;
+  if (!on) return;
+  const c = FEEDS.cfg;
+  $('#fTomtomKey').value = c.tomtom.key; $('#fTomtomOn').checked = c.tomtom.on;
+  $('#fHereKey').value = c.here.key; $('#fHereOn').checked = c.here.on;
+  $('#fWazeUrl').value = c.waze.url; $('#fWazeOn').checked = c.waze.on;
+  renderFeeds(); renderAutocal();
+}
+function saveFeedCfg() {
+  FEEDS.cfg = { tomtom: { key: $('#fTomtomKey').value.trim(), on: $('#fTomtomOn').checked }, here: { key: $('#fHereKey').value.trim(), on: $('#fHereOn').checked }, waze: { url: $('#fWazeUrl').value.trim(), on: $('#fWazeOn').checked } };
+  if (FEEDS.cfg.waze.on && FEEDS.cfg.waze.url && !/^https:\/\/www\.waze\.com\//.test(FEEDS.cfg.waze.url)) hint('La URL del feed de Waze debe empezar por https://www.waze.com/ (la da el Partner Hub).');
+  for (const k of ['TOMTOM', 'HERE', 'WAZE']) if (!FEEDS.cfg[k.toLowerCase()].on) { FEEDS.data[k] = []; delete FEEDS.status[k]; }
+  LS.set('senda.feeds', FEEDS.cfg); FEEDS.fusedKey = ''; renderFeeds();
+}
+['#fTomtomKey', '#fTomtomOn', '#fHereKey', '#fHereOn', '#fWazeUrl', '#fWazeOn'].forEach((q) => $(q)?.addEventListener('change', saveFeedCfg));
+$('#fTest')?.addEventListener('click', async () => { saveFeedCfg(); st.incLoadedAt = Date.now(); await Promise.all([loadIncidents(), loadFeeds()]); renderFeeds(); hint(`Fuentes: ${activeIncSource()} · ${activeIncidents()?.length ?? 0} avisos fundidos`); });
+$('#acReset')?.addEventListener('click', () => { AUTOCAL.profile = emptyProfile(); LS.set('senda.drive.autocal', AUTOCAL.profile); renderAutocal(); hint('Calibración borrada de este móvil.'); });
+$('#dsClose')?.addEventListener('click', () => openDriveSettings(false));
+$('#openDriveSettings')?.addEventListener('click', () => openDriveSettings(true));
+$('#settingsRow')?.addEventListener('click', () => { openTools(false); openDriveSettings(true); });
+// ── Comparar con Waze: el conductor anota lo que Waze le avisa (otro móvil) y al guardar la caja negra se compara ──
+const WAZE_ORDER = ['POLICIA', 'ACCIDENTE', 'ATASCO', 'OBRAS', 'PELIGRO', 'RADAR', 'CIERRE'];
+$('#wazeGrid .wg').innerHTML = WAZE_ORDER.map((k) => `<button data-waze="${k}">${WAZE_TYPES[k].es}</button>`).join('');
+const syncPanel = () => document.documentElement.classList.toggle('dashpanel', !$('#dashMore').hidden || !$('#wazeGrid').hidden);
+function wazeOpen() { if (!st.bb.active) bbStart(); $('#dashMore').hidden = true; $('#wazeGrid').hidden = false; syncPanel(); }
+$('#wazeBtn').addEventListener('click', wazeOpen);
+$('#wazeRow')?.addEventListener('click', () => { openTools(false); wazeOpen(); });
+$('#wazeClose').addEventListener('click', () => { $('#wazeGrid').hidden = true; syncPanel(); });
+$('#wazeGrid').addEventListener('click', (e) => {
+  const k = e.target.closest('[data-waze]')?.dataset.waze; if (!k) return;
+  const p = st.pos; bbLog('waze', { type: k, lat: p ? +p[1].toFixed(6) : null, lon: p ? +p[0].toFixed(6) : null, v: st.speed ?? null });
+  dashMarkNow(`WAZE_${k}`);
+  st.wazeN = (st.wazeN ?? 0) + 1; $('#wazeGrid').hidden = true; syncPanel();
+  say(`Anotado: Waze, ${WAZE_TYPES[k].es}`, { ui: true });
+});
+$('#dashMark').addEventListener('click', () => { dashMarkNow(); say('Marcado', { ui: true }); });
+$('#dashGear').addEventListener('click', () => { const m = $('#dashMore'); m.hidden = !m.hidden; syncPanel(); $('#wazeGrid').hidden = true; $('#dashGear').classList.toggle('on', !m.hidden); $('#dashGear').setAttribute('aria-expanded', String(!m.hidden)); });
+document.querySelectorAll('#dash [data-segm]').forEach((b) => {
+  b.classList.toggle('on', +b.dataset.segm === SEG_MIN());
+  b.addEventListener('click', () => { if (dash.rec) return say('Para la grabación para cambiar la duración'); LS.set('senda.dash.segMin', +b.dataset.segm); document.querySelectorAll('#dash [data-segm]').forEach((x) => x.classList.toggle('on', x === b)); });
+});
+$('#withVoice').checked = LS.get('senda.dash.mic', true);
+$('#withVoice').addEventListener('change', (e) => LS.set('senda.dash.mic', e.target.checked));
 $('#dashBtn').addEventListener('click', dashOpen);
 $('#dashExit').addEventListener('click', dashClose);
 $('#dashMin').addEventListener('click', (e) => { e.stopPropagation(); dashMini(true); });
@@ -1494,7 +1669,16 @@ async function bbExport() {
   if (box && box.rows.length) {
     await saveBlob(new Blob([box.toJsonl()], { type: 'application/x-ndjson' }), `senda-cajanegra-${stamp}.jsonl`);
   }
+  if (box && box.rows.length) autocalLearn(box.rows);
+  let cmpTxt = '';
+  if (box && box.rows.some((r) => r.k === 'waze')) {
+    // Ventana, radio y margen de reacción: parámetros DECLARADOS por la app (no calibrados); van dentro del archivo.
+    const cmp = compareWithWaze(box.rows, { windowS: 120, radiusM: 800, reactionS: 3 });
+    await saveBlob(new Blob([JSON.stringify(cmp, null, 2)], { type: 'application/json' }), `senda-vs-waze-${stamp}.json`);
+    const T = cmp.totals; cmpTxt = ` · Waze ${T.wazeMarks}: ambos ${T.both} (SENDA antes ${T.sendaFirst}, Waze antes ${T.wazeFirst}), solo Waze ${T.onlyWaze}, solo SENDA ${T.onlySenda}`;
+  }
   const s = doc.summary;
+  if (cmpTxt) setTimeout(() => hint('Comparación con Waze guardada' + cmpTxt), 9500);
   hint(res.ok
     ? `Caja negra v2 sellada SHA-256 guardada en ${res.where} (${(blob.size / 1024).toFixed(1)} KB · ${s.frames} muestras · ${s.distanceKm} km · ${s.deadZoneSamples} sin red · ${s.radarAlertFrames} radares).`
     : 'No se pudo guardar la caja negra.');
@@ -1666,7 +1850,14 @@ const bootMap = () => setTimeout(() => { initMap().catch(() => offline('No se pu
 if (document.readyState === 'complete') bootMap();
 else window.addEventListener('load', bootMap, { once: true });
 loadIncidents();
-setInterval(() => { if (!document.hidden) loadIncidents(); }, 5 * 60 * 1000);
+// Cadencia: 60 s conduciendo o con la dashcam (el NAP declara max-age=42 s; comprimido ≈ 119 KB, medido 2026-12-01),
+// 5 min parado. Antes eran siempre 5 min: una baliza V16 o un accidente podían tardar 5 min en aparecer.
+st.incLoadedAt = Date.now();
+setInterval(() => {
+  if (document.hidden) return;
+  const moving = (st.speed ?? 0) > 2 || dash.on;
+  if (Date.now() - st.incLoadedAt >= (moving ? 60_000 : 300_000)) { st.incLoadedAt = Date.now(); loadIncidents(); }
+}, 15_000);
 // ── Después de un choque: el detector del núcleo decide si PREGUNTAR; una alarma fuerte ayuda a encontrar el móvil; nadie llama solo al 112 ──
 // Configuración: EXAMPLE_DETECTION_CONFIG, ejemplo SIN CALIBRAR (se dice en pantalla). Por eso la app pregunta y nunca afirma que hubo un choque.
 const CRASH_CFG = EXAMPLE_DETECTION_CONFIG, G0 = 9.80665;
@@ -1695,7 +1886,7 @@ function crashSpeed(p, fixMs = Date.now()) {
   if (prev && dtFixS > 0 && dtFixS <= 1.5 && (prev.ms - v) / dtFixS / G0 >= CRASH_CFG.trigger.physicalDecelG && !crash.open && t - crash.lastTrigS > 60) crashTriggered(t);
 }
 function crashTriggered(t0) {
-  crash.lastTrigS = t0; bbLog('note', { text: 'Disparo del detector de choque' });
+  crash.lastTrigS = t0; bbLog('note', { text: 'Disparo del detector de choque' }); dash.rec?.mark('POSIBLE_CHOQUE');
   setTimeout(() => crashEvaluate(t0), 3000); // primera lectura: pulso y caída de velocidad
   setTimeout(() => crashEvaluate(t0), (CRASH_CFG.thresholds.stationaryAfterS + 2) * 1000); // segunda: ¿sigue parado?
 }
@@ -1842,7 +2033,7 @@ function vcHandle(res) {
   if (p.cmd === 'PARKED') { VC.parked = true; vcSay('Calibrando en parado. Cuando salgas, di en marcha.'); }
   else if (p.cmd === 'MOVING') { VC.parked = false; LS.set('senda.voz.parado', VC.cal.state()); const thr = VC.cal.threshold(); vcSay(thr == null ? `Faltan lecturas en parado: llevo ${VC.cal.state().n} de ${PARKED_MIN}.` : `Calibrado. En parado el GPS marcaba hasta ${(thr * 3.6).toFixed(1)} kilómetros por hora; ahora se mostrará cero.`); }
   else if (p.cmd === 'SPEED') vcSay(`Anotado: el coche marca ${p.kmh} y el GPS ${entry.gpsKmh == null ? 'no tiene dato' : Math.round(entry.gpsKmh)}.`);
-  else if (p.cmd === 'MARK') { bbLog('note', { text: 'MARCA por voz' }); vcSay('Marcado'); }
+  else if (p.cmd === 'MARK') { dashMarkNow('MARCA_POR_VOZ'); vcSay('Marcado'); }
   else if (p.cmd === 'FALSE_ALERT') vcSay('Anotado como falsa alarma');
   else navigator.vibrate?.(40); // nota: sin voz, para no cortarte
   vcPill(); vcListen();

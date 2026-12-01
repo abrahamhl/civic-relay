@@ -46,7 +46,8 @@ async function persist() {
 
 async function boot() {
   const saved = await kv.get('identity');
-  if (!saved) { $('#onboard').hidden = false; return; }
+  if (!saved) { $('#onboard').hidden = false; try { localStorage.removeItem('senda.hasIdentity'); } catch { /* */ } return; }
+  $('#onboard').hidden = true; try { localStorage.setItem('senda.hasIdentity', '1'); } catch { /* */ }
   S.me = await importIdentity(saved.keys); S.name = saved.name;
   S.contacts = (await kv.get('contacts')) ?? [];
   S.inbox = (await kv.get('inbox')) ?? [];

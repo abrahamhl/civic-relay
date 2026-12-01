@@ -208,6 +208,11 @@ export const GUIDES = Object.freeze({
     ['Busca un destino o mueve el mapa y activa las capas en el botón lateral.', 'Abre «Herramientas» para probar Cámara con IA, Caja negra o Radar de señales.', 'Usa el botón naranja «+» para reportar un peligro en la vía o simular la alarma de choque.'],
     'Las distancias de cámara y el detector de choque usan valores de referencia sin calibración de tu coche concreto.', 'alrededor'),
 
+  escaner: g('moverse', 'core', 'CALCULO', 'Escáner 3D · radio a través de la cámara',
+    'Sitúa en 3D los routers Wi-Fi y aparatos Bluetooth a tu alrededor midiendo desde varios sitios (intensidad, y tiempo de vuelo Wi-Fi RTT cuando el router lo admite), con las paredes del edificio y una ficha por aparato.',
+    ['Calibra tu paso y el campo de visión de la cámara en «Calibración».', 'Camina despacio 3–4 m en forma de L y usa «Medir aquí» en cada parada.', 'Toca un aparato para ver tipo, distancia medida, método, movimiento y su región de incertidumbre.'],
+    'El móvil mide intensidad o tiempo de vuelo, no dirección: con un solo punto de medida no hay posición; la altura no se mide y las paredes interiores no se conocen.', 'edificios'),
+
   alrededor: g('moverse', 'core', 'REAL', 'Alrededor · Cámara aumentada del entorno',
     'Superpone sobre la cámara del móvil incidencias DGT/NDW, radares, cámaras públicas y avisos SENDA según tu GPS y brújula.',
     ['Pulsa «Abrir la cámara» y concede acceso a cámara y ubicación.', 'Filtra capas arriba (incidencias, radares, cámaras) y cambia el alcance.', 'Toca cualquier marcador o consulta la pestaña «Dispositivos» abajo.'],
