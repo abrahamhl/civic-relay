@@ -10,7 +10,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 html,body{margin:0;height:100%;overflow:hidden;background:#dfe6ea;color:var(--ink);font:16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif}
 button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;background:none}
 #app{position:fixed;inset:0}html.in-app #app{top:48px}
-#map,#radarWrap{position:absolute;inset:0}
+#map,#radarWrap{position:absolute;inset:0}#map{isolation:isolate;z-index:0}
 #map .map-boot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.88);color:#1c1c1e;font-size:16px;font-weight:600;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.08);pointer-events:none}
 #map.ready .map-boot{display:none}
 #radarWrap{display:grid;place-items:center;background:#0b1419;color:#fff;text-align:center;padding:20px}
@@ -266,6 +266,23 @@ html.dashmode #top,html.dashmode #side,html.dashmode #speed,html.dashmode #repor
 .lcard-head{font-size:12px;font-weight:600;color:#64d2ff;margin-top:4px;font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}
 .lcard-interp{font-size:12px;color:rgba(235,235,245,.72);margin-top:3px;line-height:1.35}
 #labFoot{margin-top:8px;font-size:11px;color:rgba(235,235,245,.45);text-align:center}
+/* Leyenda de capas y estado de ubicación (map-cluster.mjs) */
+.hz-mk{position:relative}.hz-mk em{position:absolute;right:-6px;top:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#1c1c1e;color:#fff;font:700 10.5px/18px Inter,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 1.5px #fff}
+#layLegend{display:flex;flex-direction:column;background:#f2f3f5;border-radius:12px;overflow:hidden}
+.lg-row{display:flex;gap:10px;padding:10px 12px;border-top:1px solid #e4e6ea}.lg-row:first-child{border-top:0}.lg-row.off{opacity:.55}
+.lg-ico{flex:none;width:44px;display:flex;flex-wrap:wrap;gap:1px;align-content:flex-start}.lg-ico svg{display:block}
+.lg-demo{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#af52de;color:#fff;font-size:10px;font-weight:700}
+.lg-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35}.lg-txt b{font-size:14px}.lg-txt b small{font-weight:500;color:var(--muted)}
+.lg-txt small{color:var(--muted);font-size:12px}.lg-basis{display:flex;align-items:center;gap:6px;color:#3c4043!important}.lg-basis i{width:9px;height:9px;flex:none}
+.lg-warn{color:#8a5a00!important}
+#gpsCard{position:absolute;left:10px;right:10px;bottom:calc(var(--bottomH,0px) + 92px + env(safe-area-inset-bottom));z-index:6;padding:12px 14px;font-size:13.5px;line-height:1.35;max-width:520px;margin:0 auto}
+#gpsCard .gc-txt{display:flex;flex-direction:column;gap:4px;padding-right:26px}#gpsCard b{font-size:15px}#gpsCard small{color:var(--muted);font-size:12.5px}
+#gpsCard .gc-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#gpsCard .gc-acts button{flex:1 1 140px;padding:10px;border-radius:8px;font-weight:600;font-size:14px;background:#eef0f3;color:#1c1c1e}
+#gpsCard .gc-acts .pri{background:#1c1c1e;color:#fff}
+#gpsCard .gc-x{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:#eef0f3;font-size:13px}
+#gpsCard.demo .sq{display:inline-block;width:10px;height:10px;background:#af52de;margin-right:7px}
+#speed{cursor:pointer}
+.demo-puck b{position:absolute;inset:0;border-radius:50%;background:#af52de;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}.demo-puck span{position:absolute;left:50%;top:26px;transform:translateX(-50%);background:#af52de;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;white-space:nowrap}
 </style><script type="module" src="/senda/app-chrome.mjs"></script></head><body>
 <div id="app">
   <div id="map" role="region" aria-label="Mapa"><p class="map-boot">SENDA Drive · Mapa y avisos de ruta</p></div>
@@ -293,6 +310,7 @@ html.dashmode #top,html.dashmode #side,html.dashmode #speed,html.dashmode #repor
     <button class="fab" id="moreBtn" aria-label="Más herramientas"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
   <div id="speed"><div>–<small>km/h</small></div></div>
+  <div id="gpsCard" class="card" role="status" aria-live="polite" hidden></div>
   <button id="reportBtn" aria-label="Avisar"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
   <div id="bottom" class="card">
@@ -366,6 +384,7 @@ html.dashmode #top,html.dashmode #side,html.dashmode #speed,html.dashmode #repor
   <section id="layers" class="sheet2" role="dialog" aria-label="Capas del mapa" hidden>
     <div class="grab"></div>
     <h3><span>Capas</span><span><button class="ib" data-info="capas" aria-label="Qué es">i</button> <button class="x" id="layClose" aria-label="Cerrar">✕</button></span></h3>
+    <h4>Qué ves en el mapa</h4><div id="layLegend"></div>
     <h4>Tipo de mapa</h4><div id="layStyles"></div>
     <h4>Satélite del día (NASA)</h4><div id="layStyles2"></div>
     <h4>Detalles del mapa</h4><div id="layDetails"></div>

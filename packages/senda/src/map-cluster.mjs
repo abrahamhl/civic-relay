@@ -146,7 +146,7 @@ export function legendEntries(meta = {}, now = Date.now()) {
       origin: cams.sources || 'DGT y otras fuentes oficiales', freshness: cams.count == null ? 'sin cargar' : `${cams.count} ubicaciones · ${when(cams.atUtc, false)}`,
       basis: 'SNAPSHOT', caution: 'Apagadas por defecto para que no tapen los avisos; al alejar se agrupan con un número.' },
   ];
-  if (meta.demo) out.unshift({ id: 'demo', cats: [], title: 'Posición de demostración', what: 'El punto azul NO es tu posición: es un ejemplo para enseñar la pantalla sin GPS.',
+  if (meta.demo) out.unshift({ id: 'demo', cats: [], title: 'Posición de demostración', what: 'El punto morado «Ejemplo» NO es tu posición: es un ejemplo para enseñar la pantalla sin GPS.',
     origin: 'Elegida por la app', freshness: 'no se guarda ni se envía nada', basis: 'SIMULATION', caution: null });
   return out;
 }

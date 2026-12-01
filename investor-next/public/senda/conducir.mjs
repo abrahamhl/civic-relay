@@ -42,7 +42,7 @@ import { summarizeScan, radarPoints, drawSignalRadarPro, drawHistory, blipKey } 
 import { MAP_STYLES, styleFor, orthoCovers, circlePolygon, TERRAIN_SOURCE, legendCss } from './core/map-style.mjs';
 import { analyzeRouteCurvesAhead, PUBLISHED_SURFACE_PRESETS, PUBLISHED_VEHICLE_PROFILES } from './core/drive-copilot-physics.mjs';
 import { composeProximityMessage } from './core/drive-community-calibration.mjs';
-import { markerZIndex, declutter, toFeatureCollection, clusterSource, clusterLayers, resolveLayers, storeLayers, legendEntries, gpsHelp, BASIS } from './core/map-cluster.mjs';
+import { markerZIndex, declutter, toFeatureCollection, clusterSource, clusterLayers, resolveLayers, storeLayers, legendEntries, gpsHelp, BASIS, sortForDrawing } from './core/map-cluster.mjs';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -268,7 +268,7 @@ function drawMarkers(force = true) {
     if (i.lat == null || !inView(i.lon, i.lat)) continue;
     const cat = i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i);
     if ((SEV[cat] ?? 1) < minSev) continue;
-    items.push({ cat, lon: i.lon, lat: i.lat, html: `<b>${esc(i.type === 'BridgeOpening' ? 'Puente levadizo' : CATEGORIES[cat].label)}</b> · ${esc(i.road ?? '')}<br><small>${esc(i.type)} / ${esc(i.cause ?? '')}<br>${esc(activeIncSource())}${st.incMeta?.live ? '' : ' · copia guardada: puede que ya no esté'}</small>` });
+    items.push({ cat, lon: i.lon, lat: i.lat, html: `<b>${esc(i.type === 'BridgeOpening' ? 'Puente levadizo' : CATEGORIES[cat].label)}</b> · ${esc(i.road ?? '')}<br><small>${esc(i.type)} / ${esc(i.cause ?? '')}<br>${i.v16 ? 'Señalizado con baliza V16 · ' : ''}${esc(activeIncSource())}${(st.region === 'NL' ? st.nlIncMeta : st.incMeta)?.live ? '' : ' · copia guardada: puede que ya no esté'}</small>` });
   }
   if (L.senda) for (const r of reports()) if (r.kind !== 'accidente' && inView(r.lon, r.lat)) {
     const cat = FROM_REPORT[r.kind] ?? 'PELIGRO';
@@ -420,7 +420,7 @@ function setMode(m, announce = true) {
   st.mode = m; LS.set('senda.drive.mode', m);
   document.querySelectorAll('#favs .mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   document.documentElement.dataset.mode = m;
-  bbLog('note', { text: `modo ${m}` }); updateRadars(); updateCorridor();
+  bbLog('note', { text: `modo ${m}` }); updateRadars(); updateCorridor(); applyPoiVisibility(); // radares solo en coche
   if (announce) { hint(`Modo ${MODE_ES[m]}: rutas ${MODE_ES[m]}${m === 'car' ? ' y radares fijos oficiales' : ', sin radares de velocidad'}.`); say(`Modo ${MODE_ES[m]}`); }
   if (st.dest && st.route) goTo(st.dest, true);
 }
@@ -519,8 +519,83 @@ function renderLayers() {
   $('#layDetails').innerHTML = DETAILS.map(([k, ic, lb]) => `<button class="lay-det${d[k] ? ' on' : ''}" data-det="${k}"><i>${ic}</i><span>${lb}</span></button>`).join('');
   $('#lay3d').classList.toggle('on', st.view3d); $('#layBw')?.classList.toggle('on', !!LS.get('senda.map.bw', false));
   const n = MAP_STYLES[cur]?.note; if ($('#layNote')) $('#layNote').textContent = n ?? 'Mapa de OpenStreetMap (OpenFreeMap).';
+  renderLegend();
 }
 $('#layersBtn')?.addEventListener('click', () => { renderLayers(); $('#layers').hidden = false; });
+// ── Leyenda «qué ves en el mapa»: cada capa con qué es, de dónde sale, cuándo y si es en vivo, copia o simulación ──
+function legendMeta() {
+  const nl = st.region === 'NL', rep = reports();
+  const incMeta = nl ? st.nlIncMeta : st.incMeta;
+  return {
+    incidents: { label: activeIncSource(), atUtc: incMeta?.atUtc ?? null, live: !!incMeta?.live, count: incMeta ? activeIncidents().length : null },
+    cams: { atUtc: st.camMeta?.atUtc ?? null, count: st.cams.length || null, sources: st.camMeta?.sources },
+    radars: { atUtc: (nl ? st.radarMeta?.nl : st.radarMeta?.es) ?? null, count: st.radars.length || null },
+    reports: { count: rep.length, verified: rep.filter((r) => r.verified).length },
+    demo: !!st.demo,
+  };
+}
+const legendIcon = (cat) => (cat === 'RADAR' ? `<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="${RADAR_COLOR}" stroke="#fff" stroke-width="2"/></svg>`
+  : cat === 'CAMARA' ? `<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="${CATEGORIES.CAMARA.color}" stroke="#fff" stroke-width="2"/></svg>` : markerSvg(cat, 22));
+function renderLegend() {
+  const box = $('#layLegend'); if (!box) return;
+  const d = mapDetails();
+  box.innerHTML = legendEntries(legendMeta()).map((e) => {
+    const b = BASIS[e.basis], off = e.id in d && !d[e.id];
+    return `<div class="lg-row${off ? ' off' : ''}"><div class="lg-ico">${e.cats.length ? e.cats.slice(0, 3).map(legendIcon).join('') : '<span class="lg-demo">EJ</span>'}</div>
+      <div class="lg-txt"><b>${esc(e.title)}${off ? ' <small>(oculta)</small>' : ''}</b><span>${esc(e.what)}</span>
+      <small>${esc(e.origin)} · ${esc(e.freshness)}</small>
+      <small class="lg-basis"><i style="background:${b.color}"></i>${esc(b.label)}</small>${e.caution ? `<small class="lg-warn">${esc(e.caution)}</small>` : ''}</div></div>`;
+  }).join('') + '<p class="lay-note">Lo grave va siempre encima: accidentes y cortes tapan a obras y cámaras. Si un icono lleva «+N», hay N avisos más en ese punto: acerca el mapa.</p>';
+}
+
+// ── Sin ubicación: qué significa y qué hacer (activar permiso o ver una demostración rotulada) ──
+const DEMO_POS = [-3.7038, 40.4168]; // Puerta del Sol (Madrid): solo el centro del mapa de ejemplo, no es una medida
+let gpsCode = navigator.geolocation ? null : 'NO_API', gpsCardClosed = false, demoMk = null;
+function renderGpsCard() {
+  const el = $('#gpsCard'); if (!el) return;
+  if (st.demo) {
+    el.hidden = false; el.className = 'card demo';
+    el.innerHTML = '<div class="gc-txt"><b><i class="sq"></i>Demostración · posición simulada</b><span>El punto morado «Ejemplo» está en Madrid, no tu posición. Los avisos y cámaras del mapa sí son datos reales (mira «Capas» para ver de qué fecha). No se guarda ni se envía nada.</span></div><div class="gc-acts"><button class="pri" id="gcGps">Usar mi ubicación</button><button id="gcExit">Salir de la demostración</button></div>';
+    return;
+  }
+  if (st.pos || gpsCardClosed || gpsCode == null) { el.hidden = true; return; }
+  const h = gpsHelp(gpsCode);
+  el.hidden = false; el.className = 'card';
+  el.innerHTML = `<button class="gc-x" id="gcClose" aria-label="Cerrar">✕</button><div class="gc-txt"><b>${esc(h.title)}</b><span>${esc(h.body)}</span>${h.how ? `<small>${esc(h.how)}</small>` : ''}</div>
+    <div class="gc-acts">${h.retry ? '<button class="pri" id="gcGps">Activar ubicación</button>' : ''}<button id="gcDemo">Ver una demostración</button></div>`;
+}
+function onGpsError(e) {
+  gpsCode = e?.code ?? 2;
+  if (!st.pos) setHtml($('#speed'), '<div>–<small>sin GPS</small></div>');
+  renderGpsCard();
+}
+function askGps() {
+  if (!navigator.geolocation) { gpsCode = 'NO_API'; return renderGpsCard(); }
+  hint('Pidiendo tu ubicación… Si el navegador pregunta, pulsa «Permitir».');
+  navigator.geolocation.getCurrentPosition((p) => { exitDemo(); onPos(p); }, onGpsError, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+function enterDemo() {
+  st.demo = true; st.pos = DEMO_POS.slice(); st.heading = 0;
+  if (st.mapOk) {
+    if (!demoMk) { const el = document.createElement('div'); el.className = 'me-puck demo-puck'; el.innerHTML = '<b></b><span>Ejemplo</span>'; demoMk = new maplibregl.Marker({ element: el }).setLngLat(st.pos).addTo(st.map); }
+    st.map.jumpTo({ center: st.pos, zoom: 14 });
+  } else drawRadar();
+  renderGpsCard(); updateCorridor(); drawMarkers(true);
+}
+function exitDemo() {
+  if (!st.demo) return;
+  st.demo = false; if (!st.lastFix) st.pos = null; demoMk?.remove(); demoMk = null;
+  renderGpsCard(); updateCorridor(); drawMarkers(true);
+}
+$('#gpsCard')?.addEventListener('click', (e) => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'gcGps') askGps(); else if (id === 'gcDemo') enterDemo(); else if (id === 'gcExit') exitDemo();
+  else if (id === 'gcClose') { gpsCardClosed = true; renderGpsCard(); }
+});
+$('#speed')?.addEventListener('click', () => { if (!st.lastFix) { gpsCardClosed = false; if (gpsCode == null) gpsCode = 3; renderGpsCard(); } });
+// Si en 12 s no ha llegado ninguna posición ni error, se explica igualmente (algunos navegadores no responden nunca).
+setTimeout(() => { if (!st.lastFix && gpsCode == null) { gpsCode = 3; renderGpsCard(); } }, 12000);
+
 const openTools = (on) => { $('#tools').hidden = !on; $('#moreBtn')?.classList.toggle('on', on); };
 $('#moreBtn')?.addEventListener('click', () => openTools($('#tools').hidden));
 $('#toolsClose')?.addEventListener('click', () => openTools(false));
@@ -784,6 +859,8 @@ function easeCameraFollowing(driving, vMs) {
 }
 
 function onPos(p) {
+  if (st.demo) exitDemo(); // una posición real manda sobre la demostración
+  if (gpsCode != null) { gpsCode = null; if ($('#gpsCard')) $('#gpsCard').hidden = true; }
   const fixMs = Number.isFinite(p.timestamp) && p.timestamp > 0 ? p.timestamp : Date.now();
   st.lastFix = p;
   st.lastFixWallMs = Date.now();
@@ -856,7 +933,7 @@ function onPos(p) {
   if (st.gnssHistory.length > 120) st.gnssHistory.shift();
   if (st.activeListen) ingestSurfaceNow(fixMs);
 }
-navigator.geolocation?.watchPosition(onPos, () => { setHtml($('#speed'), '<div>–<small>sin GPS</small></div>'); }, { enableHighAccuracy: true, maximumAge: 0 }); // máxima precisión: sin reutilizar posiciones antiguas
+navigator.geolocation?.watchPosition(onPos, onGpsError, { enableHighAccuracy: true, maximumAge: 0 }); // máxima precisión: sin reutilizar posiciones antiguas
 
 function currentNavClockS() {
   return st.lastFixTraceMs > 0 ? st.lastFixTraceMs / 1000 : performance.now() / 1000;
@@ -993,6 +1070,7 @@ $('#reportBtn').addEventListener('click', () => openSheet(true));
 $('#veil').addEventListener('click', () => openSheet(false));
 $('#grid').addEventListener('click', (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { openSheet(false); saveReport(k); } });
 function saveReport(kind, side = 'SIN_INDICAR', extra = {}) {
+  if (st.demo) return hint('Demostración: con una posición simulada no se guardan avisos. Activa tu ubicación para avisar.');
   if (!st.pos) return hint('Sin GPS: no se puede situar el aviso.');
   const id = crypto.getRandomValues(new Uint32Array(1))[0];
   const list = reports(); list.push({ kind, side, lon: st.pos[0], lat: st.pos[1], t: Date.now(), own: true, id, dev: DEVICE_ID, acc: st.lastFix?.coords?.accuracy ?? null, ...extra }); LS.set('senda.ruta.reports', list);
@@ -1491,10 +1569,11 @@ function drawRadar() {
     const rot = -st.heading * Math.PI / 180, k = Math.cos(st.pos[1] * Math.PI / 180);
     const plot = (lon, lat, color, r) => { const dx = (lon - st.pos[0]) * 111320 * k, dy = (lat - st.pos[1]) * 110540; if (Math.hypot(dx, dy) > RANGE) return;
       const px = (dx * Math.cos(rot) - dy * Math.sin(rot)) / RANGE * R, py = -(dx * Math.sin(rot) + dy * Math.cos(rot)) / RANGE * R; x.fillStyle = color; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
-    for (const cam of st.cams) plot(cam.lon, cam.lat, CATEGORIES.CAMARA.color, 7);
-    for (const rd of st.radars) plot(rd.lon, rd.lat, '#30b0c7', 8);
-    for (const i of activeIncidents()) if (i.lat != null) plot(i.lon, i.lat, CATEGORIES[i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i)].color, 10);
-    for (const r of reports()) plot(r.lon, r.lat, CATEGORIES[FROM_REPORT[r.kind] ?? 'PELIGRO'].color, 12);
+    const L = mapDetails(); // mismas capas y mismo orden que en el mapa: lo grave se pinta al final (encima)
+    if (L.cams) for (const cam of st.cams) plot(cam.lon, cam.lat, CATEGORIES.CAMARA.color, 7);
+    if (L.radar) for (const rd of st.radars) plot(rd.lon, rd.lat, RADAR_COLOR, 8);
+    if (L.inc) for (const i of sortForDrawing(activeIncidents().filter((i) => i.lat != null), (i) => (i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i)))) if (i.lat != null) plot(i.lon, i.lat, CATEGORIES[i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i)].color, 10);
+    if (L.senda) for (const r of reports()) plot(r.lon, r.lat, CATEGORIES[FROM_REPORT[r.kind] ?? 'PELIGRO'].color, 12);
   }
   x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -22); x.lineTo(15, 17); x.lineTo(0, 8); x.lineTo(-15, 17); x.closePath(); x.fill(); x.restore();
 }
