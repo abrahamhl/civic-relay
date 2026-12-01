@@ -393,11 +393,6 @@ export const GUIDES = Object.freeze({
     ['Revisa los bloques recomendados para tu perfil y capacidad.', 'Observa cómo la optimización prioriza datos útiles dentro del límite de tamaño.', 'Localiza dónde acudir si necesitas un punto cercano con salida a red.'],
     'Las ubicaciones de salida dependen de mapas y directorios previamente descargados.', 'viaje'),
 
-  redundancia: g('comunicar', 'lab', 'SIMULACION', 'Redundancia con plazo (laboratorio)',
-    'Calcula cómo repartir fragmentos k-de-n de un mensaje entre satélite, LTE, Bluetooth y sonido para maximizar la probabilidad de reconstruirlo antes de un plazo.',
-    ['Ajusta k, el presupuesto de fragmentos y el plazo.', 'Compara el reparto exacto con el voraz y el uniforme.', 'Simula una llegada y comprueba si el mensaje se reconstruye.'],
-    'Las probabilidades de cada portador son un escenario declarado, no medidas de una red real.', 'reserva'),
-
   dron: g('mando', 'lab', 'SIMULACION', 'Censo radio con dron (Open Drone ID)',
     'Modela cómo un dron sobrevolando un edificio estima dispositivos Bluetooth por planta respetando direcciones aleatorias y privacidad.',
     ['Lanza una pasada del dron alrededor de las plantas del edificio.', 'Observa el conteo estimado con su margen de incertidumbre honesto.', 'Verifica que no se almacenan ni identifican identidades personales.'],
@@ -453,12 +448,6 @@ export const GUIDES = Object.freeze({
     ['Recorre los 6 escenarios animados del flujo de datos.', 'Inspecciona qué módulo de `packages/senda/src` implementa cada capa.', 'Comprueba el estado de madurez de cada interfaz.'],
     'Documenta la arquitectura del software; las integraciones externas requieren convenios.', 'estado'),
 
-  redundancia: g('mando', 'lab', 'CALCULO', 'Redundancia multiportador con plazo',
-    'Laboratorio reproducible que asigna fragmentos de un mensaje entre portadores declarados para maximizar la probabilidad modelada de reconstrucción antes de un plazo, usando códigos de borrado y supuestos explícitos.',
-    ['Selecciona el umbral de reconstrucción k y el presupuesto máximo de fragmentos n.', 'Modifica las probabilidades de éxito, latencias y modelo de fallo para comparar asignaciones.', 'Inspecciona la distribución de resultados y exporta la evidencia del escenario con sus supuestos.'],
-    'La optimalidad es exacta solo dentro del modelo matemático y los parámetros introducidos; no demuestra conectividad física, cobertura, independencia real de portadores ni entrega en carretera.',
-    'arquitectura'),
-
   paper: g('mando', 'doc', 'REAL', 'Paper V · Incendios y viento 3D',
     'Documento científico interactivo sobre el modelo atmosférico 3D, conservación de masa y validación frente a incendios observados.',
     ['Lee las secciones metodológicas y supuestos físicos.', 'Inspecciona las gráficas y métricas reproducibles.', 'Contrastarlo con las pruebas de validación en `referencias`.'],
@@ -487,7 +476,22 @@ export const GUIDES = Object.freeze({
   organismo: g('mando', 'ops', 'REAL', 'Organismos · Anclas y credenciales',
     'Herramienta de administración para emitir y firmar credenciales institucionales y anclas de confianza sin servidor.',
     ['Importa o inspecciona una solicitud de coordinador.', 'Firma una credencial verificable localmente con la clave del organismo.', 'Entrega la credencial por QR o archivo al terminal autorizado.'],
-    'Solo para uso de coordinación autorizado en ejercicios; requiere gestión segura de la clave raíz.', 'app'),
+    'Solo para uso de coordinación autorizado en ejercicios; requiere gestión segura de la clave raíz.', '112'),
+
+  '112': g('mando', 'ops', 'REAL', 'Para el 112 · Capa suplementaria verificable',
+    'Muestra qué puede aportar SENDA a un centro de emergencias y qué no: evidencia con SHA-256, borrador CAP 1.2 de ejercicio y estados de entrega sin ticks falsos.',
+    ['Lee el aviso superior: SENDA no llama al 112 ni sustituye a ES-Alert.', 'Recorre el caso CAP 1.2 Exercise/Restricted y comprueba la auditoría del paquete.', 'Revisa los estados de entrega (guardado, entregado, recibo verificado) y las cinco limitaciones declaradas.'],
+    'Capa de software suplementaria en ejercicio; no hay convenio, certificación ENS ni integración operativa con el 112.', 'europa'),
+
+  europa: g('mando', 'doc', 'REAL', '10 casos para Europa · Brechas y encaje',
+    'Portafolio de diez problemas complejos y no resueltos (carretera, protección civil, comunicaciones degradadas) con lo que SENDA sí demuestra y lo que queda por validar.',
+    ['Elige un caso y lee el problema, el estado del arte y la brecha declarada.', 'Comprueba qué parte está implementada y probada en el repositorio.', 'Anota los requisitos humanos o institucionales que faltan (piloto, convenio, hardware).'],
+    'Documento de investigación y encaje; no acredita contratos, pilotos ni financiación concedida.', 'redundancia'),
+
+  redundancia: g('mando', 'lab', 'SIMULACION', 'Redundancia con plazo (laboratorio)',
+    'Calcula cómo repartir fragmentos k-de-n de un mensaje entre satélite, LTE, Bluetooth y sonido para maximizar la probabilidad de reconstruirlo antes de un plazo.',
+    ['Ajusta k, el presupuesto de fragmentos y el plazo.', 'Compara el reparto exacto con el voraz y el uniforme.', 'Simula una llegada y comprueba si el mensaje se reconstruye.'],
+    'Las probabilidades de cada portador son un escenario declarado, no medidas de una red real.', 'descargas'),
 
   descargas: g('comunicar', 'core', 'REAL', 'Descargar SENDA Android (APK)',
     'Página oficial para instalar la app Android (versión Base sin permiso de Internet y versión Play con Android Auto) verificando su SHA-256.',

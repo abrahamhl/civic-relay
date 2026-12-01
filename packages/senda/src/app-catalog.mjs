@@ -66,7 +66,6 @@ const M = [
   ['radio', 'Planificador de radio', 'Relieve real', 'redes', O],
   ['mulas', 'Autobuses como mulas', 'Datos que viajan', 'redes', O],
   ['reserva', 'Batería de Internet', 'Reserva para sin red', 'redes', C],
-  ['redundancia', 'Redundancia con plazo', 'Laboratorio de fragmentación multiportador y reconstrucción Reed–Solomon (simulación declarada)', 'redes', O],
   ['dron', 'Censo de radio con dron', 'Quién sigue vivo', 'redes', O],
   ['barrido', 'Dron casa por casa', 'Barrido de señales', 'redes', O],
   ['viaje', 'Viaje sin datos', 'Pasarela de un desconocido', 'redes', O],
@@ -82,6 +81,9 @@ const M = [
   ['referencias', 'Incendios de referencia', 'Casos reales', 'ciencia', O],
   ['paises', 'España y Países Bajos', 'Marco de cada país', 'ciencia', C],
   ['estado', 'Verificación', 'Pruebas de esta versión', 'ciencia', C],
+  ['112', 'Para el 112', 'Capa de evidencia, CAP Exercise y auditoría', 'mando', C],
+  ['europa', '10 casos para Europa', 'Defensa, protección civil y brechas declaradas', 'ciencia', C],
+  ['redundancia', 'Redundancia con plazo', 'Fragmentos, portadores y reconstrucción en vivo', 'redes', O],
   ['plataforma', 'Plataforma', 'Integraciones', 'admin', O],
   ['organismo', 'Organismos', 'Anclas y credenciales', 'admin', A],
 ];
@@ -89,8 +91,18 @@ const M = [
 /** Módulos nativos: no son una página web, los abre la app Android por su puente. */
 export const NATIVE = Object.freeze({ drive: 'openDrive' });
 
+/** Módulos que no se muestran en la superficie pública salvo en modo laboratorio (?lab=1 o /senda/lab). */
+export const FROZEN_PAGES = Object.freeze(['personas', 'sentidos', 'dron', 'barrido']);
+const CORE_PAGES = new Set(['app', 'index', 'mensaje', 'llamada', 'avisos', 'reportar', 'triaje', 'monte', 'conducir', 'alrededor', 'copiloto', 'drive', 'carretera', 'ruta', 'reserva', 'ciclo', 'demo', 'explica', 'estado', 'redundancia', 'descargas']);
+export const tierOf = (page) => FROZEN_PAGES.includes(page) ? 'frozen' : CORE_PAGES.has(page) ? 'core' : 'lab';
+
 export const MODULES = Object.freeze(M.map(([page, title, sub, section, minRole]) =>
-  Object.freeze({ page, href: NATIVE[page] ? `#nativo-${page}` : page === 'index' ? '/senda' : `/senda/${page}`, title, sub, section, minRole, native: NATIVE[page] ?? null })));
+  Object.freeze({ page, href: NATIVE[page] ? `#nativo-${page}` : page === 'index' ? '/senda' : `/senda/${page}`, title, sub, section, minRole, tier: tierOf(page), native: NATIVE[page] ?? null })));
+
+/** Catálogo visible: los módulos congelados solo aparecen si se pide explícitamente el laboratorio. */
+export function visibleModules(mods = MODULES, { lab = false } = {}) {
+  return mods.filter((m) => lab || m.tier !== 'frozen');
+}
 
 export const allowed = (mod, role) => (RANK[role] ?? 0) >= RANK[mod.minRole];
 
