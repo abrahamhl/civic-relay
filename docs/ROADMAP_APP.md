@@ -36,6 +36,8 @@ Prompt de trabajo: `docs/prompts/SONNET_SENDA_APP_2026-11-23.md`. Marcar `[x]` s
 - [ ] Medir consumo de batería en 30 min de conducción (normal y ahorro)
 - [ ] Calibrar umbrales ámbar y lateral con grabaciones reales
 - [ ] Waze: solo abrir; sincronía imposible sin convenio Waze for Cities (organismo socio)
+- [ ] Dashcam de uso real (2026-12-01, PR de esta sesión): grabación por segmentos escritos en disco mientras se graba (antes todo el viaje en RAM), marcas ⚑ con archivo y segundo, micro con nivel dBFS sin calibrar en la caja negra, pantalla completa con 4 botones y raíl lateral en horizontal. Probado en Chromium (vertical y horizontal); falta en el coche
+- [ ] Comparar SENDA con Waze (2026-12-01): botón «Waze avisó» (anotación manual del conductor) + informe `senda-vs-waze-*.json` al guardar la caja negra (`packages/senda/src/waze-compare.mjs`, 6/6 pruebas). Es comparación de un viaje, no tasa de acierto; falta repetir en muchos viajes
 
 ## 3 · Validación física real (prioridad)
 - [ ] Pruebas guiadas en la app: baliza BLE, sonido, pasarela de un desconocido, DTN/.senda, arranque en coche, barrido Wi-Fi

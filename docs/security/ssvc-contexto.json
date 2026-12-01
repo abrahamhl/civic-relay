@@ -1,0 +1,12 @@
+{
+  "_explicacion": "Entradas SSVC que no se pueden medir automáticamente. Las declara una persona y van con su nombre y motivo. Sin entrada para un paquete → SIN_DECIDIR.",
+  "paquetes": {
+    "qs": {
+      "automatable": "yes",
+      "technicalImpact": "partial",
+      "missionWellbeing": "low",
+      "declaradoPor": "Claude (borrador, pendiente de revisión del fundador)",
+      "motivo": "qs se usa en packages/api (express): servidor de pruebas de la plataforma, no en la app móvil ni en la web pública estática. Una petición manipulada se puede automatizar; el impacto conocido de este tipo de fallos en qs es denegación de servicio parcial."
+    }
+  }
+}
