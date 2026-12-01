@@ -14,7 +14,7 @@
 
 <section class="card" style="margin-top:14px" aria-labelledby="h-t">
   <h2 id="h-t">🧾 Equipo por equipo</h2>
-  <div class="tw"><table><thead><tr><th>Equipo</th><th>Qué emite o hace</th><th>¿Pasarela?</th><th>Qué suma a SENDA</th><th>Acceso</th><th>Nota legal</th></tr></thead><tbody id="t-tb"></tbody></table></div>
+  <div class="tw" tabindex="0"><table><thead><tr><th>Equipo</th><th>Qué emite o hace</th><th>¿Pasarela?</th><th>Qué suma a SENDA</th><th>Acceso</th><th>Nota legal</th></tr></thead><tbody id="t-tb"></tbody></table></div>
 </section>
 
 <section class="card" data-viz="detectores" style="margin-top:14px" aria-labelledby="h-d">
@@ -24,7 +24,7 @@
     <div>
       <div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><b id="d-tail">—</b><span>final de la retención</span></div><div><b id="d-w">—</b><span>velocidad a la que crece hacia atrás</span></div></div>
       <p class="m" style="font-size:14px">Cada estación mide <b>caudal</b> (coches por hora) y <b>velocidad media</b>, y la DGT o NDW las publican en DATEX II. SENDA lee esas medidas y encuentra la primera estación lenta. Con la diferencia de caudal y densidad a cada lado calcula a qué velocidad crece la cola: w = Δq/Δk. Al coche que se acerca no le dice dónde estaba la cola, sino <b>dónde estará cuando llegue</b>.</p>
-      <div class="tw"><table><thead><tr><th>Estación</th><th>Caudal</th><th>Velocidad</th></tr></thead><tbody id="d-tb"></tbody></table></div>
+      <div class="tw" tabindex="0"><table><thead><tr><th>Estación</th><th>Caudal</th><th>Velocidad</th></tr></thead><tbody id="d-tb"></tbody></table></div>
       <p class="src">Medidas de <b>ejemplo</b> con la estructura de DATEX II v3, leídas con el mismo lector (<code>parseMeasured</code>). Disponibilidad abierta de los aforos en tiempo real de la DGT: <b>pendiente de verificar</b> en su Punto de Acceso Nacional.</p>
     </div>
   </div>
@@ -43,7 +43,7 @@
   <section class="card" aria-labelledby="h-p">
     <h2 id="h-p">🪧 Paneles: lo que dice la vía, también sin red</h2>
     <p class="m" style="margin-top:0">El texto de los paneles de mensaje variable se publica en DATEX II. SENDA lo lee, lo convierte en aviso (en español o en neerlandés) y lo guarda en la reserva de la ruta: si más adelante pierdes la cobertura, el aviso sigue ahí.</p>
-    <div class="tw"><table><thead><tr><th>Panel</th><th>Texto</th><th>Aviso SENDA</th></tr></thead><tbody id="p-tb"></tbody></table></div>
+    <div class="tw" tabindex="0"><table><thead><tr><th>Panel</th><th>Texto</th><th>Aviso SENDA</th></tr></thead><tbody id="p-tb"></tbody></table></div>
     <p class="src">Paneles de <b>ejemplo</b> (estructura orientativa). Datos reales: «Paneles DGT · tiempo real · DATEX II v3.6» en el Punto de Acceso Nacional; en Países Bajos, NDW.</p>
   </section>
 </div>
