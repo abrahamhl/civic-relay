@@ -1389,10 +1389,11 @@ function renderAutocal() {
   const d = describeProfile(AUTOCAL.profile, { minN: AUTOCAL.audio.minN });
   if (!d.trips) { box.innerHTML = '<p class="ac-empty">Aún no ha aprendido nada. Cada viaje grabado con la caja negra le enseña cómo suena tu coche, cómo vibra tu soporte y dónde falla tu GPS.</p>'; return; }
   const bins = d.cabinNoise.filter((b) => b.enough);
+  // budgetFrac 0.4: regla DECLARADA de la app (dedicar como mucho el 40 % del tiempo de CPU medido a la IA), no calibrada.
   const hz = sustainableAiHz(AUTOCAL.profile, { budgetFrac: 0.4, minN: AUTOCAL.audio.minN });
   box.innerHTML = `<div class="ac-kpis"><div><b>${d.trips}</b><span>viajes</span></div><div><b>${Math.round(d.minutes)}</b><span>minutos</span></div><div><b>${bins.length}</b><span>tramos de ruido</span></div><div><b>${hz ?? '–'}</b><span>Hz de IA sostenibles</span></div></div>`
     + (bins.length ? `<div class="ac-bars">${bins.map((b) => `<i style="--h:${Math.max(6, Math.min(100, (b.p50 + 80) * 1.4))}%" title="${b.kmh} km/h · p50 ${b.p50} dBFS · n ${b.n}"><em>${b.kmh.split('–')[0]}</em></i>`).join('')}</div><p class="ac-note">Ruido de cabina medido por velocidad (dBFS sin calibrar). Con él marca solo el vídeo si algo suena ${AUTOCAL.audio.marginDb} dB por encima de lo normal.</p>`
-      : `<p class="ac-note">Hacen falta ${AUTOCAL.audio.minN} s de micro en un mismo tramo de velocidad para empezar a decidir.</p>`)
+      : (d.progress ? `<p class="ac-note">Aprendiendo: ${d.progress.bestBinN} de ${d.progress.needN} s de micro a ${d.progress.bestBin ?? '–'} km/h (faltan ${d.progress.missingN} s). Sigue grabando viajes con la caja negra.</p>` : `<p class="ac-note">Hacen falta ${AUTOCAL.audio.minN} s de micro en un mismo tramo de velocidad para empezar a decidir.</p>`))
     + '<p class="ac-note">Solo en este móvil: guarda contadores, no tu recorrido.</p>';
 }
 function micMeterStart(stream) {
