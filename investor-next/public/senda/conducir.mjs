@@ -31,6 +31,7 @@ import { CATEGORIES, FROM_REPORT, fromDatex, markerSvg } from './core/report-sty
 import { saveBlob } from './save-file.mjs';
 import { createSegmentRecorder } from './dashcam-rec.mjs';
 import { compareWithWaze, WAZE_TYPES } from './core/waze-compare.mjs';
+import { parseTomTom, parseHere, parseWazeFeed, fuseIncidents } from './core/traffic-feeds.mjs';
 import { emptyProfile, learnTrip, describeProfile, audioAnomaly, sustainableAiHz } from './core/drive-autocal.mjs';
 import { compassHeading, createHeadingFusion } from './core/heading-fusion.mjs';
 import { packReports, unpackReports, mergeReports, isReportPack, SHARE_RULES } from './core/hazard-share.mjs';
@@ -278,8 +279,51 @@ Promise.allSettled([
   drawMarkers(); updateRadars();
 });
 
-const activeIncidents = () => (st.region === 'NL' ? st.nlIncidents : st.incidents);
-const activeIncSource = () => (st.region === 'NL' ? (st.nlIncSource || 'NDW NL') : (st.incSource || 'DGT'));
+// ── Fuentes en vivo de terceros (clave o URL del propio usuario, guardadas solo en este móvil) ──
+// Radio de fusión 150 m: elegido por la app (declarado, no calibrado): dos avisos de la misma causa más cerca se cuentan como uno.
+const FEEDS = { cfg: LS.get('senda.feeds', { tomtom: { key: '', on: false }, here: { key: '', on: false }, waze: { url: '', on: false } }), data: { TOMTOM: [], HERE: [], WAZE: [] }, status: {}, fusedKey: '', fused: [] };
+const FUSE_RADIUS_M = 150;
+function feedBbox() { const [lon, lat] = st.pos ?? [null, null]; if (lon == null) return null; const d = 0.25; return { w: lon - d, s: lat - d, e: lon + d, n: lat + d }; }
+async function pullFeed(name, url, parse) {
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const list = parse(await r.json()); FEEDS.data[name] = list;
+    FEEDS.status[name] = { ok: true, n: list.length, at: Date.now(), ms: Math.round(performance.now() - t0) };
+  } catch (e) { FEEDS.status[name] = { ok: false, err: String(e.message || e).slice(0, 80), at: Date.now(), n: FEEDS.data[name].length }; }
+}
+async function loadFeeds() {
+  const b = feedBbox(), c = FEEDS.cfg; if (!b || !navigator.onLine) return;
+  const jobs = [];
+  if (c.tomtom.on && c.tomtom.key) jobs.push(pullFeed('TOMTOM', `https://api.tomtom.com/traffic/services/5/incidentDetails?key=${encodeURIComponent(c.tomtom.key)}&bbox=${b.w},${b.s},${b.e},${b.n}&language=es-ES&timeValidityFilter=present&fields=${encodeURIComponent('{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description},startTime,endTime,from,to,roadNumbers}}}')}`, parseTomTom));
+  if (c.here.on && c.here.key) jobs.push(pullFeed('HERE', `https://data.traffic.hereapi.com/v7/incidents?in=bbox:${b.w},${b.s},${b.e},${b.n}&locationReferencing=shape&lang=es-ES&apiKey=${encodeURIComponent(c.here.key)}`, parseHere));
+  if (c.waze.on && /^https:\/\/www\.waze\.com\//.test(c.waze.url)) jobs.push(pullFeed('WAZE', c.waze.url, parseWazeFeed));
+  if (!jobs.length) return;
+  await Promise.all(jobs); FEEDS.fusedKey = ''; drawMarkers(true); updateCorridor(); renderFeeds();
+}
+const activeIncidents = () => {
+  const own = st.region === 'NL' ? st.nlIncidents : st.incidents;
+  const extra = [FEEDS.data.TOMTOM, FEEDS.data.HERE, FEEDS.data.WAZE];
+  if (!extra.some((x) => x.length)) return own;
+  const key = `${own?.length}|${extra.map((x) => x.length).join(',')}|${st.incLoadedAt}|${FEEDS.status.TOMTOM?.at}|${FEEDS.status.HERE?.at}|${FEEDS.status.WAZE?.at}`;
+  if (key !== FEEDS.fusedKey) { FEEDS.fusedKey = key; FEEDS.fused = fuseIncidents([own ?? [], ...extra], { radiusM: FUSE_RADIUS_M }); }
+  return FEEDS.fused;
+};
+const activeIncSource = () => {
+  const base = st.region === 'NL' ? (st.nlIncSource || 'NDW NL') : (st.incSource || 'DGT');
+  const live = Object.entries(FEEDS.status).filter(([, v]) => v.ok).map(([k]) => ({ TOMTOM: 'TomTom', HERE: 'HERE', WAZE: 'Waze' }[k]));
+  return live.length ? `${base} + ${live.join(' + ')}` : base;
+};
+function renderFeeds() {
+  const box = $('#feedsBox'); if (!box) return;
+  const ago = (t) => (t ? `${Math.max(0, Math.round((Date.now() - t) / 1000))} s` : '–');
+  const row = (name, label, src) => { const v = FEEDS.status[name]; return `<li><span><b>${label}</b><small>${src}</small></span><em class="${v ? (v.ok ? 'ok' : 'bad') : ''}">${v ? (v.ok ? `${v.n} avisos · hace ${ago(v.at)} · ${v.ms} ms` : `error: ${v.err}`) : 'apagada'}</em></li>`; };
+  const dgtAge = st.incLoadedAt ? ago(st.incLoadedAt) : '–';
+  box.querySelector('ul').innerHTML = `<li><span><b>DGT · NAP</b><small>oficial, incluye balizas V16</small></span><em class="ok">${(st.incidents ?? []).length} avisos · ${(st.incidents ?? []).filter((i) => i.v16).length} V16 · hace ${dgtAge}</em></li>`
+    + row('TOMTOM', 'TomTom', 'clave propia') + row('HERE', 'HERE', 'clave propia') + row('WAZE', 'Waze for Cities', 'URL del feed de un organismo socio');
+}
+setInterval(() => { if (!document.hidden && ((st.speed ?? 0) > 2 || dash.on)) loadFeeds(); }, 90_000);
+setTimeout(loadFeeds, 4000);
 
 // ── Avisos por delante en el corredor (100 % en el móvil, con o sin red, auto ES / NL) ──
 function updateCorridor() {
@@ -1192,6 +1236,7 @@ function dashFrame(now) {
     drawDashData(x, W, H, iv);
     $('#dashInfo').textContent = `${dash.objs.length} obj · ${st.region} · ${W}×${H} · ${(1000 / iv).toFixed(0)} Hz`;
     const kmh = VC.cal.gate(st.speed) == null ? '–' : String(Math.round(st.speed * 3.6)); if ($('#dashSpeed').textContent !== kmh) $('#dashSpeed').textContent = kmh;
+    if (now - (dash.aheadT ?? 0) > 500) { dash.aheadT = now; renderAhead(); }
   }
   requestAnimationFrame(dashFrame);
 }
@@ -1295,6 +1340,45 @@ function dashMarkNow(reason = 'MARCA_CONDUCTOR', extra = {}) {
   const b = $('#dashMark'); b?.classList.add('flash'); setTimeout(() => b?.classList.remove('flash'), 600);
   return m;
 }
+
+// ── Tarjeta «Delante» sobre el vídeo: el aviso más urgente del corredor, con distancia, llegada y quién lo confirma ──
+const SRC_COLOR = { DGT: '#34d399', NDW: '#34d399', TOMTOM: '#91d7e8', HERE: '#fbbf24', WAZE: '#ff7756', SENDA: '#f2f4f4' };
+const SRC_NAME = { DGT: 'DGT', NDW: 'NDW', TOMTOM: 'TomTom', HERE: 'HERE', WAZE: 'Waze', SENDA: 'SENDA' };
+function renderAhead() {
+  const card = $('#aheadCard'); if (!card) return;
+  const t = st.corridor?.top;
+  if (!t) { card.hidden = true; return; }
+  card.hidden = false; card.className = t.urgency ?? '';
+  setHtml($('#ahIco'), markerSvg(t.cat, 30));
+  $('#ahDist').textContent = t.distM >= 1000 ? `${(t.distM / 1000).toFixed(1)} km` : `${Math.round(t.distM / 10) * 10} m`;
+  $('#ahLabel').textContent = `${t.label}${t.road ? ' · ' + t.road : ''}`;
+  $('#ahEta').textContent = t.etaS != null && Number.isFinite(t.etaS) ? (t.etaS >= 60 ? `${Math.round(t.etaS / 60)} min` : `${Math.round(t.etaS)} s`) : '–';
+  const srcs = (t.sources ?? [t.source ?? 'DGT']).map((k) => `<span><i style="background:${SRC_COLOR[k] ?? '#a9bcc5'}"></i>${SRC_NAME[k] ?? k}</span>`).join('');
+  const age = st.incLoadedAt ? `hace ${Math.round((Date.now() - st.incLoadedAt) / 1000)} s` : '';
+  setHtml($('#ahSrc'), `${srcs}${t.v16 ? '<span><i style="background:#ff5b6e"></i>baliza V16</span>' : ''}<span>${age}</span>`);
+}
+// ── Ajustes de conducción ──
+function openDriveSettings(on = true) {
+  $('#driveSettings').hidden = !on;
+  if (!on) return;
+  const c = FEEDS.cfg;
+  $('#fTomtomKey').value = c.tomtom.key; $('#fTomtomOn').checked = c.tomtom.on;
+  $('#fHereKey').value = c.here.key; $('#fHereOn').checked = c.here.on;
+  $('#fWazeUrl').value = c.waze.url; $('#fWazeOn').checked = c.waze.on;
+  renderFeeds(); renderAutocal();
+}
+function saveFeedCfg() {
+  FEEDS.cfg = { tomtom: { key: $('#fTomtomKey').value.trim(), on: $('#fTomtomOn').checked }, here: { key: $('#fHereKey').value.trim(), on: $('#fHereOn').checked }, waze: { url: $('#fWazeUrl').value.trim(), on: $('#fWazeOn').checked } };
+  if (FEEDS.cfg.waze.on && FEEDS.cfg.waze.url && !/^https:\/\/www\.waze\.com\//.test(FEEDS.cfg.waze.url)) hint('La URL del feed de Waze debe empezar por https://www.waze.com/ (la da el Partner Hub).');
+  for (const k of ['TOMTOM', 'HERE', 'WAZE']) if (!FEEDS.cfg[k.toLowerCase()].on) { FEEDS.data[k] = []; delete FEEDS.status[k]; }
+  LS.set('senda.feeds', FEEDS.cfg); FEEDS.fusedKey = ''; renderFeeds();
+}
+['#fTomtomKey', '#fTomtomOn', '#fHereKey', '#fHereOn', '#fWazeUrl', '#fWazeOn'].forEach((q) => $(q)?.addEventListener('change', saveFeedCfg));
+$('#fTest')?.addEventListener('click', async () => { saveFeedCfg(); st.incLoadedAt = Date.now(); await Promise.all([loadIncidents(), loadFeeds()]); renderFeeds(); hint(`Fuentes: ${activeIncSource()} · ${activeIncidents()?.length ?? 0} avisos fundidos`); });
+$('#acReset')?.addEventListener('click', () => { AUTOCAL.profile = emptyProfile(); LS.set('senda.drive.autocal', AUTOCAL.profile); renderAutocal(); hint('Calibración borrada de este móvil.'); });
+$('#dsClose')?.addEventListener('click', () => openDriveSettings(false));
+$('#openDriveSettings')?.addEventListener('click', () => openDriveSettings(true));
+$('#settingsRow')?.addEventListener('click', () => { openTools(false); openDriveSettings(true); });
 // ── Comparar con Waze: el conductor anota lo que Waze le avisa (otro móvil) y al guardar la caja negra se compara ──
 const WAZE_ORDER = ['POLICIA', 'ACCIDENTE', 'ATASCO', 'OBRAS', 'PELIGRO', 'RADAR', 'CIERRE'];
 $('#wazeGrid .wg').innerHTML = WAZE_ORDER.map((k) => `<button data-waze="${k}">${WAZE_TYPES[k].es}</button>`).join('');
@@ -1311,7 +1395,7 @@ $('#wazeGrid').addEventListener('click', (e) => {
   say(`Anotado: Waze, ${WAZE_TYPES[k].es}`, { ui: true });
 });
 $('#dashMark').addEventListener('click', () => { dashMarkNow(); say('Marcado', { ui: true }); });
-$('#dashGear').addEventListener('click', () => { const m = $('#dashMore'); m.hidden = !m.hidden; if (!m.hidden) renderAutocal(); syncPanel(); $('#wazeGrid').hidden = true; $('#dashGear').classList.toggle('on', !m.hidden); $('#dashGear').setAttribute('aria-expanded', String(!m.hidden)); });
+$('#dashGear').addEventListener('click', () => { const m = $('#dashMore'); m.hidden = !m.hidden; syncPanel(); $('#wazeGrid').hidden = true; $('#dashGear').classList.toggle('on', !m.hidden); $('#dashGear').setAttribute('aria-expanded', String(!m.hidden)); });
 document.querySelectorAll('#dash [data-segm]').forEach((b) => {
   b.classList.toggle('on', +b.dataset.segm === SEG_MIN());
   b.addEventListener('click', () => { if (dash.rec) return say('Para la grabación para cambiar la duración'); LS.set('senda.dash.segMin', +b.dataset.segm); document.querySelectorAll('#dash [data-segm]').forEach((x) => x.classList.toggle('on', x === b)); });
@@ -1766,7 +1850,14 @@ const bootMap = () => setTimeout(() => { initMap().catch(() => offline('No se pu
 if (document.readyState === 'complete') bootMap();
 else window.addEventListener('load', bootMap, { once: true });
 loadIncidents();
-setInterval(() => { if (!document.hidden) loadIncidents(); }, 5 * 60 * 1000);
+// Cadencia: 60 s conduciendo o con la dashcam (el NAP declara max-age=42 s; comprimido ≈ 119 KB, medido 2026-12-01),
+// 5 min parado. Antes eran siempre 5 min: una baliza V16 o un accidente podían tardar 5 min en aparecer.
+st.incLoadedAt = Date.now();
+setInterval(() => {
+  if (document.hidden) return;
+  const moving = (st.speed ?? 0) > 2 || dash.on;
+  if (Date.now() - st.incLoadedAt >= (moving ? 60_000 : 300_000)) { st.incLoadedAt = Date.now(); loadIncidents(); }
+}, 15_000);
 // ── Después de un choque: el detector del núcleo decide si PREGUNTAR; una alarma fuerte ayuda a encontrar el móvil; nadie llama solo al 112 ──
 // Configuración: EXAMPLE_DETECTION_CONFIG, ejemplo SIN CALIBRAR (se dice en pantalla). Por eso la app pregunta y nunca afirma que hubo un choque.
 const CRASH_CFG = EXAMPLE_DETECTION_CONFIG, G0 = 9.80665;

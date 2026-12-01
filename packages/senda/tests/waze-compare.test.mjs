@@ -68,3 +68,20 @@ test('las confirmaciones de la app (ui) no cuentan como aviso de SENDA', () => {
   const r = compareWithWaze(bb.rows, P);
   assert.equal(r.totals.both, 0); assert.equal(r.totals.onlyWaze, 1);
 });
+
+// ── Regresión con datos REALES del NAP (2026-12-01): la causa y la baliza V16 deben llegar a la app ──
+import { readFileSync } from 'node:fs';
+import { parseDatex2 } from '../src/datex2.mjs';
+import { fromDatex } from '../src/report-style.mjs';
+test('DATEX II real: accidente, obras y V16 se clasifican bien (antes todo era «peligro»)', () => {
+  const xml = readFileSync(new URL('./fixtures/dgt-datex2-v37-muestra-2026-12-01.xml', import.meta.url), 'utf8');
+  const r = parseDatex2(xml);
+  const cats = r.map((x) => fromDatex(x));
+  assert.ok(cats.includes('ACCIDENTE'), cats.join());
+  assert.ok(cats.includes('OBRAS'), cats.join());
+  const v = r.find((x) => x.v16);
+  assert.ok(v, 'debe detectar la baliza V16');
+  assert.equal(fromDatex(v), 'PARADO');
+  assert.equal(v.detail, 'vehicleStuck');
+  assert.match(v.creationRef, /^V16_/);
+});

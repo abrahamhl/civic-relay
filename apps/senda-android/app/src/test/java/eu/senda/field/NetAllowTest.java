@@ -6,6 +6,12 @@ public final class NetAllowTest {
     private static void check(boolean ok, String why) { checks++; if (!ok) throw new AssertionError(why); }
     public static void main(String[] a) {
         check(NetAllow.allowed("https://tiles.openfreemap.org/styles/liberty"), "mapa");
+        check(NetAllow.allowed("https://api.tomtom.com/traffic/services/5/incidentDetails?key=k&bbox=1,2,3,4"), "TomTom incidencias");
+        check(NetAllow.allowed("https://data.traffic.hereapi.com/v7/incidents?in=bbox:1,2,3,4&apiKey=k"), "HERE incidencias");
+        check(NetAllow.allowed("https://www.waze.com/row-partnerhub-api/partners/1/waze-feeds/abc?format=1"), "feed Waze for Cities");
+        check(!NetAllow.allowed("https://www.waze.com/live-map/api/georss?top=1"), "mapa en vivo de Waze (no es el feed de socios) no");
+        check(!NetAllow.allowed("https://www.waze.com/row-partnerhub-api/../live-map/x"), "recorrido en Waze no");
+        check(!NetAllow.allowed("http://api.tomtom.com/x"), "TomTom sin https no");
         check(NetAllow.allowed("https://router.project-osrm.org/route/v1/driving/1,2;3,4"), "rutas coche");
         check(NetAllow.allowed("https://routing.openstreetmap.de/routed-foot/route/v1/driving/1,2;3,4"), "rutas a pie");
         check(NetAllow.allowed("https://nominatim.openstreetmap.org/search?q=x"), "búsqueda");

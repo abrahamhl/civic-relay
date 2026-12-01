@@ -1,24 +1,29 @@
-# Fuentes de tráfico y afluencia · qué se puede usar de verdad (2026-12-01)
+# Fuentes de tráfico en vivo · qué usa SENDA y cómo (revisado 2026-12-01)
 
-Petición del fundador: cruzar Waze, Flitsmeister, Google, Google Earth, OpenStreetMap, Apple Maps, Snapchat e Instagram
-para medir afluencias y autocalibrar. Regla: CLAUDE.md §1 (nada sin fuente; lo no verificado se dice).
+Objetivo del fundador: que SENDA avise de lo que hay delante igual o antes que Waze, sumando todas las fuentes legítimas.
+Regla CLAUDE.md §1: «medido» o «verificado» solo con evidencia; lo demás se etiqueta.
 
-| Fuente | Estado en SENDA | Acceso real | Decisión |
+## Integradas en la app (PR #136)
+| Fuente | Qué aporta | Acceso | Cadencia en SENDA | Estado |
+|---|---|---|---|---|
+| **DGT · NAP DATEX II v3.7** | Incidencias oficiales: accidentes, obras, cortes, meteorología **y balizas V16 conectadas** (DGT 3.0) | Abierto, sin clave ([nap.dgt.es](https://nap.dgt.es/datex2/v3/dgt/SituationPublication/datex2_v37.xml)) | 60 s conduciendo, 5 min parado | **Medido** 2026-12-01: 812 registros, 24 accidentes, 58 vehículos parados, 8 V16; 119 KB con gzip, `max-age=42` |
+| **NDW (Países Bajos)** | Incidencias oficiales NL | Abierto | Copia en la app | Ya existente |
+| **TomTom Traffic · Incident Details v5** | Incidencias de flota y crowdsourcing de TomTom | Clave propia; cuota gratuita en el [panel de precios](https://developer.tomtom.com/pricing) (la web habla de 2 500 peticiones no-tile al día; confirmar en tu panel) | 90 s conduciendo | Conector y pruebas con carga **de ejemplo**; **falta probar con clave real** |
+| **HERE Traffic API v7 · /incidents** | Incidencias de HERE | Clave propia; [precios](https://developer.here.com/pricing) (nivel gratuito mensual, confirmar en tu panel) | 90 s conduciendo | Igual que TomTom |
+| **Waze for Cities · Data Feed** | Avisos de usuarios de Waze (accidentes, peligros, coches parados, policía) y atascos; **actualiza cada 2 min**; máximo 5 000 eventos por polígono | Organismo socio (ayuntamiento, Diputación, Generalitat, DGT…): solicitud con correo institucional → Partner Hub → URL del feed por polígono ([guía de Waze](https://support.google.com/waze/partners/answer/10618035?hl=en)). Barcelona ya figura como socio | 90 s conduciendo | Conector listo: basta con pegar la URL del feed en Ajustes |
+| **Comunidad SENDA** | Avisos de otros móviles SENDA (BLE / relé) | Propio | En vivo | Ya existente |
+
+Todas se funden en una sola lista: misma causa a ≤ 150 m (radio declarado, no calibrado) = un aviso con la lista de fuentes que lo confirman. Cuando hay dato oficial, se muestra el texto oficial.
+
+## Siguientes fuentes (investigadas, por integrar)
+| Fuente | Valor | Acceso | Nota |
 |---|---|---|---|
-| OpenStreetMap | **Integrada** (calles, rutas) | Abierta (ODbL) | Seguir |
-| DGT NAP · DATEX II (ES) | **Integrada** (incidencias, cámaras) | Abierta | Seguir |
-| NDW (NL) | **Integrada** (`ndw-nl.mjs`) | Abierta | Seguir |
-| Tus viajes (caja negra) | **Nuevo**: `drive-autocal.mjs` aprende ruido de cabina, IMU, GPS y latencia | Tuyo, en el móvil | Base de la autocalibración |
-| Malla de usuarios SENDA | Diseño | Perfiles agregados por celda, con consentimiento | H2: compartir perfiles sin trayectos |
-| Waze | Solo abrir la app; comparación manual (`waze-compare.mjs`) | Convenio Waze for Cities con un organismo (ya en ROADMAP_APP 2b) | Necesita socio público |
-| Flitsmeister | — | API pública: **no encontrada / no verificada** en esta sesión | Preguntar por acuerdo de datos |
-| Google Maps (tráfico, «horas punta») | — | APIs de pago de Maps Platform; «horas punta» sin API oficial conocida (**no verificado**) | Solo con licencia y presupuesto |
-| Google Earth / Earth Engine | Satélite ya usado vía Sentinel-2 | Earth Engine requiere registro; uso no comercial gratuito (**no verificado** hoy) | Útil para mapas de daño, no para tráfico en vivo |
-| Apple Maps | — | MapKit para mostrar mapas; no exporta datos de tráfico (**no verificado**) | No aporta datos |
-| Snapchat (Snap Map) / Instagram | — | Sin API de afluencia; extraer de ahí = datos personales de terceros | **NO**: incumple sus condiciones y el RGPD |
+| València · estado del tráfico en tiempo real | Tramo urbano: fluido / denso / congestionado / cortado, cada 3 min | Datos abiertos del Ayuntamiento ([ficha](https://datos.gob.es/ca/catalogo/l01462508-estado-trafico-tiempo-real)) | Endpoint por confirmar; según un archivo de terceros estuvo estático en 2023-24 (**no verificado**) |
+| Madrid · intensidad por tramos | Igual, para Madrid | Datos abiertos | Estructura publicada |
+| Cámaras públicas DGT / Madrid / TfL | Imagen | Ya integradas | — |
+| Afluencia de personas | Densidad de zonas | Opciones legítimas: datos de movilidad agregados de operadoras publicados por el INE (**por verificar**), APIs comerciales de afluencia | Nunca extraer perfiles de redes sociales: son datos personales de terceros |
 
-## Lo que sí da «más datos, mejor actualizados» sin riesgo
-1. **Autocalibración propia** (hecha): cada viaje mejora umbrales en tu móvil.
-2. **Comparación con Waze** (hecha): mide huecos de SENDA frente a Waze en tus trayectos.
-3. **Malla** (siguiente): intercambio de perfiles agregados por celda (no trayectos) entre móviles SENDA por BLE/relé.
-4. **Convenios**: Waze for Cities y Flitsmeister vía organismo socio; Maps Platform solo con presupuesto aprobado.
+## Camino para tener Waze sincronizado de verdad
+1. Un organismo socio (p. ej. un ayuntamiento de l'Horta Sud o la Diputació de València) se da de alta en Waze for Cities.
+2. Ese organismo genera la URL del feed de su polígono en el Partner Hub.
+3. SENDA la consume (ya implementado) y además le devuelve valor al organismo: fusión con la DGT, V16 y comunidad SENDA.
