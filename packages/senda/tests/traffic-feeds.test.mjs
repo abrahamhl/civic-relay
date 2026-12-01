@@ -35,6 +35,8 @@ test('fusión: el mismo accidente visto por DGT, TomTom, HERE y Waze queda en un
   assert.equal(acc.length, 1);
   assert.equal(acc[0].id, 'D1', 'manda el dato oficial');
   assert.deepEqual(acc[0].sources.sort(), ['DGT', 'HERE', 'TOMTOM', 'WAZE']);
+  assert.equal(acc[0].admiralty.find((a) => a.source === 'DGT').reliability, 'A');
+  assert.equal(acc[0].independentOfficial, 1);
   assert.throws(() => fuseIncidents([dgt], {}), /radiusM/);
 });
 test('entradas rotas no rompen: sin coordenadas se marcan y no se funden', () => {

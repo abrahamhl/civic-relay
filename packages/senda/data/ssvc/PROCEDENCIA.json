@@ -1,0 +1,9 @@
+{
+  "archivo": "cisa_coordinator_2_0_3.csv",
+  "fuente": "https://raw.githubusercontent.com/CERTCC/SSVC/main/data/csv/cisa/cisa_coordinator_2_0_3.csv",
+  "autor": "CERT/CC (Carnegie Mellon SEI), repositorio oficial de SSVC; árbol de decisión de CISA",
+  "descargadoUTC": "2026-12-01T06:20Z",
+  "sha256": "b8ab4ac8739b9eb0e1f90e67f7de4a03485fe4070bc1b3d2397be3dd3e2a478d",
+  "basis": "REAL",
+  "nota": "Copia literal sin modificar. packages/senda/src/ssvc.mjs la incrusta y una prueba comprueba que coinciden fila a fila."
+}
