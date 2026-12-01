@@ -120,15 +120,16 @@ Guardar en `evidence/field/<fecha>/SE-NL-01.json`. Plantilla inicial (pendiente,
   "gateway": { "type": "LIBRARY_WIFI", "uplink": "INTERNET", "consent": true },
   "consent": { "both": true, "notes": "PENDIENTE" },
   "evidence": { "photos": [], "logs": [] },
+  "build": { "artifact": "PENDIENTE (p. ej. senda-field.apk)", "artifactSha256": "PENDIENTE" },
   "tester": { "name": "Jorge", "contact": "PENDIENTE", "signature": "PENDIENTE" },
   "limitations": ["Prueba aún no ejecutada"]
 }
 ```
 
-Al completar la prueba, poner el SHA-40 real del build en `source.commit` (nunca `LOCAL`), cambiar `status` a `FIELD_MEASURED`, `geographyBasis` a `REAL_FIELD`, `physicalValidation` a `MEASURED`, `delivery` a `true/true` con RTT real, rellenar modelos, pasarela, fotos y logs. Validar:
+Al completar la prueba, poner el SHA-40 real del build en `source.commit` (nunca `LOCAL`), cambiar `status` a `FIELD_MEASURED`, `geographyBasis` a `REAL_FIELD`, `physicalValidation` a `MEASURED`, `delivery` a `true/true` con RTT real, rellenar modelos, pasarela, fotos y logs. Desde la auditoría independiente (P1-5), cada foto y log se declara como `{ "path": "SE-NL-01/foto.jpg", "sha256": "<sha256sum del fichero>" }` (ruta relativa a `--root`), y `build.artifactSha256` es el `sha256sum` del APK instalado en los móviles. El validador **abre cada fichero y recalcula su huella**, comprueba que `source.commit` existe en el repositorio y rechaza rutas fuera de `--root`. Validar:
 
 ```bash
-node scripts/validate-field-evidence.mjs evidence/field/2026-11-29/SE-NL-01.json
+node scripts/validate-field-evidence.mjs evidence/field/2026-11-29/SE-NL-01.json --root evidence/field/2026-11-29
 ```
 
 El validador imprime `FIELD_MEASURED` solo si todo está completo; si falta algo, imprime `PENDING` o `INVALID` con la lista de errores. No editar el validador para “hacer pasar” una prueba incompleta.
