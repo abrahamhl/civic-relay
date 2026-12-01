@@ -443,6 +443,11 @@ export const GUIDES = Object.freeze({
     ['Mira las barras del capítulo 01: avisos del feed real antes y después de la corrección.', 'En 02 toca el plano o pulsa «Recorrido en L» y cambia a tiempo de vuelo para comparar.', 'En 03 mueve la distancia y pulsa «Emitir»; quita el termómetro para ver el intervalo.'],
     'Los capítulos 02 y 03 son simulaciones con el cálculo real; solo el 01 son datos medidos.', 'escaner'),
 
+  'primera-vez': g('mando', 'core', 'SIMULACION', 'Primera vez con SENDA',
+    'Recorrido de 4 pasos para quien no conoce SENDA: para qué existe, tres cosas que puedes hacer ya y un ejercicio seguro de mensaje sin red.',
+    ['Lee el paso 1: el problema que resuelve SENDA cuando falla la red.', 'Haz el ejercicio «avisa a Lucía»: el cifrado y el rechazo de un mensaje alterado son reales.', 'En el último paso crea tu identidad o abre «SENDA explicado».'],
+    'El transporte del ejercicio es una simulación declarada: no se envía nada ni se llama a nadie, y no está conectado al 112.', 'explica'),
+
   explica: g('mando', 'core', 'REAL', 'SENDA explicado en 8 capítulos',
     'Experiencia visual de referencia («El ojo, El camino, El mando, Los sentidos, Drones, Sinestesia, Plataforma, Europa») con conmutador Guía / Ciencia.',
     ['Recorre los capítulos de arriba a abajo pulsando cada pieza interactiva.', 'Usa el botón «Guía / Ciencia» arriba para alternar entre explicación llana y ecuaciones MathML.', 'Prueba el módem por sonido y el paso real de la ISS en el capítulo de Sinestesia.'],

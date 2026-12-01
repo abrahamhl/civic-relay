@@ -76,6 +76,7 @@ const M = [
   ['vuelo', 'Sobrevuelo Langtang', 'Terreno real', 'simular', O],
   ['demo', 'Demo guiada', 'Recorrido de 5 minutos', 'simular', C],
   ['explica', 'SENDA explicado', 'La idea completa', 'simular', C],
+  ['primera-vez', 'Primera vez', 'Qué es SENDA y un ejercicio guiado en 4 pasos (simulación declarada)', 'simular', C],
   ['medir', 'Cómo mide SENDA', 'Avisos DGT/V16, intensidad, tiempo de vuelo y eco acústico en vivo', 'simular', C],
   ['arquitectura', 'Arquitectura', 'Cómo está hecho', 'ciencia', O],
   ['paper', 'Paper V', 'Incendios y viento 3D', 'ciencia', O],
@@ -94,7 +95,7 @@ export const NATIVE = Object.freeze({ drive: 'openDrive' });
 
 /** Módulos que no se muestran en la superficie pública salvo en modo laboratorio (?lab=1 o /senda/lab). */
 export const FROZEN_PAGES = Object.freeze(['personas', 'sentidos', 'dron', 'barrido']);
-const CORE_PAGES = new Set(['app', 'index', 'mensaje', 'llamada', 'avisos', 'reportar', 'triaje', 'monte', 'conducir', 'alrededor', 'copiloto', 'drive', 'carretera', 'ruta', 'reserva', 'ciclo', 'demo', 'explica', 'medir', 'escaner', 'estado', 'redundancia', 'descargas']);
+const CORE_PAGES = new Set(['app', 'index', 'mensaje', 'llamada', 'avisos', 'reportar', 'triaje', 'monte', 'conducir', 'alrededor', 'copiloto', 'drive', 'carretera', 'ruta', 'reserva', 'ciclo', 'demo', 'explica', 'primera-vez', 'medir', 'escaner', 'estado', 'redundancia', 'descargas']);
 export const tierOf = (page) => FROZEN_PAGES.includes(page) ? 'frozen' : CORE_PAGES.has(page) ? 'core' : 'lab';
 
 export const MODULES = Object.freeze(M.map(([page, title, sub, section, minRole]) =>
