@@ -4,6 +4,7 @@
 import { T, clamp, mix, smooth, ease, rng, hash, points, setPoint, tint, label, makeCity, night, cam, fly } from './lib.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+const ES = (en, es) => (globalThis.FILM_LANG === 'es' ? es : en); // rótulos 3D en el idioma de la película
 const C = { coral: 0xff7756, ice: 0x91d7e8, green: 0x34d399, amber: 0xfbbf24, red: 0xff3b4e, blue: 0x3d7bff };
 const cache = {};
 const once = (k, f) => (cache[k] ??= f());
@@ -144,7 +145,7 @@ function phone(v, TEX) {
     const NB = 300, bp = new Float32Array(NB * 3); const bytes = points(bp, C.ice, 0.35); scene.add(bytes);
     const cube = new T.Mesh(new T.BoxGeometry(2.4, 2.4, 2.4), mat(0x10202a, { emissive: C.coral, emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.2 })); cube.position.set(-7.5, 8, 2); scene.add(cube);
     const shield = new T.Mesh(new T.TorusGeometry(2.6, 0.08, 8, 64), glow(C.green, { opacity: 0 })); shield.position.copy(cube.position); scene.add(shield);
-    const lb = label('≈ 300 BYTES · END-TO-END ENCRYPTED', '#f2f4f4', 13); lb.position.set(-7.5, 12, 2); scene.add(lb);
+    const lb = label(ES('≈ 300 BYTES · END-TO-END ENCRYPTED','≈ 300 BYTES · CIFRADO DE EXTREMO A EXTREMO'), '#f2f4f4', 13); lb.position.set(-7.5, 12, 2); scene.add(lb);
     return { scene, camera: cam(34), ph, ph2, bytes, bp, NB, cube, shield, lb };
   });
   return { scene: W.scene, camera: W.camera, bloom: [0.55, 0.5, 0.82], update(lt, d, cue) {
@@ -252,7 +253,7 @@ function ridge() {
     const rings2 = Array.from({ length: 7 }, () => { const r = arc(C.coral); r.position.copy(top); r.rotation.z = -Math.PI * 0.15; scene.add(r); return r; });
     const relay = mastMesh(14); relay.position.copy(top).setY(top.y - 1); scene.add(relay);
     const l1 = trail(new T.LineCurve3(pa, top.clone().setY(top.y + 13)), C.green, 2), l2 = trail(new T.LineCurve3(top.clone().setY(top.y + 13), pb), C.green, 2); scene.add(l1, l2);
-    const lb = label('≈ 22 dB · KNIFE-EDGE DIFFRACTION', '#ff7756', 50); lb.position.set(0, top.y + 30, 0); scene.add(lb);
+    const lb = label(ES('≈ 22 dB · KNIFE-EDGE DIFFRACTION','≈ 22 dB · DIFRACCIÓN EN FILO DE CUCHILLO'), '#ff7756', 50); lb.position.set(0, top.y + 30, 0); scene.add(lb);
     return { scene, camera: cam(40), los, fres, rings, rings2, relay, l1, l2, lb, top };
   });
   return { scene: W.scene, camera: W.camera, exposure: 0.95, bloom: [0.7, 0.5, 0.7], update(lt, d, cue) {
@@ -279,7 +280,7 @@ function europeWorld() {
     const arnhem = P(5.9, 51.98), sanm = P(-4.4, 40.36), server = P(8.7, 50.1, 0), sat = P(-3, 43, 70), neighbour = P(-4.1, 40.5);
     const pin = (p, color, txt) => { const g = new T.Group(); const m = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 8, 12), glow(color, { opacity: 0.9 })); m.position.y = 4; g.add(m); g.add(points([0, 8.5, 0], color, 10)); g.position.copy(p); scene.add(g); const l = label(txt, '#' + new T.Color(color).getHexString(), 26); l.position.copy(p).add(new T.Vector3(0, 14, 0)); scene.add(l); return { g, l }; };
     const pA = pin(arnhem, C.ice, 'ARNHEM'), pB = pin(sanm, C.amber, 'SAN MARTÍN'), mast = new T.Group(); mast.add(mastMesh(10)); mast.position.copy(sanm).add(new T.Vector3(6, 0, -4)); scene.add(mast);
-    const x = label('✕ MAST DOWN', '#ff5b6e', 22); x.position.copy(mast.position).add(new T.Vector3(0, 16, 0)); scene.add(x);
+    const x = label(ES('✕ MAST DOWN','✕ ANTENA CAÍDA'), '#ff5b6e', 22); x.position.copy(mast.position).add(new T.Vector3(0, 16, 0)); scene.add(x);
     const satM = new T.Group(); const sb = new T.Mesh(new T.BoxGeometry(3, 2, 2), mat(0xc9d2d8, { metalness: 0.8 })); satM.add(sb); for (const s of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(6, 0.15, 2.4), mat(0x14345e, { emissive: 0x0c2a55, emissiveIntensity: 1.2 })); p.position.x = s * 4.6; satM.add(p); } satM.position.copy(sat); scene.add(satM);
     const wa = trail(new T.CatmullRomCurve3([arnhem.clone().setY(8), server.clone().setY(30), sanm.clone().add(new T.Vector3(6, 12, -4))]), 0x9aa6ae, 2);
     const s1 = trail(new T.CatmullRomCurve3([arnhem.clone().setY(8), P(3, 49, 60), sat]), C.green, 2.2);
@@ -415,9 +416,9 @@ function zone() {
     const scene = new T.Scene(); night(scene, 0x0e1a26, 0.0026).intensity = 1.8;
     const city = makeCity({ seed: 31, half: 150, hmax: 34 }); scene.add(city.group); city.dist.forEach((d) => d.power(0.45));
     const hq = new T.Mesh(new T.BoxGeometry(18, 40, 18), mat(0x1b2a38, { emissive: C.ice, emissiveIntensity: 0.25 })); hq.position.set(-120, 20, -110); scene.add(hq);
-    const hqL = label('AGENCY · TRUST ANCHOR', '#91d7e8', 48); hqL.position.set(-120, 54, -110); scene.add(hqL);
+    const hqL = label(ES('AGENCY · TRUST ANCHOR','ORGANISMO · ANCLA DE CONFIANZA'), '#91d7e8', 48); hqL.position.set(-120, 54, -110); scene.add(hqL);
     const coord = new T.Group(); const van = carMesh(0xe9eef2); van.scale.setScalar(2.4); coord.add(van); coord.add(points([0, 5, 0], C.coral, 14)); coord.position.set(-30, 0, 40); scene.add(coord);
-    const cL = label('COORDINATOR · SIGNED CREDENTIAL', '#ff7756', 44); cL.position.set(-30, 20, 40); scene.add(cL);
+    const cL = label(ES('COORDINATOR · SIGNED CREDENTIAL','COORDINADOR · CREDENCIAL FIRMADA'), '#ff7756', 44); cL.position.set(-30, 20, 40); scene.add(cL);
     const cred = trail(new T.CatmullRomCurve3([new T.Vector3(-120, 42, -110), new T.Vector3(-80, 70, -40), new T.Vector3(-30, 8, 40)]), C.ice, 2.4); scene.add(cred);
     const poly = [[-10, -20], [90, -40], [120, 40], [60, 90], [-10, 70]].map(([x, z]) => new T.Vector3(x, 1.2, z)); const zc = new T.CatmullRomCurve3(poly, true, 'catmullrom', 0.0);
     const zoneT = trail(zc, C.amber, 3, 500); scene.add(zoneT);

@@ -4,6 +4,7 @@
 // Son visualizaciones ilustrativas: las cifras que aparecen en pantalla salen del guion verificado.
 import { T, clamp, mix, smooth, ease, rng, hash, points, setPoint, tint, label, makeCity, night, cam, fly } from './lib.js';
 
+const ES = (en, es) => (globalThis.FILM_LANG === 'es' ? es : en); // rótulos 3D en el idioma de la película
 const C = { coral: 0xff7756, ice: 0x91d7e8, green: 0x34d399, amber: 0xfbbf24, red: 0xff3b4e };
 const cache = {};
 const once = (k, f) => (cache[k] ??= f());
@@ -194,18 +195,18 @@ function bearers() {
     drone.position.set(-6, 28, 6); scene.add(drone);
     const nb = [[-44, -34], [-18, -52], [10, -46], [40, -30]].map(([x, z]) => new T.Vector3(x, 2.5, z)); scene.add(points(nb.flatMap((v) => [v.x, v.y, v.z]), C.ice, 12));
     const routes = [
-      { name: 'SATELLITE', col: C.ice, pts: [A, new T.Vector3(-40, 44, -18), sat.position, new T.Vector3(38, 44, -16), B], lp: [-4, 76, -30], lost: [0] },
-      { name: 'DRONE', col: C.amber, pts: [A, new T.Vector3(-38, 22, 4), drone.position, new T.Vector3(34, 22, 4), B], lp: [-6, 36, 6], lost: [] },
+      { name: ES('SATELLITE','SATÉLITE'), col: C.ice, pts: [A, new T.Vector3(-40, 44, -18), sat.position, new T.Vector3(38, 44, -16), B], lp: [-4, 76, -30], lost: [0] },
+      { name: ES('DRONE','DRON'), col: C.amber, pts: [A, new T.Vector3(-38, 22, 4), drone.position, new T.Vector3(34, 22, 4), B], lp: [-6, 36, 6], lost: [] },
       { name: 'LoRa', col: C.coral, pts: [A, new T.Vector3(-30, 12, 26), new T.Vector3(8, 35, 40), new T.Vector3(44, 12, 24), B], lp: [8, 42, 40], lost: [1] },
-      { name: 'NEIGHBOURS', col: C.green, pts: [A, ...nb, B], lp: [-4, 10, -52], lost: [1] },
+      { name: ES('NEIGHBOURS','VECINOS'), col: C.green, pts: [A, ...nb, B], lp: [-4, 10, -52], lost: [1] },
     ].map((r, ri) => { const curve = new T.CatmullRomCurve3(r.pts, false, 'catmullrom', 0.4), N = 260, flat = curve.getSpacedPoints(N).flatMap((p) => [p.x, p.y, p.z]);
       const line = points(flat, r.col, 1.5); line.geometry.setDrawRange(0, 0); scene.add(line);
       const lb = label(r.name, '#' + new T.Color(r.col).getHexString(), 44); lb.position.set(...r.lp); scene.add(lb);
       return { ...r, curve, N, line, lb, ri }; });
     const shards = points(new Float32Array(8 * 3), 0xffffff, 13); scene.add(shards);
     const msg = new T.Mesh(new T.BoxGeometry(5, 5, 5), new T.MeshStandardMaterial({ color: 0x10202a, emissive: C.coral, emissiveIntensity: 1.6 })); scene.add(msg);
-    const la = label('SOS', '#f2f4f4', 40, 'sender'); la.position.set(-70, 17, 0); scene.add(la);
-    const lb = label('112', '#34d399', 40, 'control room'); lb.position.set(70, 24, 0); scene.add(lb);
+    const la = label('SOS', '#f2f4f4', 40, ES('sender', 'emisor')); la.position.set(-70, 17, 0); scene.add(la);
+    const lb = label('112', '#34d399', 40, ES('control room', 'sala del 112')); lb.position.set(70, 24, 0); scene.add(lb);
     return { scene, camera: cam(40), routes, shards, msg, A, B, sat, drone };
   });
   const v = new T.Vector3();
