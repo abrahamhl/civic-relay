@@ -116,7 +116,7 @@ const scenes = [
   ], ['packages/senda/src/erasure.mjs', 'packages/senda/src/bearers.mjs (basis)', 'packages/senda/tests/bearers-basis.test.mjs']),
 
   S('m07', 'OBSERVED', T('Mensaje sin red, de móvil a móvil', 'Message with no network, phone to phone'),
-    ARCH('investor-next/public/media/senda-demo/SENDA-demo-real-mensaje-sin-red.mp4', [{ from: 5, dur: 6, crop: [220, 150, 840, 472] }, { from: 11.5, dur: 2.5, crop: [660, 560, 420, 236] }], T('Dos ventanas en un mismo ordenador, con los papeles de España y Países Bajos. Grabación del 13-11-2026, claves de prueba.', 'Two windows on one computer, playing Spain and the Netherlands. Recorded 13-11-2026, test keys.')), [
+    ARCH('investor-next/public/media/senda-demo/SENDA-demo-real-mensaje-sin-red.mp4', [{ from: 3.5, dur: 7.5, crop: [220, 150, 840, 472] }, { from: 11, dur: 3, crop: [660, 560, 420, 236] }], T('Dos ventanas en un mismo ordenador, con los papeles de España y Países Bajos. Grabación del 13-11-2026, claves de prueba.', 'Two windows on one computer, playing Spain and the Netherlands. Recorded 13-11-2026, test keys.')), [
     L('Esto es una grabación real de la app, con dos móviles lado a lado.', 'This is a real recording of the app, with two phones side by side.'),
     L('Se emparejan una vez, se cifra el mensaje y viaja como una línea de texto.', 'They pair once, the message is encrypted and travels as a single line of text.'),
     L('El otro móvil lo abre y comprueba que nadie lo ha cambiado.', 'The other phone opens it and checks that nobody changed it.'),

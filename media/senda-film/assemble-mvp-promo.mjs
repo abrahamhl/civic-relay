@@ -18,9 +18,17 @@ const probe = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entri
 if (!fs.existsSync(BASE)) throw new Error(`falta ${BASE}: ejecuta antes render-cinema.mjs`);
 
 // Recuadro .archbox de cinema.html (página 1280×720 a 1,5×): left 422, top 92+38, 818×460, borde de 1 px.
-const BOX = { x: 635, y: 197, w: 1223, h: 686 }, FPS = 25, FADE = 0.45;
+const BOX = { x: 635, y: 197, w: 1222, h: 686 }, FPS = 25, FADE = 0.45;
 const inputs = ['-i', BASE], filters = [];
 let last = '0:v', n = 0;
+// Parches de escena: tramos re-renderizados con render-cinema.mjs --chunk (p. ej. un rótulo corregido) que se
+// superponen en su segundo exacto sin recodificar el máster. build/patches-mvp-promo-es.json = [{ file, start }].
+const PJ = path.join(B, 'patches-mvp-promo-es.json');
+for (const pt of fs.existsSync(PJ) ? JSON.parse(fs.readFileSync(PJ, 'utf8')) : []) {
+  n++; inputs.push('-i', path.join(B, pt.file));
+  filters.push(`[${n}:v]setpts=PTS-STARTPTS+${pt.start}/TB[p${n}]`, `[${last}][p${n}]overlay=0:0:eof_action=pass[pv${n}]`);
+  last = `pv${n}`; console.log(`parche ${pt.file} desde ${pt.start}s`);
+}
 script.scenes.forEach((sc, i) => {
   const v = sc.visual; if (v.kind !== 'archive') return;
   const s = tl.scenes[i].start, e = tl.scenes[i].end, d = e - s, src = path.join(repo, v.clip);
@@ -29,7 +37,7 @@ script.scenes.forEach((sc, i) => {
   const labels = segs.map((g) => {
     n++; inputs.push('-ss', String(g.from), '-t', String(g.dur), '-i', src);
     const crop = g.crop ? `crop=${g.crop[2]}:${g.crop[3]}:${g.crop[0]}:${g.crop[1]},` : '';
-    filters.push(`[${n}:v]${crop}fps=${FPS},scale=${BOX.w}:${BOX.h}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${BOX.w}:${BOX.h}:(ow-iw)/2:(oh-ih)/2:color=0x060b0f,setsar=1,setpts=PTS-STARTPTS[s${n}]`);
+    filters.push(`[${n}:v]${crop}fps=${FPS},scale=${BOX.w}:${BOX.h}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos,pad=${BOX.w}:${BOX.h}:(ow-iw)/2:(oh-ih)/2:color=0x060b0f,setsar=1,setpts=PTS-STARTPTS[s${n}]`);
     return `[s${n}]`;
   });
   const avail = segs.reduce((a, g) => a + g.dur, 0), rate = Math.min(1, avail / d); // más lento si falta metraje; nunca se inventa
@@ -42,7 +50,12 @@ script.scenes.forEach((sc, i) => {
 });
 // Cierre: el último plano (URL) se mantiene 3,5 s más y la música se funde a silencio (revisión independiente, hallazgo 19).
 const HOLD = 3.5;
-filters.push(`[${last}]tpad=stop_mode=clone:stop_duration=${HOLD}[vend]`); last = 'vend';
+// El motor funde a negro en los últimos 1,8 s: se congela el plano de la URL de justo antes y se funde al final.
+const BASE_D = probe(BASE), CUT = BASE_D - 1.8;
+filters.push(`[${last}]split[vm][vt]`, `[vm]trim=end=${CUT.toFixed(3)},setpts=PTS-STARTPTS[vmain]`,
+  `[vt]trim=start=${(CUT - 0.08).toFixed(3)}:end=${(CUT - 0.04).toFixed(3)},setpts=PTS-STARTPTS,loop=loop=-1:size=1,trim=duration=${(1.8 + HOLD).toFixed(3)},fade=t=out:st=${(0.8 + HOLD).toFixed(3)}:d=1[vtail]`,
+  `[vmain][vtail]concat=n=2:v=1:a=0[vend]`);
+last = 'vend';
 const total = probe(BASE) + HOLD, TARGET_MB = Number(process.env.TARGET_MB || 95);
 const vkbps = Math.floor((TARGET_MB * 8192) / total - 200); // 192 kb/s de audio y margen
 const common = ['-filter_complex', filters.join(';'), '-map', `[${last}]`, '-c:v', 'libx264', '-preset', 'slow', '-b:v', `${vkbps}k`, '-pix_fmt', 'yuv420p'];

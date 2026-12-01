@@ -283,8 +283,8 @@
         "clip": "investor-next/public/media/senda-demo/SENDA-demo-real-mensaje-sin-red.mp4",
         "segments": [
           {
-            "from": 5,
-            "dur": 6,
+            "from": 3.5,
+            "dur": 7.5,
             "crop": [
               220,
               150,
@@ -293,8 +293,8 @@
             ]
           },
           {
-            "from": 11.5,
-            "dur": 2.5,
+            "from": 11,
+            "dur": 3,
             "crop": [
               660,
               560,

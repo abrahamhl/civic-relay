@@ -195,7 +195,7 @@ function bearers() {
     drone.position.set(-6, 28, 6); scene.add(drone);
     const nb = [[-44, -34], [-18, -52], [10, -46], [40, -30]].map(([x, z]) => new T.Vector3(x, 2.5, z)); scene.add(points(nb.flatMap((v) => [v.x, v.y, v.z]), C.ice, 12));
     const routes = [
-      { name: ES('SATELLITE','SATÉLITE'), col: C.ice, pts: [A, new T.Vector3(-40, 44, -18), sat.position, new T.Vector3(38, 44, -16), B], lp: [-4, 76, -30], lost: [0] },
+      { name: ES('SATELLITE','SATÉLITE'), col: C.ice, pts: [A, new T.Vector3(-40, 44, -18), sat.position, new T.Vector3(38, 44, -16), B], lp: [-4, 60, -30], lost: [0] },
       { name: ES('DRONE','DRON'), col: C.amber, pts: [A, new T.Vector3(-38, 22, 4), drone.position, new T.Vector3(34, 22, 4), B], lp: [-6, 36, 6], lost: [] },
       { name: 'LoRa', col: C.coral, pts: [A, new T.Vector3(-30, 12, 26), new T.Vector3(8, 35, 40), new T.Vector3(44, 12, 24), B], lp: [8, 42, 40], lost: [1] },
       { name: ES('NEIGHBOURS','VECINOS'), col: C.green, pts: [A, ...nb, B], lp: [-4, 10, -52], lost: [1] },
