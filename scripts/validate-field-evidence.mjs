@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SYNTHETIC = /fictitious|synthetic|mock|todo|placeholder|simulado|inventado/i;
-const COUNTRIES = new Set(['SE', 'NL', 'ES']);
+const COUNTRIES = new Set(['SE', 'NL', 'ES', 'DE']); // MVP diciembre 2026: España, Suecia, Alemania y Países Bajos
 const STATUSES = new Set(['FIELD_MEASURED', 'FIELD_FAILED', 'PENDING']);
 const PHYSICAL = new Set(['MEASURED', 'PENDING', 'FAILED']);
 const GEOGRAPHY = new Set(['REAL_FIELD', 'PENDING_REAL_FIELD', 'SIMULATED_GEOGRAPHY_ON_LOCALHOST']);
@@ -69,7 +69,7 @@ export function validateFieldEvidence(input) {
     if (!NETWORKS.has(ep?.network)) add(`${p}.network inválido`);
   }
   if (countries.size < 2) add('los dos extremos deben estar en países distintos');
-  if (!countries.has('SE') || !countries.has('NL')) warnings.push('el kit pide SE y NL; falta uno de los dos países');
+  if (!countries.has('SE') && !countries.has('ES')) warnings.push('el MVP prioriza la pareja SE⇄ES; esta prueba no la cubre');
 
   const t = e.transport ?? {};
   if (!MODES.has(t.mode)) add(`transport.mode inválido: ${t.mode}`);
