@@ -38,7 +38,8 @@ test('el módulo importa el escenario del núcleo y no usa red externa', () => {
 
 test('Vercel enruta /senda/redundancia a la página y el service worker la precarga', () => {
   assert.match(vercel, /redundancia/);
-  assert.match(sw, /senda-campo-v66/);
+  const v = +(sw.match(/senda-campo-v(\d+)/)?.[1] ?? 0);
+  assert.ok(v >= 66, `versión del service worker ${v} (debe ser ≥ 66, la que añadió esta página)`);
   assert.match(sw, /\/senda\/redundancia/);
   assert.match(sw, /\/senda\/redundancia\.mjs/);
   assert.match(sw, /\/senda\/core\/redundancy-scenario\.mjs/);
