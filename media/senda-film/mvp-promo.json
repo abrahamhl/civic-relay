@@ -1,5 +1,6 @@
 {
   "note": "Película promocional del MVP de SENDA (diciembre de 2026). Generado por build-mvp-promo.mjs: no editar a mano. Las escenas archive se incrustan con assemble-mvp-promo.mjs.",
+  "flash": 0.35,
   "tagline": {
     "es": "SENDA · mensajería de emergencia que se abre camino",
     "en": "SENDA · emergency messaging that finds its way"
@@ -68,7 +69,7 @@
         "Detrás de cada emergencia, el mismo patrón.",
         "La red cae después del suceso, no durante.",
         "La alerta oficial viaja por la red móvil: justo lo que falla.",
-        "Los datos públicos que podrían avisar existen, pero nadie los cruza.",
+        "Los datos públicos que podrían avisar existen, pero casi nunca se cruzan.",
         "Y un móvil que no responde no es una víctima: es un móvil sin camino.",
         "Cada móvil ya lleva radios, altavoz, micrófono y sensores. Falta el software."
       ],
@@ -76,7 +77,7 @@
         "Behind every emergency, the same pattern.",
         "The network falls after the event, not during it.",
         "The official alert travels over the mobile network: exactly what fails.",
-        "The public data that could warn us exists, but nobody cross-checks it.",
+        "The public data that could warn us exists, but is rarely cross-checked.",
         "And a phone that does not answer is not a victim: it is a phone without a path.",
         "Phones already carry radios, mics and sensors. What is missing is software."
       ],
@@ -84,7 +85,7 @@
         "Detrás de cada emergencia, el mismo patrón.",
         "La red cae después del suceso, no durante.",
         "La alerta oficial viaja por la red móvil: justo lo que falla.",
-        "Los datos públicos que podrían avisar existen, pero nadie los cruza.",
+        "Los datos públicos que podrían avisar existen, pero casi nunca se cruzan.",
         "Y un móvil que no responde no es una víctima: es un móvil sin camino.",
         "Cada móvil ya lleva radios, altavoz, micrófono y sensores. Falta el software."
       ]
@@ -105,17 +106,17 @@
       "es": [
         "SENDA es software. No es otra antena ni otra red.",
         "Convierte lo que sigue vivo en un canal de emergencia.",
-        "Y este mes lo llevamos a móviles reales en España, Suecia, Alemania y Países Bajos."
+        "Este mes queremos probarlo en móviles de España, Suecia, Alemania y Países Bajos."
       ],
       "en": [
         "SENDA is software. Not another mast, not another network.",
         "It turns whatever is still alive into an emergency channel.",
-        "This month: real phones in Spain, Sweden, Germany and the Netherlands."
+        "The plan this month: real phones in Spain, Sweden, Germany, the Netherlands."
       ],
       "es_say": [
         "Senda es software. No es otra antena ni otra red.",
         "Convierte lo que sigue vivo en un canal de emergencia.",
-        "Y este mes lo llevamos a móviles reales en España, Suecia, Alemania y Países Bajos."
+        "Este mes queremos probarlo en móviles de España, Suecia, Alemania y Países Bajos."
       ]
     },
     {
@@ -132,8 +133,8 @@
       "visual": {
         "kind": "phone",
         "screens": [
-          "e2e-13-modo-facil.png",
-          "e2e-01-offline-home.png"
+          "e2e-13-modo-facil-ana.png",
+          "e2e-01-offline-home-ana.png"
         ]
       },
       "es": [
@@ -176,11 +177,29 @@
         "en": "Echo through any bounce point"
       },
       "visual": {
-        "kind": "mesh"
+        "kind": "rings",
+        "rings": [
+          {
+            "title": "A0 · ACÚSTICO / QR",
+            "sub": "0–1,5 m nominales"
+          },
+          {
+            "title": "A1 · MALLA BLE",
+            "sub": "1–60 m nominales"
+          },
+          {
+            "title": "A2 · PASARELA / WI-FI ABIERTO",
+            "sub": "10–150 m nominales"
+          },
+          {
+            "title": "A3 · TRONCAL CEGADA",
+            "sub": "alcance global"
+          }
+        ]
       },
       "es": [
         "SENDA se hace eco de cualquier punto de rebote.",
-        "A menos de un metro, sonido o un código QR. A decenas de metros, Bluetooth.",
+        "A un paso, sonido o un código QR. A decenas de metros, Bluetooth.",
         "Un desconocido con datos puede prestar su salida sin poder leer nada.",
         "Una Wi-Fi abierta o el móvil de un voluntario suben el sobre cifrado.",
         "Una persona que viaja puede llevarlo de mano en mano.",
@@ -189,7 +208,7 @@
       ],
       "en": [
         "SENDA echoes through any bounce point.",
-        "Under a metre, sound or a QR code. At tens of metres, Bluetooth.",
+        "One step away, sound or a QR code. At tens of metres, Bluetooth.",
         "A stranger with data can lend their uplink without being able to read anything.",
         "An open Wi-Fi or a volunteer’s phone uploads the sealed envelope.",
         "A travelling person can carry it hand to hand.",
@@ -198,7 +217,7 @@
       ],
       "es_say": [
         "Senda se hace eco de cualquier punto de rebote.",
-        "A menos de un metro, sonido o un código cu erre. A decenas de metros, Bluetooth.",
+        "A un paso, sonido o un código cu erre. A decenas de metros, Bluetooth.",
         "Un desconocido con datos puede prestar su salida sin poder leer nada.",
         "Una güifi abierta o el móvil de un voluntario suben el sobre cifrado.",
         "Una persona que viaja puede llevarlo de mano en mano.",
@@ -215,8 +234,8 @@
         "packages/senda/tests/bearers-basis.test.mjs"
       ],
       "title": {
-        "es": "Un mensaje, muchos caminos · Reed-Solomon",
-        "en": "One message, many paths · Reed-Solomon"
+        "es": "Un mensaje, muchos caminos · Reed‑Solomon",
+        "en": "One message, many paths · Reed‑Solomon"
       },
       "visual": {
         "kind": "bearers"
@@ -256,17 +275,37 @@
         "investor-next/public/media/senda-demo/SENDA-demo-real-mensaje-sin-red.mp4"
       ],
       "title": {
-        "es": "Mensaje sin red, España ⇄ Países Bajos",
-        "en": "Message with no network, Spain ⇄ Netherlands"
+        "es": "Mensaje sin red, de móvil a móvil",
+        "en": "Message with no network, phone to phone"
       },
       "visual": {
         "kind": "archive",
         "clip": "investor-next/public/media/senda-demo/SENDA-demo-real-mensaje-sin-red.mp4",
-        "from": 0,
-        "dur": 14,
+        "segments": [
+          {
+            "from": 5,
+            "dur": 6,
+            "crop": [
+              220,
+              150,
+              840,
+              472
+            ]
+          },
+          {
+            "from": 11.5,
+            "dur": 2.5,
+            "crop": [
+              660,
+              560,
+              420,
+              236
+            ]
+          }
+        ],
         "note": {
-          "es": "Grabación del 13-11-2026. Reportes y claves de prueba.",
-          "en": "Recorded 13-11-2026. Test keys and messages."
+          "es": "Dos ventanas en un mismo ordenador, con los papeles de España y Países Bajos. Grabación del 13-11-2026, claves de prueba.",
+          "en": "Two windows on one computer, playing Spain and the Netherlands. Recorded 13-11-2026, test keys."
         }
       },
       "es": [
@@ -311,7 +350,7 @@
         "Y la auditoría encontró un fallo que lo habría roto en el móvil.",
         "El filtro de red de Android bloqueaba el relé. Corregido: 39 comprobaciones.",
         "Sin ningún puente, SENDA no finge: guarda el sobre y espera la primera ventana.",
-        "Esa es la prueba de campo de este mes, en cuatro países."
+        "Esa es la prueba de campo prevista para este mes, en cuatro países."
       ],
       "en": [
         "Between countries, physics rules: a bridge is needed somewhere.",
@@ -321,7 +360,7 @@
         "And the audit found a bug that would have broken it on the phone.",
         "Android’s network filter blocked the relay. Fixed: 39 checks.",
         "With no bridge, SENDA does not pretend: it keeps the envelope and waits.",
-        "That is this month’s field trial, in four countries."
+        "That is the field trial planned for this month, in four countries."
       ],
       "es_say": [
         "Entre países, la física manda: hace falta un puente en algún punto.",
@@ -331,7 +370,7 @@
         "Y la auditoría encontró un fallo que lo habría roto en el móvil.",
         "El filtro de red de Android bloqueaba el relé. Corregido: treinta y nueve comprobaciones.",
         "Sin ningún puente, Senda no finge: guarda el sobre y espera la primera ventana.",
-        "Esa es la prueba de campo de este mes, en cuatro países."
+        "Esa es la prueba de campo prevista para este mes, en cuatro países."
       ]
     },
     {
@@ -346,25 +385,31 @@
       },
       "visual": {
         "kind": "ridge",
-        "knife": 22.09222639162435
+        "knife": 22.09222639162435,
+        "stat": "≈ 22 dB",
+        "statCue": 3,
+        "statLabel": {
+          "es": "difracción en filo de cuchillo · relieve ilustrativo",
+          "en": "knife-edge diffraction · illustrative terrain"
+        }
       },
       "es": [
         "Una montaña no bloquea la radio del todo. La onda se curva sobre la cresta.",
-        "Es la difracción, y SENDA la calcula sobre relieve real.",
+        "Es la difracción, y SENDA la calcula sobre el relieve. Aquí, uno ilustrativo.",
         "Una cresta sesenta metros sobre la línea entre dos puntos a diez kilómetros",
         "cuesta unos 22 decibelios a 868 megahercios.",
         "Saber la pérdida dice dónde un relé en lo alto recupera el enlace."
       ],
       "en": [
         "A mountain does not block radio completely. The wave bends over the ridge.",
-        "That is diffraction, and SENDA computes it over real terrain.",
+        "That is diffraction; SENDA computes it over terrain. This one is illustrative.",
         "A ridge sixty metres above the line between two points ten kilometres apart",
         "costs about 22 decibels at 868 megahertz.",
         "Knowing the loss tells you where a relay up high restores the link."
       ],
       "es_say": [
         "Una montaña no bloquea la radio del todo. La onda se curva sobre la cresta.",
-        "Es la difracción, y Senda la calcula sobre relieve real.",
+        "Es la difracción, y Senda la calcula sobre el relieve. Aquí, uno ilustrativo.",
         "Una cresta sesenta metros sobre la línea entre dos puntos a diez kilómetros",
         "cuesta unos veintidós decibelios a ochocientos sesenta y ocho megahercios.",
         "Saber la pérdida dice dónde un relé en lo alto recupera el enlace."
@@ -435,8 +480,28 @@
       "visual": {
         "kind": "archive",
         "clip": "investor-next/public/media/senda-demo/SENDA-demo-real-avisos-centro.mp4",
-        "from": 0,
-        "dur": 21,
+        "segments": [
+          {
+            "from": 1,
+            "dur": 7,
+            "crop": [
+              440,
+              280,
+              400,
+              225
+            ]
+          },
+          {
+            "from": 17.5,
+            "dur": 3.5,
+            "crop": [
+              22,
+              330,
+              740,
+              416
+            ]
+          }
+        ],
         "note": {
           "es": "Grabación del 13-11-2026. Reportes de prueba generados para la grabación.",
           "en": "Recorded 13-11-2026. Test reports generated for the recording."
@@ -475,11 +540,25 @@
       "visual": {
         "kind": "archive",
         "clip": "investor-next/public/media/senda-sala-es.mp4",
-        "from": 2,
-        "dur": 20,
+        "segments": [
+          {
+            "from": 2,
+            "dur": 9
+          },
+          {
+            "from": 18,
+            "dur": 6,
+            "crop": [
+              760,
+              0,
+              680,
+              383
+            ]
+          }
+        ],
         "note": {
-          "es": "Grabación de /senda/sala con capas públicas de la DANA.",
-          "en": "Recording of /senda/sala with public DANA layers."
+          "es": "Grabación de /senda/sala con capas públicas de la DANA (Copernicus EMSR773). Marcada como ejercicio.",
+          "en": "Recording of /senda/sala with public DANA layers (Copernicus EMSR773). Marked as an exercise."
         }
       },
       "es": [
@@ -500,7 +579,7 @@
     },
     {
       "id": "m13",
-      "claim": "CALCULATED",
+      "claim": "SIMULATED",
       "source": [
         "packages/senda/src/alert-watch.mjs",
         "packages/senda/src/traffic-feeds.mjs",
@@ -514,8 +593,8 @@
         "kind": "network"
       },
       "es": [
-        "SENDA no depende de un servidor central: cada móvil es un nodo.",
-        "Cuanta más gente lo usa, más densa es la malla.",
+        "Sin servidor único: entre países, relés federados aún por desplegar.",
+        "Cuanta más gente lo use, más densa será la malla.",
         "Lee fuentes abiertas: sismos de USGS y EMSC, y desastres de GDACS,",
         "avisos meteorológicos de MeteoAlarm y tráfico de la DGT en DATEX II.",
         "Al volante, los avisos de delante se cruzan con la DGT y las balizas V16.",
@@ -523,8 +602,8 @@
         "Es la capa de arriba: no toca los sistemas de nadie."
       ],
       "en": [
-        "SENDA does not depend on a central server: every phone is a node.",
-        "The more people use it, the denser the mesh.",
+        "No single server: between countries, federated relays not yet deployed.",
+        "The more people use it, the denser the mesh will be.",
         "It reads open sources: earthquakes from USGS and EMSC, disasters from GDACS,",
         "weather warnings from MeteoAlarm and DGT traffic in DATEX II.",
         "At the wheel, hazards ahead are checked against DGT and V16 beacons.",
@@ -532,8 +611,8 @@
         "It is the layer on top: it touches nobody’s systems."
       ],
       "es_say": [
-        "Senda no depende de un servidor central: cada móvil es un nodo.",
-        "Cuanta más gente lo usa, más densa es la malla.",
+        "Sin servidor único: entre países, relés federados aún por desplegar.",
+        "Cuanta más gente lo use, más densa será la malla.",
         "Lee fuentes abiertas: sismos de u ese ge ese y emsc, y desastres de gedacs,",
         "avisos meteorológicos de meteoalarm y tráfico de la de ge te en dátex dos.",
         "Al volante, los avisos de delante se cruzan con la de ge te y las balizas uve dieciséis.",
@@ -554,7 +633,17 @@
         "en": "Engineering · calibrating without inventing"
       },
       "visual": {
-        "kind": "building"
+        "kind": "fregion",
+        "fApprox": 15,
+        "fExact": 199.5,
+        "kUnit": 2,
+        "labApprox": "F ≈ 15 · APROXIMACIÓN",
+        "subApprox": "región demasiado pequeña",
+        "labExact": "F = 199,5 · EXACTA",
+        "subExact": "F de Snedecor (2, 1) al 95 % · rf-hud.mjs",
+        "labNone": "NO MEDIDO",
+        "subNone": "los −74 dBm supuestos se borraron",
+        "note": "GEOMETRÍA ILUSTRATIVA · UMBRAL CALCULADO"
       },
       "es": [
         "Medir con un móvil exige honestidad matemática.",
@@ -589,7 +678,7 @@
     },
     {
       "id": "m15",
-      "claim": "OBSERVED",
+      "claim": "SIMULATED",
       "source": [
         "investor-next/public/media/senda-malla-verificadores-es.mp4"
       ],
@@ -600,11 +689,23 @@
       "visual": {
         "kind": "archive",
         "clip": "investor-next/public/media/senda-malla-verificadores-es.mp4",
-        "from": 9,
-        "dur": 16,
+        "segments": [
+          {
+            "from": 10.8,
+            "dur": 14
+          }
+        ],
         "note": {
-          "es": "Grabación del explicador de la malla de verificadores.",
-          "en": "Recording of the verifier mesh explainer."
+          "es": "Explicador animado con reloj simulado y parámetros de ejemplo. Módulo más allá del MVP de diciembre.",
+          "en": "Animated explainer with a simulated clock and example parameters. Beyond the December MVP."
+        },
+        "k": {
+          "es": "Archivo · explicador animado",
+          "en": "Archive · animated explainer"
+        },
+        "tag": {
+          "es": "EXPLICADOR ANIMADO · SIMULACIÓN CON PARÁMETROS DE EJEMPLO",
+          "en": "ANIMATED EXPLAINER · SIMULATION WITH EXAMPLE PARAMETERS"
         }
       },
       "es": [
@@ -639,23 +740,23 @@
         "kind": "proof",
         "core": 1349,
         "e2e": 49,
-        "agents": 54,
+        "agents": 0,
         "labels": {
           "es": [
             "pruebas del núcleo en verde",
             "comprobaciones de extremo a extremo · ejecución guardada",
-            "agentes de ingeniería definidos"
+            "medidas de campo, todavía"
           ],
           "en": [
             "core tests passing",
             "end-to-end checks · saved run",
-            "engineering agents defined"
+            "field measurements so far"
           ]
         }
       },
       "es": [
         "Cada cambio se comprueba por máquina: 1349 pruebas del núcleo en verde.",
-        "Hoy, varios agentes de ingeniería auditaron la app en paralelo.",
+        "El 1 de diciembre de 2026, varios agentes de IA auditaron la app en paralelo.",
         "Primera vez guiada, mapas legibles, calibración exacta y páginas revisadas.",
         "Y la bóveda de defensa quedó separada de la app civil.",
         "Lo que falta, lo decimos: todavía no hay ni una medida de campo.",
@@ -664,7 +765,7 @@
       ],
       "en": [
         "Every change is machine-checked: 1349 core tests passing.",
-        "Today, several engineering agents audited the app in parallel.",
+        "On 1 December 2026, several AI agents audited the app in parallel.",
         "A guided first run, readable maps, exact calibration and every page reviewed.",
         "And the defence vault is now separated from the civilian app.",
         "What is missing, we say: there is not a single field measurement yet.",
@@ -673,7 +774,7 @@
       ],
       "es_say": [
         "Cada cambio se comprueba por máquina: mil trescientas cuarenta y nueve pruebas del núcleo en verde.",
-        "Hoy, varios agentes de ingeniería auditaron la app en paralelo.",
+        "El uno de diciembre de dos mil veintiséis, varios agentes de inteligencia artificial auditaron la app en paralelo.",
         "Primera vez guiada, mapas legibles, calibración exacta y páginas revisadas.",
         "Y la bóveda de defensa quedó separada de la app civil.",
         "Lo que falta, lo decimos: todavía no hay ni una medida de campo.",

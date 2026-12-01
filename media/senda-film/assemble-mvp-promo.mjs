@@ -23,26 +23,33 @@ const inputs = ['-i', BASE], filters = [];
 let last = '0:v', n = 0;
 script.scenes.forEach((sc, i) => {
   const v = sc.visual; if (v.kind !== 'archive') return;
-  const s = tl.scenes[i].start, e = tl.scenes[i].end, d = e - s;
-  const src = path.join(repo, v.clip), avail = Math.min(v.dur, probe(src) - v.from);
-  const rate = avail < d ? avail / d : 1; // más lento si falta metraje; si sobra, se recorta
-  n++; inputs.push('-ss', String(v.from), '-t', String(Math.min(avail, d)), '-i', src);
-  const zoom = `zoompan=z='1+0.04*on/${Math.round(d * FPS)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${BOX.w}x${BOX.h}:fps=${FPS}`;
-  filters.push(`[${n}:v]setpts=(PTS-STARTPTS)/${rate.toFixed(4)},fps=${FPS},scale=${BOX.w}:${BOX.h}:force_original_aspect_ratio=decrease:flags=lanczos,` +
-    `pad=${BOX.w}:${BOX.h}:(ow-iw)/2:(oh-ih)/2:color=0x060b0f,${zoom},eq=saturation=0.9:contrast=1.03:brightness=-0.01,noise=alls=3:allf=t,` +
-    `format=yuva420p,fade=t=in:st=0:d=${FADE}:alpha=1,fade=t=out:st=${(d - FADE).toFixed(3)}:d=${FADE}:alpha=1,setpts=PTS+${s.toFixed(3)}/TB[x${n}]`);
-  filters.push(`[${last}][x${n}]overlay=${BOX.x}:${BOX.y}:eof_action=pass:format=auto[v${n}]`);
-  last = `v${n}`;
-  console.log(`${sc.id} · ${path.basename(src)} desde ${v.from}s · ${avail.toFixed(1)}s de metraje en ${d.toFixed(1)}s de escena${rate < 1 ? ` (velocidad ×${rate.toFixed(2)})` : ''}`);
+  const s = tl.scenes[i].start, e = tl.scenes[i].end, d = e - s, src = path.join(repo, v.clip);
+  // Tramos con zoom guiado: cada uno recorta (en píxeles de la grabación) el elemento que nombra la locución.
+  const segs = v.segments || [{ from: v.from, dur: v.dur }];
+  const labels = segs.map((g) => {
+    n++; inputs.push('-ss', String(g.from), '-t', String(g.dur), '-i', src);
+    const crop = g.crop ? `crop=${g.crop[2]}:${g.crop[3]}:${g.crop[0]}:${g.crop[1]},` : '';
+    filters.push(`[${n}:v]${crop}fps=${FPS},scale=${BOX.w}:${BOX.h}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${BOX.w}:${BOX.h}:(ow-iw)/2:(oh-ih)/2:color=0x060b0f,setsar=1,setpts=PTS-STARTPTS[s${n}]`);
+    return `[s${n}]`;
+  });
+  const avail = segs.reduce((a, g) => a + g.dur, 0), rate = Math.min(1, avail / d); // más lento si falta metraje; nunca se inventa
+  const zoom = `zoompan=z='1+0.025*on/${Math.round(d * FPS)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${BOX.w}x${BOX.h}:fps=${FPS}`;
+  filters.push(`${labels.join('')}concat=n=${segs.length}:v=1:a=0,setpts=(PTS-STARTPTS)/${rate.toFixed(4)},fps=${FPS},trim=duration=${d.toFixed(3)},${zoom},eq=saturation=0.92:contrast=1.03,noise=alls=3:allf=t,` +
+    `format=yuva420p,fade=t=in:st=0:d=${FADE}:alpha=1,fade=t=out:st=${(d - FADE).toFixed(3)}:d=${FADE}:alpha=1,setpts=PTS+${s.toFixed(3)}/TB[x${i}]`);
+  filters.push(`[${last}][x${i}]overlay=${BOX.x}:${BOX.y}:eof_action=pass:format=auto[v${i}]`);
+  last = `v${i}`;
+  console.log(`${sc.id} · ${path.basename(src)} · ${segs.length} tramo(s), ${avail.toFixed(1)} s de metraje en ${d.toFixed(1)} s${rate < 1 ? ` (velocidad ×${rate.toFixed(2)})` : ''}`);
 });
-
-const total = probe(BASE), TARGET_MB = Number(process.env.TARGET_MB || 95);
+// Cierre: el último plano (URL) se mantiene 3,5 s más y la música se funde a silencio (revisión independiente, hallazgo 19).
+const HOLD = 3.5;
+filters.push(`[${last}]tpad=stop_mode=clone:stop_duration=${HOLD}[vend]`); last = 'vend';
+const total = probe(BASE) + HOLD, TARGET_MB = Number(process.env.TARGET_MB || 95);
 const vkbps = Math.floor((TARGET_MB * 8192) / total - 200); // 192 kb/s de audio y margen
 const common = ['-filter_complex', filters.join(';'), '-map', `[${last}]`, '-c:v', 'libx264', '-preset', 'slow', '-b:v', `${vkbps}k`, '-pix_fmt', 'yuv420p'];
 const plog = path.join(B, 'mvp-2pass');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, ...common, '-pass', '1', '-passlogfile', plog, '-an', '-f', 'mp4', '/dev/null'], { stdio: 'inherit' });
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, ...common, '-pass', '2', '-passlogfile', plog,
-  '-map', '0:a', '-map', '0:s?', '-c:a', 'copy', '-c:s', 'copy', '-metadata', 'title=SENDA · MVP de diciembre de 2026',
+  '-map', '0:a', '-map', '0:s?', '-af', `apad=pad_dur=${HOLD},afade=t=out:st=${(total - HOLD - 0.5).toFixed(2)}:d=${HOLD + 0.5}`, '-c:a', 'aac', '-b:a', '192k', '-c:s', 'copy', '-metadata', 'title=SENDA · MVP de diciembre de 2026',
   '-metadata', 'comment=Película promocional. Escenas 3D ilustrativas con cifras del núcleo; extractos de grabaciones reales de la app. No es un ensayo de campo.',
   '-movflags', '+faststart', OUT], { stdio: 'inherit' });
 for (const f of fs.readdirSync(B).filter((f) => f.startsWith('mvp-2pass'))) fs.rmSync(path.join(B, f));

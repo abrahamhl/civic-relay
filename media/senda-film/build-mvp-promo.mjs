@@ -22,7 +22,6 @@ check(Number.isInteger(estado.core) && estado.core === estado.coreTotal, `estado
 const CORE = estado.core;
 const E2E = estado.historicalE2E?.passed; // ejecución guardada, no repetida en este build: se rotula así
 check(Number.isInteger(E2E), 'estado.json sin historicalE2E');
-const AGENTS = fs.readdirSync(path.join(repo, '.opencode/agents')).filter((f) => f.endsWith('.md')).length;
 
 const phys = await core('telecom-mathematical-physics.mjs');
 const knife = phys.computeKnifeEdgeLossDb(phys.computeFresnelV(60, 5000, 5000, 299792458 / 868e6));
@@ -58,7 +57,8 @@ check(JSON.stringify(qa).length > 0, 'falta el informe de QA');
 const L = (es, en, say) => ({ es, en, say });
 const T = (es, en) => ({ es, en });
 const S = (id, claim, title, visual, lines, source) => ({ id, claim, title, visual, lines, source });
-const ARCH = (clip, from, dur, note) => ({ kind: 'archive', clip, from, dur, note });
+const ARCH = (clip, segments, note, extra = {}) => ({ kind: 'archive', clip, segments, note, ...extra });
+const RINGS = echo.RING_SPECS.map((r) => ({ title: r.shortLabel.toUpperCase(), sub: !r.nominalRangeM || r.nominalRangeM[1] == null || r.nominalRangeM[1] === Infinity ? 'alcance global' : `${String(r.nominalRangeM[0]).replace('.', ',')}–${String(r.nominalRangeM[1]).replace('.', ',')} m nominales` }));
 
 const scenes = [
   S('m01', 'OBSERVED', T('28 de abril de 2025 · Cuando cae la red', '28 April 2025 · When the network falls'), { kind: 'blackout' }, [
@@ -74,7 +74,7 @@ const scenes = [
     L('Detrás de cada emergencia, el mismo patrón.', 'Behind every emergency, the same pattern.'),
     L('La red cae después del suceso, no durante.', 'The network falls after the event, not during it.'),
     L('La alerta oficial viaja por la red móvil: justo lo que falla.', 'The official alert travels over the mobile network: exactly what fails.'),
-    L('Los datos públicos que podrían avisar existen, pero nadie los cruza.', 'The public data that could warn us exists, but nobody cross-checks it.'),
+    L('Los datos públicos que podrían avisar existen, pero casi nunca se cruzan.', 'The public data that could warn us exists, but is rarely cross-checked.'),
     L('Y un móvil que no responde no es una víctima: es un móvil sin camino.', 'And a phone that does not answer is not a victim: it is a phone without a path.'),
     L('Cada móvil ya lleva radios, altavoz, micrófono y sensores. Falta el software.', 'Phones already carry radios, mics and sensors. What is missing is software.'),
   ], ['investor-film.json v04']),
@@ -82,10 +82,10 @@ const scenes = [
   S('m03', 'CALCULATED', T('SENDA · el producto mínimo de diciembre', 'SENDA · the December minimum viable product'), { kind: 'title' }, [
     L('SENDA es software. No es otra antena ni otra red.', 'SENDA is software. Not another mast, not another network.', 'Senda es software. No es otra antena ni otra red.'),
     L('Convierte lo que sigue vivo en un canal de emergencia.', 'It turns whatever is still alive into an emergency channel.'),
-    L('Y este mes lo llevamos a móviles reales en España, Suecia, Alemania y Países Bajos.', 'This month: real phones in Spain, Sweden, Germany and the Netherlands.'),
+    L('Este mes queremos probarlo en móviles de España, Suecia, Alemania y Países Bajos.', 'The plan this month: real phones in Spain, Sweden, Germany, the Netherlands.'),
   ], ['docs/MVP_DICIEMBRE_2026.md']),
 
-  S('m04', 'CALCULATED', T('Módulo 1 · El mensaje sale ya', 'Module 1 · The message leaves now'), { kind: 'phone', screens: ['e2e-13-modo-facil.png', 'e2e-01-offline-home.png'] }, [
+  S('m04', 'CALCULATED', T('Módulo 1 · El mensaje sale ya', 'Module 1 · The message leaves now'), { kind: 'phone', screens: ['e2e-13-modo-facil-ana.png', 'e2e-01-offline-home-ana.png'] }, [
     L('Primer módulo: el mensaje cifrado.', 'First module: the encrypted message.'),
     L('Escribes y pulsas enviar. No espera a tener cobertura.', 'You write and press send. It does not wait for coverage.'),
     L('Se cifra en tu propio móvil, con claves que nacen en él.', 'It is encrypted on your own phone, with keys born on it.'),
@@ -95,9 +95,9 @@ const scenes = [
     L('La entrega sí necesita un camino. Y ahí empieza la ingeniería.', 'Delivery does need a path. That is where the engineering begins.'),
   ], ['packages/senda/src/envelope.mjs', 'packages/senda/src/courier.mjs']),
 
-  S('m05', 'CALCULATED', T('Eco por cualquier rebote', 'Echo through any bounce point'), { kind: 'mesh' }, [
+  S('m05', 'CALCULATED', T('Eco por cualquier rebote', 'Echo through any bounce point'), { kind: 'rings', rings: RINGS }, [
     L('SENDA se hace eco de cualquier punto de rebote.', 'SENDA echoes through any bounce point.', 'Senda se hace eco de cualquier punto de rebote.'),
-    L('A menos de un metro, sonido o un código QR. A decenas de metros, Bluetooth.', 'Under a metre, sound or a QR code. At tens of metres, Bluetooth.', 'A menos de un metro, sonido o un código cu erre. A decenas de metros, Bluetooth.'),
+    L('A un paso, sonido o un código QR. A decenas de metros, Bluetooth.', 'One step away, sound or a QR code. At tens of metres, Bluetooth.', 'A un paso, sonido o un código cu erre. A decenas de metros, Bluetooth.'),
     L('Un desconocido con datos puede prestar su salida sin poder leer nada.', 'A stranger with data can lend their uplink without being able to read anything.'),
     L('Una Wi-Fi abierta o el móvil de un voluntario suben el sobre cifrado.', 'An open Wi-Fi or a volunteer’s phone uploads the sealed envelope.', 'Una güifi abierta o el móvil de un voluntario suben el sobre cifrado.'),
     L('Una persona que viaja puede llevarlo de mano en mano.', 'A travelling person can carry it hand to hand.'),
@@ -105,7 +105,7 @@ const scenes = [
     L('Son cuatro anillos de alcance, del metro al planeta, en el mismo motor.', 'Four reach rings, from one metre to the whole planet, in a single engine.'),
   ], ['packages/senda/src/echo-gateway.mjs (RING_SPECS)', 'packages/senda/src/stranger-gateway.mjs']),
 
-  S('m06', 'CALCULATED', T('Un mensaje, muchos caminos · Reed-Solomon', 'One message, many paths · Reed-Solomon'), { kind: 'bearers' }, [
+  S('m06', 'CALCULATED', T('Un mensaje, muchos caminos · Reed‑Solomon', 'One message, many paths · Reed‑Solomon'), { kind: 'bearers' }, [
     L('No apostamos por un solo canal: cada mensaje se corta en fragmentos.', 'We never bet on one channel: every message is cut into fragments.'),
     L('Reed-Solomon añade repuestos: se envían diez y bastan seis cualesquiera.', 'Reed-Solomon adds spares: ten are sent and any six are enough.', 'Rid Solomon añade repuestos: se envían diez y bastan seis cualesquiera.'),
     L('Los fragmentos salen a la vez por todos los caminos disponibles.', 'The fragments leave at once over every available path.'),
@@ -115,8 +115,8 @@ const scenes = [
     L('Las pruebas de este mes cambiarán los supuestos por medidas.', 'This month’s trials will replace assumptions with measurements.'),
   ], ['packages/senda/src/erasure.mjs', 'packages/senda/src/bearers.mjs (basis)', 'packages/senda/tests/bearers-basis.test.mjs']),
 
-  S('m07', 'OBSERVED', T('Mensaje sin red, España ⇄ Países Bajos', 'Message with no network, Spain ⇄ Netherlands'),
-    ARCH('investor-next/public/media/senda-demo/SENDA-demo-real-mensaje-sin-red.mp4', 0, 14, T('Grabación del 13-11-2026. Reportes y claves de prueba.', 'Recorded 13-11-2026. Test keys and messages.')), [
+  S('m07', 'OBSERVED', T('Mensaje sin red, de móvil a móvil', 'Message with no network, phone to phone'),
+    ARCH('investor-next/public/media/senda-demo/SENDA-demo-real-mensaje-sin-red.mp4', [{ from: 5, dur: 6, crop: [220, 150, 840, 472] }, { from: 11.5, dur: 2.5, crop: [660, 560, 420, 236] }], T('Dos ventanas en un mismo ordenador, con los papeles de España y Países Bajos. Grabación del 13-11-2026, claves de prueba.', 'Two windows on one computer, playing Spain and the Netherlands. Recorded 13-11-2026, test keys.')), [
     L('Esto es una grabación real de la app, con dos móviles lado a lado.', 'This is a real recording of the app, with two phones side by side.'),
     L('Se emparejan una vez, se cifra el mensaje y viaja como una línea de texto.', 'They pair once, the message is encrypted and travels as a single line of text.'),
     L('El otro móvil lo abre y comprueba que nadie lo ha cambiado.', 'The other phone opens it and checks that nobody changed it.'),
@@ -131,12 +131,12 @@ const scenes = [
     L('Y la auditoría encontró un fallo que lo habría roto en el móvil.', 'And the audit found a bug that would have broken it on the phone.'),
     L(`El filtro de red de Android bloqueaba el relé. Corregido: ${NET_CHECKS} comprobaciones.`, `Android’s network filter blocked the relay. Fixed: ${NET_CHECKS} checks.`, 'El filtro de red de Android bloqueaba el relé. Corregido: treinta y nueve comprobaciones.'),
     L('Sin ningún puente, SENDA no finge: guarda el sobre y espera la primera ventana.', 'With no bridge, SENDA does not pretend: it keeps the envelope and waits.', 'Sin ningún puente, Senda no finge: guarda el sobre y espera la primera ventana.'),
-    L('Esa es la prueba de campo de este mes, en cuatro países.', 'That is this month’s field trial, in four countries.'),
+    L('Esa es la prueba de campo prevista para este mes, en cuatro países.', 'That is the field trial planned for this month, in four countries.'),
   ], ['packages/senda/scripts/tri-country-lab.mjs (SIMULATED_VALIDATED)', 'apps/senda-android/.../NetAllow.java', 'commit 120525c']),
 
-  S('m09', 'CALCULATED', T('Física · la radio sobre una montaña', 'Physics · radio over a mountain'), { kind: 'ridge', knife }, [
+  S('m09', 'CALCULATED', T('Física · la radio sobre una montaña', 'Physics · radio over a mountain'), { kind: 'ridge', knife, stat: `≈ ${Math.round(knife)} dB`, statCue: 3, statLabel: T('difracción en filo de cuchillo · relieve ilustrativo', 'knife-edge diffraction · illustrative terrain') }, [
     L('Una montaña no bloquea la radio del todo. La onda se curva sobre la cresta.', 'A mountain does not block radio completely. The wave bends over the ridge.'),
-    L('Es la difracción, y SENDA la calcula sobre relieve real.', 'That is diffraction, and SENDA computes it over real terrain.', 'Es la difracción, y Senda la calcula sobre relieve real.'),
+    L('Es la difracción, y SENDA la calcula sobre el relieve. Aquí, uno ilustrativo.', 'That is diffraction; SENDA computes it over terrain. This one is illustrative.', 'Es la difracción, y Senda la calcula sobre el relieve. Aquí, uno ilustrativo.'),
     L('Una cresta sesenta metros sobre la línea entre dos puntos a diez kilómetros', 'A ridge sixty metres above the line between two points ten kilometres apart'),
     L(`cuesta unos ${Math.round(knife)} decibelios a 868 megahercios.`, `costs about ${Math.round(knife)} decibels at 868 megahertz.`, 'cuesta unos veintidós decibelios a ochocientos sesenta y ocho megahercios.'),
     L('Saber la pérdida dice dónde un relé en lo alto recupera el enlace.', 'Knowing the loss tells you where a relay up high restores the link.'),
@@ -155,7 +155,7 @@ const scenes = [
   ], ['packages/senda/src/stranger-gateway.mjs', 'packages/senda/src/hazard-reports.mjs', 'incidentToCap (Exercise)']),
 
   S('m11', 'OBSERVED', T('Del vecino al Centro', 'From the neighbour to the Centre'),
-    ARCH('investor-next/public/media/senda-demo/SENDA-demo-real-avisos-centro.mp4', 0, 21, T('Grabación del 13-11-2026. Reportes de prueba generados para la grabación.', 'Recorded 13-11-2026. Test reports generated for the recording.')), [
+    ARCH('investor-next/public/media/senda-demo/SENDA-demo-real-avisos-centro.mp4', [{ from: 1, dur: 7, crop: [440, 280, 400, 225] }, { from: 17.5, dur: 3.5, crop: [22, 330, 740, 416] }], T('Grabación del 13-11-2026. Reportes de prueba generados para la grabación.', 'Recorded 13-11-2026. Test reports generated for the recording.')), [
     L('Grabación real: un vecino reporta una calle inundada, con posición y firma.', 'Real recording: a neighbour reports a flooded street, signed and located.'),
     L('El Centro verifica las firmas y descarta repetidos y falsos.', 'The Centre verifies the signatures and discards duplicates and fakes.'),
     L('Y prioriza primero a quien está atrapado.', 'And puts whoever is trapped first.'),
@@ -163,15 +163,15 @@ const scenes = [
   ], ['investor-next/public/media/senda-demo/SENDA-demo-real-avisos-centro.mp4']),
 
   S('m12', 'OBSERVED', T('Sala de decisión · DANA de 2024', 'Decision room · 2024 DANA floods'),
-    ARCH('investor-next/public/media/senda-sala-es.mp4', 2, 20, T('Grabación de /senda/sala con capas públicas de la DANA.', 'Recording of /senda/sala with public DANA layers.')), [
+    ARCH('investor-next/public/media/senda-sala-es.mp4', [{ from: 2, dur: 9 }, { from: 18, dur: 6, crop: [760, 0, 680, 383] }], T('Grabación de /senda/sala con capas públicas de la DANA (Copernicus EMSR773). Marcada como ejercicio.', 'Recording of /senda/sala with public DANA layers (Copernicus EMSR773). Marked as an exercise.')), [
     L('Para un organismo, lo que convence es una pantalla de operador.', 'For an agency, what convinces is an operator screen.'),
     L('Esta es la sala de decisión, con capas públicas de la DANA de 2024.', 'This is the decision room, with public layers from the 2024 DANA floods.'),
     L('Procedencia e integridad a la vista, y el CAP listo para que una persona lo firme.', 'Provenance and integrity in plain sight, and the CAP ready for a person to sign.', 'Procedencia e integridad a la vista, y el cap listo para que una persona lo firme.'),
   ], ['investor-next/public/media/senda-sala-es.mp4', 'investor-next/public/senda/sala.html']),
 
-  S('m13', 'CALCULATED', T('Lo que ya existe, conectado', 'What already exists, connected'), { kind: 'network' }, [
-    L('SENDA no depende de un servidor central: cada móvil es un nodo.', 'SENDA does not depend on a central server: every phone is a node.', 'Senda no depende de un servidor central: cada móvil es un nodo.'),
-    L('Cuanta más gente lo usa, más densa es la malla.', 'The more people use it, the denser the mesh.'),
+  S('m13', 'SIMULATED', T('Lo que ya existe, conectado', 'What already exists, connected'), { kind: 'network' }, [
+    L('Sin servidor único: entre países, relés federados aún por desplegar.', 'No single server: between countries, federated relays not yet deployed.'),
+    L('Cuanta más gente lo use, más densa será la malla.', 'The more people use it, the denser the mesh will be.'),
     L('Lee fuentes abiertas: sismos de USGS y EMSC, y desastres de GDACS,', 'It reads open sources: earthquakes from USGS and EMSC, disasters from GDACS,', 'Lee fuentes abiertas: sismos de u ese ge ese y emsc, y desastres de gedacs,'),
     L('avisos meteorológicos de MeteoAlarm y tráfico de la DGT en DATEX II.', 'weather warnings from MeteoAlarm and DGT traffic in DATEX II.', 'avisos meteorológicos de meteoalarm y tráfico de la de ge te en dátex dos.'),
     L('Al volante, los avisos de delante se cruzan con la DGT y las balizas V16.', 'At the wheel, hazards ahead are checked against DGT and V16 beacons.', 'Al volante, los avisos de delante se cruzan con la de ge te y las balizas uve dieciséis.'),
@@ -179,7 +179,7 @@ const scenes = [
     L('Es la capa de arriba: no toca los sistemas de nadie.', 'It is the layer on top: it touches nobody’s systems.'),
   ], ['packages/senda/src/alert-watch.mjs', 'packages/senda/src/traffic-feeds.mjs', 'packages/senda/src/datex2.mjs']),
 
-  S('m14', 'CALCULATED', T('Ingeniería · calibrar sin inventar', 'Engineering · calibrating without inventing'), { kind: 'building' }, [
+  S('m14', 'CALCULATED', T('Ingeniería · calibrar sin inventar', 'Engineering · calibrating without inventing'), { kind: 'fregion', fApprox: F_APPROX, fExact: F_EXACT, kUnit: 2.0, labApprox: 'F ≈ 15 · APROXIMACIÓN', subApprox: 'región demasiado pequeña', labExact: 'F = 199,5 · EXACTA', subExact: 'F de Snedecor (2, 1) al 95 % · rf-hud.mjs', labNone: 'NO MEDIDO', subNone: 'los −74 dBm supuestos se borraron', note: 'GEOMETRÍA ILUSTRATIVA · UMBRAL CALCULADO' }, [
     L('Medir con un móvil exige honestidad matemática.', 'Measuring with a phone demands mathematical honesty.'),
     L('El escáner sitúa emisores de radio por intensidad, tiempo de vuelo y eco.', 'The scanner locates radio emitters by signal strength, time of flight and echo.'),
     L('Cada posición lleva su región de confianza del noventa y cinco por ciento.', 'Every position carries its ninety-five per cent confidence region.'),
@@ -190,17 +190,17 @@ const scenes = [
     L('Donde no hay medida, la app dice: no medido.', 'Where there is no measurement, the app says: not measured.'),
   ], ['packages/senda/src/rf-hud.mjs (f95p2)', 'packages/senda/tests/calibration-audit-rf.test.mjs', 'commit a355f19']),
 
-  S('m15', 'OBSERVED', T('En carretera · testigos, no jueces', 'On the road · witnesses, not judges'),
-    ARCH('investor-next/public/media/senda-malla-verificadores-es.mp4', 9, 16, T('Grabación del explicador de la malla de verificadores.', 'Recording of the verifier mesh explainer.')), [
+  S('m15', 'SIMULATED', T('En carretera · testigos, no jueces', 'On the road · witnesses, not judges'),
+    ARCH('investor-next/public/media/senda-malla-verificadores-es.mp4', [{ from: 10.8, dur: 14 }], T('Explicador animado con reloj simulado y parámetros de ejemplo. Módulo más allá del MVP de diciembre.', 'Animated explainer with a simulated clock and example parameters. Beyond the December MVP.'), { k: T('Archivo · explicador animado', 'Archive · animated explainer'), tag: T('EXPLICADOR ANIMADO · SIMULACIÓN CON PARÁMETROS DE EJEMPLO', 'ANIMATED EXPLAINER · SIMULATION WITH EXAMPLE PARAMETERS') }), [
     L('En carretera, igual: un accidente y testigos cercanos que confirman.', 'On the road, the same logic: a crash, and nearby witnesses who confirm.'),
     L('Nadie decide por el conductor, y cada confirmación queda auditada.', 'Nobody decides for the driver, and every confirmation is audited.'),
     L('El 112 recibe un caso contrastado, y es quien decide.', 'The 112 service receives a cross-checked case, and it decides.', 'El uno uno dos recibe un caso contrastado, y es quien decide.'),
   ], ['investor-next/public/media/senda-malla-verificadores-es.mp4']),
 
   S('m16', 'OBSERVED', T('Verificado por máquina · honesto con lo que falta', 'Machine-verified · honest about what is missing'),
-    { kind: 'proof', core: CORE, e2e: E2E, agents: AGENTS, labels: { es: ['pruebas del núcleo en verde', 'comprobaciones de extremo a extremo · ejecución guardada', 'agentes de ingeniería definidos'], en: ['core tests passing', 'end-to-end checks · saved run', 'engineering agents defined'] } }, [
+    { kind: 'proof', core: CORE, e2e: E2E, agents: 0, labels: { es: ['pruebas del núcleo en verde', 'comprobaciones de extremo a extremo · ejecución guardada', 'medidas de campo, todavía'], en: ['core tests passing', 'end-to-end checks · saved run', 'field measurements so far'] } }, [
     L(`Cada cambio se comprueba por máquina: ${CORE} pruebas del núcleo en verde.`, `Every change is machine-checked: ${CORE} core tests passing.`, 'Cada cambio se comprueba por máquina: mil trescientas cuarenta y nueve pruebas del núcleo en verde.'),
-    L('Hoy, varios agentes de ingeniería auditaron la app en paralelo.', 'Today, several engineering agents audited the app in parallel.'),
+    L('El 1 de diciembre de 2026, varios agentes de IA auditaron la app en paralelo.', 'On 1 December 2026, several AI agents audited the app in parallel.', 'El uno de diciembre de dos mil veintiséis, varios agentes de inteligencia artificial auditaron la app en paralelo.'),
     L('Primera vez guiada, mapas legibles, calibración exacta y páginas revisadas.', 'A guided first run, readable maps, exact calibration and every page reviewed.'),
     L('Y la bóveda de defensa quedó separada de la app civil.', 'And the defence vault is now separated from the civilian app.'),
     L('Lo que falta, lo decimos: todavía no hay ni una medida de campo.', 'What is missing, we say: there is not a single field measurement yet.'),
@@ -218,6 +218,7 @@ for (const sc of scenes) if (sc.visual.kind === 'archive') check(fs.existsSync(p
 
 const doc = {
   note: 'Película promocional del MVP de SENDA (diciembre de 2026). Generado por build-mvp-promo.mjs: no editar a mano. Las escenas archive se incrustan con assemble-mvp-promo.mjs.',
+  flash: 0.35,
   tagline: { es: 'SENDA · mensajería de emergencia que se abre camino', en: 'SENDA · emergency messaging that finds its way' },
   voices: { es: { voice: 'ef_dora', lang: 'es', speed: 0.95 } },
   scenes: scenes.map((s) => ({

@@ -145,7 +145,7 @@ function phone(v, TEX) {
     const NB = 300, bp = new Float32Array(NB * 3); const bytes = points(bp, C.ice, 0.35); scene.add(bytes);
     const cube = new T.Mesh(new T.BoxGeometry(2.4, 2.4, 2.4), mat(0x10202a, { emissive: C.coral, emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.2 })); cube.position.set(-7.5, 8, 2); scene.add(cube);
     const shield = new T.Mesh(new T.TorusGeometry(2.6, 0.08, 8, 64), glow(C.green, { opacity: 0 })); shield.position.copy(cube.position); scene.add(shield);
-    const lb = label(ES('≈ 300 BYTES · END-TO-END ENCRYPTED','≈ 300 BYTES · CIFRADO DE EXTREMO A EXTREMO'), '#f2f4f4', 13); lb.position.set(-7.5, 12, 2); scene.add(lb);
+    const lb = label(ES('END-TO-END ENCRYPTED','CIFRADO DE EXTREMO A EXTREMO'), '#f2f4f4', 13); lb.position.set(-7.5, 12, 2); scene.add(lb);
     return { scene, camera: cam(34), ph, ph2, bytes, bp, NB, cube, shield, lb };
   });
   return { scene: W.scene, camera: W.camera, bloom: [0.55, 0.5, 0.82], update(lt, d, cue) {
@@ -253,7 +253,7 @@ function ridge() {
     const rings2 = Array.from({ length: 7 }, () => { const r = arc(C.coral); r.position.copy(top); r.rotation.z = -Math.PI * 0.15; scene.add(r); return r; });
     const relay = mastMesh(14); relay.position.copy(top).setY(top.y - 1); scene.add(relay);
     const l1 = trail(new T.LineCurve3(pa, top.clone().setY(top.y + 13)), C.green, 2), l2 = trail(new T.LineCurve3(top.clone().setY(top.y + 13), pb), C.green, 2); scene.add(l1, l2);
-    const lb = label(ES('≈ 22 dB · KNIFE-EDGE DIFFRACTION','≈ 22 dB · DIFRACCIÓN EN FILO DE CUCHILLO'), '#ff7756', 50); lb.position.set(0, top.y + 30, 0); scene.add(lb);
+    const lb = label(ES('≈ 22 dB · KNIFE-EDGE DIFFRACTION','≈ 22 dB · DIFRACCIÓN EN FILO DE CUCHILLO'), '#ffd4c7', 96, ES('illustrative terrain', 'relieve ilustrativo')); lb.position.set(0, top.y + 30, 0); scene.add(lb);
     return { scene, camera: cam(40), los, fres, rings, rings2, relay, l1, l2, lb, top };
   });
   return { scene: W.scene, camera: W.camera, exposure: 0.95, bloom: [0.7, 0.5, 0.7], update(lt, d, cue) {
@@ -492,6 +492,69 @@ function modules() {
   } };
 }
 
+// ───────── Anillos de eco (mvp-promo m05): los 4 anillos reales de echo-gateway.mjs (RING_SPECS, pasados en v.rings).
+// Escala NO real (los alcances van de 1,5 m a global): radios crecientes y rotulados con su alcance nominal.
+function rings(v) {
+  const scene = new T.Scene(); night(scene, 0x04080b, 0.0016);
+  const R = rng(17), g = [];
+  for (let i = 0; i < 5200; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 260; g.push(Math.cos(a) * r, 0, Math.sin(a) * r); }
+  const ground = points(g, 0x2a4352, 1.3); scene.add(ground);
+  const RAD = [14, 40, 72, 112], COL = [C.ice, C.green, C.amber, C.coral], CSS = ['#91d7e8', '#34d399', '#fbbf24', '#ff7756'];
+  const loops = RAD.map((r, k) => { const pts = []; for (let i = 0; i <= 256; i++) { const a = (i / 256) * Math.PI * 2; pts.push(Math.cos(a) * r, 0.4, Math.sin(a) * r); } const m = points(pts, COL[k], 3.6); tint(m, 0.12); scene.add(m); return m; });
+  const labels = (v.rings || []).map((rg, k) => { const l = label(rg.title, CSS[k], 64, rg.sub); const P = [[-RAD[0] - 26, 10, 6], [RAD[1] + 22, 12, 8], [RAD[2] * 0.72 + 16, 14, RAD[2] * 0.72], [0, 16, -RAD[3] - 4]][k]; l.position.set(...P); l.material.opacity = 0; scene.add(l); return l; });
+  const phone = new T.Mesh(new T.BoxGeometry(5, 9, 0.8), glow(C.ice, { opacity: 0.9 })); phone.position.set(0, 5, 0); scene.add(phone);
+  const env = new T.Mesh(new T.SphereGeometry(2.2, 24, 16), glow(0xffffff, { opacity: 0 })); scene.add(env);
+  const rec = new T.Mesh(new T.SphereGeometry(2.0, 24, 16), glow(C.green, { opacity: 0 })); scene.add(rec);
+  const note = label(ES('NOT TO SCALE', 'ESCALA NO REAL'), '#93a7b1', 22); note.position.set(-95, 6, 105); scene.add(note);
+  const camera = cam(42);
+  const path = [[0, 5, 0], [RAD[0], 3, 0], [RAD[1] * 0.7, 3, RAD[1] * 0.7], [0, 3, RAD[2]], [-RAD[2] * 0.7, 3, RAD[2] * 0.7], [-RAD[3] * 0.7, 3, RAD[3] * 0.7]];
+  return { scene, camera, bloom: [1.0, 0.6, 0.4], exposure: 1.2, update(lt, d, cue) {
+    fly(camera, [{ p: [0, 200, 210], l: [0, 0, 10] }, { p: [90, 150, 190], l: [0, 0, 20] }, { p: [150, 120, 130], l: [-10, 0, 25] }], smooth(0, d, lt));
+    const reach = [cue(1), cue(1) + 1.6, cue(2), cue(4)];
+    loops.forEach((m, k) => { const on = smooth(reach[k], reach[k] + 0.8, lt), all = smooth(cue(6), cue(6) + 1, lt); tint(m, 0.12 + 0.88 * Math.max(on, all) * (0.8 + 0.2 * Math.sin(lt * 2 + k))); });
+    labels.forEach((l, k) => { l.material.opacity = Math.max(smooth(reach[k], reach[k] + 0.8, lt), smooth(cue(6), cue(6) + 1, lt)); });
+    // el sobre sale del móvil y salta de anillo en anillo
+    const seg = [[cue(0) + 1, cue(1)], [cue(1), cue(1) + 1.6], [cue(1) + 1.6, cue(2) + 0.5], [cue(2) + 0.5, cue(3) + 1], [cue(3) + 1, cue(4) + 1]];
+    let pos = path[0]; let vis = 0;
+    seg.forEach(([a, b], k) => { if (lt >= a) { const u = ease(clamp((lt - a) / Math.max(0.3, b - a))); pos = [mix(path[k][0], path[k + 1][0], u), mix(path[k][1], path[k + 1][1], u) + Math.sin(u * Math.PI) * 14, mix(path[k][2], path[k + 1][2], u)]; vis = 1; } });
+    env.position.set(...pos); env.material.opacity = vis * (1 - smooth(cue(5), cue(5) + 0.6, lt));
+    // el recibo firmado vuelve al móvil y apaga las copias
+    const ru = ease(clamp((lt - cue(5)) / 3)); rec.material.opacity = lt > cue(5) ? 1 - smooth(cue(5) + 3, cue(5) + 3.6, lt) : 0;
+    rec.position.set(mix(path[5][0], 0, ru), 4 + Math.sin(ru * Math.PI) * 18, mix(path[5][2], 0, ru));
+    phone.material.opacity = 0.7 + 0.3 * Math.sin(lt * 3);
+  } };
+}
+
+// ───────── Región de confianza (mvp-promo m14): 5 medidas alrededor de un emisor. La geometría es ILUSTRATIVA;
+// la relación entre los dos radios sale del umbral calculado con rf-hud.mjs (f95p2): r ∝ √(1 + 2F/ν), ν = 1.
+function fregion(v) {
+  const scene = new T.Scene(); night(scene, 0x04080b, 0.0022);
+  const R = rng(23), g = [];
+  for (let x = -150; x <= 150; x += 6) for (let z = -100; z <= 100; z += 6) g.push(x, 0, z);
+  scene.add(points(g, 0x22394a, 1.2));
+  const emit = new T.Mesh(new T.SphereGeometry(3.4, 24, 16), glow(C.coral, { opacity: 1 })); emit.position.set(0, 2, 0); scene.add(emit);
+  const sites = [[-38, -22], [30, -30], [44, 18], [-12, 36], [-46, 12]].map(([x, z]) => { const m = new T.Mesh(new T.SphereGeometry(2.6, 16, 12), glow(C.ice, { opacity: 0 })); m.position.set(x, 2, z); scene.add(m); return m; });
+  const est = [3.5, 2.4];
+  const ell = (col) => { const pts = []; for (let i = 0; i <= 256; i++) { const a = (i / 256) * Math.PI * 2; pts.push(Math.cos(a) * 1.25, 0.5, Math.sin(a) * 0.8); } const m = points(pts, col, 2.6); m.position.set(est[0], 0, est[1]); scene.add(m); return m; };
+  const eA = ell(C.amber), eX = ell(C.green);
+  const k = v.kUnit || 4, rA = Math.sqrt(1 + 2 * v.fApprox) * k, rX = Math.sqrt(1 + 2 * v.fExact) * k;
+  const lA = label(v.labApprox, '#fbbf24', 58, v.subApprox); lA.position.set(0, 14, -rA * 0.8 - 8); scene.add(lA);
+  const lX = label(v.labExact, '#34d399', 72, v.subExact); lX.position.set(0, 22, -rX * 0.8 - 12); scene.add(lX);
+  const lN = label(v.labNone, '#ff5b6e', 64, v.subNone); lN.position.set(0, 22, 62); scene.add(lN);
+  const note = label(v.note, '#93a7b1', 40); note.position.set(-60, 4, 78); scene.add(note);
+  const camera = cam(40);
+  return { scene, camera, bloom: [0.9, 0.55, 0.45], exposure: 1.15, update(lt, d, cue) {
+    fly(camera, [{ p: [0, 70, 130], l: [0, 0, 0] }, { p: [40, 110, 140], l: [0, 0, -8] }, { p: [0, 150, 120], l: [0, 0, -12] }], smooth(0, d, lt));
+    sites.forEach((m, i) => { m.material.opacity = smooth(cue(1) + i * 0.35, cue(1) + i * 0.35 + 0.5, lt); });
+    const a = ease(smooth(cue(3), cue(3) + 1.6, lt)), x = ease(smooth(cue(4), cue(4) + 2.4, lt));
+    eA.scale.setScalar(Math.max(0.001, rA * a)); tint(eA, a * (1 - 0.6 * smooth(cue(5), cue(5) + 1, lt)));
+    eX.scale.setScalar(Math.max(0.001, mix(rA, rX, x))); tint(eX, x);
+    lA.material.opacity = a * (1 - 0.5 * smooth(cue(5), cue(5) + 1, lt)); lX.material.opacity = x;
+    lN.material.opacity = smooth(cue(6), cue(6) + 0.8, lt); note.material.opacity = smooth(cue(1), cue(1) + 1, lt) * 0.9;
+    emit.material.opacity = 0.75 + 0.25 * Math.sin(lt * 2.4);
+  } };
+}
+
 // ───────── Archivo: lienzo oscuro con polvo en suspensión; el montaje incrusta encima una GRABACIÓN REAL
 // de la app (assemble-mvp-promo.mjs) en el recuadro .archbox de cinema.html. Aquí no se finge ninguna pantalla.
 function archive() {
@@ -505,4 +568,4 @@ function archive() {
   } };
 }
 
-export const BUILD2 = { valley, phone, twophones, reserve, rainphys, ridge, europe, network, forecast, pas, quake, zone, integrate, modules, archive };
+export const BUILD2 = { valley, phone, twophones, reserve, rainphys, ridge, europe, network, forecast, pas, quake, zone, integrate, modules, archive, rings, fregion };

@@ -115,7 +115,7 @@ function overlay(sc) {
   const v = sc.visual, k = v.kind;
   const lt = `<div class="lt" data-a="lt"><div class="k">${esc(TAG[sc.claim][0])}</div><h1>${esc(L(sc.title))}</h1></div>`;
   const stat = v.stat ? `<div class="stat" data-c="${v.statCue ?? 1}"><b style="color:${STAT_COL[k] || '#fff'}">${esc(v.stat)}</b><span>${esc(L(v.statLabel))}</span></div>` : '';
-  if (k === 'archive') return `<div class="arch" data-c="0"><div class="k">${esc(TX.archiveK)}</div><h1>${esc(L(sc.title))}</h1><p>${esc(L(v.note || {}))}</p></div><div class="archbox"></div>`;
+  if (k === 'archive') return `<div class="arch" data-c="0"><div class="k">${esc(v.k ? L(v.k) : TX.archiveK)}</div><h1>${esc(L(sc.title))}</h1><p>${esc(L(v.note || {}))}</p></div><div class="archbox"></div>`;
   if (k === 'title') return `<div class="tagline" data-c="1">${esc(L(sc.title))}</div>`;
   if (k === 'road') return `<div class="phase" data-x="1,3" style="color:var(--r);border-color:rgba(255,91,110,.5)">${TX.without}</div><div class="phase" data-x="3,5" style="color:var(--i);border-color:rgba(145,215,232,.5)">${TX.with}</div><div class="phase" data-c="5" style="color:var(--r);border-color:rgba(255,91,110,.5)">${TX.nocov}</div>` + lt + stat;
   if (k === 'orbit') return lt + `<div class="note">${TX.orbit}</div>`;
@@ -139,13 +139,13 @@ const composer = new EffectComposer(renderer);
 const rp = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
 const bloom = new UnrealBloomPass(new THREE.Vector2(640, 268), 1, 0.7, 0.6);
 const fin = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uTr: { value: 0 }, uFade: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uTr: { value: 0 }, uFade: { value: 0 }, uFl: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT,uTr,uFade; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT,uTr,uFade,uFl; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uT*7.13)*43758.5453); }
     void main(){ vec2 c=vUv-0.5; vec3 col;
       if(uTr>0.002){ col=vec3(0.0); for(int i=0;i<12;i++){ float f=float(i)/11.0; vec2 uv=0.5+c*(1.0-uTr*0.5*f); float ca=0.004+uTr*0.03*f;
-          col.r+=texture2D(tDiffuse,uv+c*ca).r; col.g+=texture2D(tDiffuse,uv).g; col.b+=texture2D(tDiffuse,uv-c*ca).b; } col/=12.0; col*=1.0+uTr*2.2; col+=vec3(0.9,0.75,0.6)*uTr*uTr*0.35; }
+          col.r+=texture2D(tDiffuse,uv+c*ca).r; col.g+=texture2D(tDiffuse,uv).g; col.b+=texture2D(tDiffuse,uv-c*ca).b; } col/=12.0; col*=1.0+uTr*2.2*uFl; col+=vec3(0.9,0.75,0.6)*uTr*uTr*0.35*uFl; }
       else { float ca=0.0018*length(c)*2.0; col=vec3(texture2D(tDiffuse,vUv+c*ca).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-c*ca).b); }
       col*=mix(1.0,smoothstep(0.86,0.28,length(c*vec2(1.0,1.25))),0.7);
       col+= (h(vUv*vec2(1280.0,536.0))-0.5)*0.035;
@@ -174,7 +174,7 @@ window.seek = async (t) => {
   renderer.toneMappingExposure = inst.exposure ?? 1.5;
   const [bs, br, bt] = inst.bloom || [1, 0.7, 0.6]; bloom.strength = bs; bloom.radius = br; bloom.threshold = bt;
   const edge = Math.min(i > 0 ? lt : 9, i < TL.scenes.length - 1 ? d - lt : 9);
-  fin.uniforms.uTr.value = Math.pow(clamp(1 - edge / TR), 1.6); fin.uniforms.uT.value = Math.floor(t * 25) * 0.04;
+  fin.uniforms.uTr.value = Math.pow(clamp(1 - edge / TR), 1.6); fin.uniforms.uFl.value = SCRIPT.flash ?? 1; fin.uniforms.uT.value = Math.floor(t * 25) * 0.04;
   fin.uniforms.uFade.value = Math.max(1 - clamp(t / 1.6), clamp((t - (total - 1.8)) / 1.6));
   composer.render();
   // rótulos
@@ -185,7 +185,7 @@ window.seek = async (t) => {
   el.querySelectorAll('[data-x]').forEach((n) => { const [a, b] = n.dataset.x.split(',').map(Number); show(n, Math.min(ease((lt - cue(a)) / 0.55), 1 - clamp((lt - cue(b) + 0.35) / 0.35))); });
   el.querySelectorAll('[data-n]').forEach((n) => { const c = +n.parentElement.dataset.c; n.textContent = Math.round(+n.dataset.n * ease((lt - cue(c)) / 1.3)); });
   el.querySelectorAll('[data-w]').forEach((n) => { const p = n.closest('[data-c]'); n.style.width = `${(+n.dataset.w * ease((lt - cue(+p.dataset.c) - +(p.dataset.d || 0) - 0.2) / 1.2)).toFixed(1)}%`; });
-  const [a, b0] = TAG[sc.claim], b = sc.visual.kind === 'archive' ? TX.archiveTag : b0; document.getElementById('tag').innerHTML = `<span>${b}</span><b class="${sc.claim}">${a}</b>`;
+  const [a, b0] = TAG[sc.claim], b = sc.visual.tag ? L(sc.visual.tag) : sc.visual.kind === 'archive' ? TX.archiveTag : b0; document.getElementById('tag').innerHTML = `<span>${b}</span><b class="${sc.claim}">${a}</b>`;
   let sub = null; s.lines.forEach((ln, k) => { if (t >= ln.start - 0.05 && t <= ln.end + 0.15) sub = k; });
   document.querySelectorAll('#sub span').forEach((sp, k) => { sp.textContent = sub != null && SUBS[k] ? (sc[SUBS[k]]?.[sub] ?? '') : ''; });
   document.getElementById('prog').style.width = `${(t / total * 1280).toFixed(1)}px`;
