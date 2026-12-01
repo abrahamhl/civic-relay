@@ -187,3 +187,27 @@ export function bearingTo(from, to) {
   const dx = to.x - from.x, dy = to.y - from.y;
   return { distM: Math.hypot(dx, dy), bearingDeg: (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360 };
 }
+
+/**
+ * Posición con DISTANCIAS MEDIDAS (Wi-Fi RTT 802.11mc / UWB / eco acústico), no con intensidad: mínimos cuadrados
+ * ponderados por 1/σ² de cada medida; región del 95 % por χ² con 2 grados de libertad (Δχ² ≤ 5,99).
+ * @param {Array<{x:number,y:number,dM:number,sdM:number}>} obs
+ * @param {{minPlaces:number, minSpreadM:number, stepM:number, searchM:number}} opts
+ */
+export function locateByRanges(obs, opts) {
+  need(opts, ['minPlaces', 'minSpreadM', 'stepM', 'searchM'], 'locateByRanges');
+  const pts = obs.filter((o) => Number.isFinite(o.x) && Number.isFinite(o.y) && o.dM >= 0 && o.sdM > 0);
+  if (!pts.length) return { state: 'SIN_DATOS', places: 0 };
+  const places = new Set(pts.map((p) => `${Math.round(p.x * 2)}:${Math.round(p.y * 2)}`)).size;
+  const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length, cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  const spread = Math.max(0, ...pts.map((p) => Math.hypot(p.x - cx, p.y - cy))) * 2;
+  const near = pts.reduce((a, b) => (b.dM < a.dM ? b : a));
+  if (places < opts.minPlaces || spread < opts.minSpreadM) return { state: 'SOLO_DISTANCIA', places, spreadM: +spread.toFixed(1), from: { x: near.x, y: near.y }, dM: near.dM, sdM: near.sdM, basis: 'DISTANCIA_MEDIDA' };
+  const chi = (x, y) => pts.reduce((s, p) => s + ((Math.hypot(x - p.x, y - p.y) - p.dM) / p.sdM) ** 2, 0);
+  let best = null; const cells = [];
+  for (let x = cx - opts.searchM; x <= cx + opts.searchM; x += opts.stepM) for (let y = cy - opts.searchM; y <= cy + opts.searchM; y += opts.stepM) { const c = chi(x, y); cells.push([x, y, c]); if (!best || c < best[2]) best = [x, y, c]; }
+  const ok = cells.filter((c) => c[2] <= best[2] + 5.99);
+  const errM = Math.max(opts.stepM, ...ok.map((c) => Math.hypot(c[0] - best[0], c[1] - best[1])));
+  const dof = Math.max(1, pts.length - 2);
+  return { state: 'LOCALIZADO', places, spreadM: +spread.toFixed(1), x: +best[0].toFixed(2), y: +best[1].toFixed(2), errorM: +errM.toFixed(2), ellipse: { a: +errM.toFixed(2), b: +errM.toFixed(2), angleDeg: 0, conf: 0.95 }, chi2PerDof: +(best[2] / dof).toFixed(2), basis: 'DISTANCIA_MEDIDA' };
+}

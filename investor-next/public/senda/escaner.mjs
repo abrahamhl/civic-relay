@@ -3,7 +3,7 @@
 // la brújula y la inclinación del móvil, y el contorno del edificio (OpenStreetMap) alineado con tu GPS.
 // Posición y modelo de propagación se estiman juntos (core/rf-hud.mjs · locateJoint). Nada simulado ni supuesto.
 import * as THREE from '/senda/vendor/three.module.min.js';
-import { locateJoint, learnEnvironment, motionState, calibrateStep, warmer, classifyDevice, stepForward, bearingTo, rssiToRange } from '/senda/core/rf-hud.mjs';
+import { locateJoint, locateByRanges, learnEnvironment, motionState, calibrateStep, warmer, classifyDevice, stepForward, bearingTo, rssiToRange } from '/senda/core/rf-hud.mjs';
 import { overpassQuery, buildingsFromOverpass, prepareBuilding, pointInPoly } from '/senda/core/building-twin.mjs';
 
 const $ = (q) => document.querySelector(q);
@@ -22,7 +22,7 @@ const st = {
   me: { x: 0, y: 0 }, path: [{ x: 0, y: 0, t: Date.now() }], heading: 0, pitch: 0, hasOrientation: false,
   stepM: LS.get('senda.scan.stepM', null), fovDeg: LS.get('senda.scan.fovDeg', null), oneMeter: LS.get('senda.scan.p1m', {}),
   devs: new Map(), env: null, lastScan: 0, scanning: true, showWalls: true, showCam: true,
-  steps: 0, stepCal: null, fovCal: null, gpsOrigin: null, gps: null, walls: [], selected: null, scanN: 0, wifiFresh: null,
+  lab: LS.get('senda.scan.lab', false), steps: 0, stepCal: null, fovCal: null, gpsOrigin: null, gps: null, walls: [], selected: null, scanN: 0, wifiFresh: null,
 };
 
 // ── Escena 3D ───────────────────────────────────────────────────────────────
@@ -136,6 +136,8 @@ function ingest(scan) {
     // Wi-Fi: Android limita los barridos; una lectura vieja no corresponde a este sitio → no se usa para situar.
     if (kind === 'wifi' && scan.wifiFresh === false) return;
     v.readings.push({ t: now, x: here.x, y: here.y, rssi: d.r }); if (v.readings.length > 600) v.readings.shift();
+    // Wi-Fi RTT (802.11mc): distancia MEDIDA por tiempo de vuelo (σ que da el propio chip, mínimo 0,1 m).
+    if (kind === 'wifi' && d.ftMm != null && d.fOk > 0) { (v.ranges ??= []).push({ t: now, x: here.x, y: here.y, dM: d.ftMm / 1000, sdM: Math.max(0.1, (d.fsMm ?? 0) / 1000), ok: d.fOk, n: d.fN }); if (v.ranges.length > 400) v.ranges.shift(); }
   };
   for (const w of scan.wifi ?? []) add('wifi', w);
   for (const b of scan.ble ?? []) add('ble', b);
@@ -145,7 +147,9 @@ function observerMoved(sinceMs) { const p = st.path.filter((q) => q.t >= sinceMs
 function analyse() {
   const located = [];
   for (const v of st.devs.values()) {
-    v.loc = st.stepM ? locateJoint(v.readings, OPT) : { state: 'SIN_PASO_CALIBRADO', places: 0 };
+    v.loc = !st.stepM ? { state: 'SIN_PASO_CALIBRADO', places: 0 }
+      : v.ranges?.length ? (() => { const r = locateByRanges(v.ranges, { minPlaces: 3, minSpreadM: 2, stepM: 0.25, searchM: OPT.searchM }); return r.state === 'LOCALIZADO' ? r : locateJoint(v.readings, OPT); })()
+      : locateJoint(v.readings, OPT);
     if (v.loc.state === 'LOCALIZADO') located.push(v.loc);
     const win = v.readings.filter((r) => r.t >= Date.now() - 12_000), moved = observerMoved(Date.now() - 12_000);
     v.motion = motionState(win, { observerMovedM: moved, stillMaxM: 0.5, restSdDb: v.restSdDb });
@@ -194,7 +198,7 @@ function paintTags() {
     const { distM } = bearingTo(st.me, L);
     const mv = v.motion?.state === 'SE_MUEVE' ? (v.motion.why === 'se acerca' ? ' ▲' : v.motion.why === 'se aleja' ? ' ▼' : ' ~') : '';
     el.className = `tag k-${v.cls?.type ?? 'DESCONOCIDO'}`;
-    el.innerHTML = `<span class="box"><b>${esc(KIND_ES[v.cls?.type] ?? '?')}</b>${mv}<small>${distM.toFixed(1)} m · ±${L.ellipse.a} m · ${v.readings.at(-1)?.rssi ?? '–'} dBm</small></span><i></i>`;
+    el.innerHTML = `<span class="box"><b>${esc(KIND_ES[v.cls?.type] ?? '?')}</b>${mv}${L.basis === 'DISTANCIA_MEDIDA' ? ' · RTT' : ''}<small>${distM.toFixed(1)} m · ±${L.ellipse.a} m · ${v.readings.at(-1)?.rssi ?? '–'} dBm</small></span><i></i>`;
     el.setAttribute('aria-label', `${KIND_ES[v.cls?.type] ?? 'Emisor'} a ${distM.toFixed(1)} metros`);
     if (behind || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2) { el.style.display = 'none'; continue; }
     el.style.display = ''; el.style.left = `${(p.x + 1) / 2 * w}px`; el.style.top = `${(1 - p.y) / 2 * h}px`;
@@ -268,10 +272,14 @@ function openInfo(id, refresh = false) {
     ['Radio', v.kind === 'wifi' ? `Wi-Fi ${d.g} GHz · ${d.o ? 'abierta' : 'con contraseña'}${d.std ? ' · estándar ' + d.std : ''}` : `Bluetooth LE${d.cn ? ' · admite conexión' : ''}${d.sv?.length ? ' · servicios ' + d.sv.join(', ') : ''}`],
     ['Señal', last ? `${last.rssi} dBm ahora · mejor ${Math.max(...v.readings.map((r) => r.rssi))} dBm` : '–'],
     ['Posición', pos],
+    ['Distancia medida', (() => { const r = v.ranges?.at(-1); return r ? `${r.dM.toFixed(2)} m ± ${r.sdM.toFixed(2)} m · Wi-Fi RTT (tiempo de vuelo), ${r.ok}/${r.n} ráfagas` : (d.ftm ? 'el router admite RTT: esperando medida' : 'sin medida de tiempo de vuelo (el aparato no la admite)'); })()],
+    ['Método', L?.basis === 'DISTANCIA_MEDIDA' ? 'posición con distancias medidas (RTT)' : 'posición con intensidad + modelo estimado de tus medidas'],
     ['Modelo medido', model],
     ['Distancia (modelo medido)', (() => { const c = st.oneMeter[v.id]; if (!c || !st.env || !last) return c ? 'falta aprender el entorno (sitúa al menos un emisor)' : 'calibra este aparato a 1 m'; const r = rssiToRange(last.rssi, { p1m: c.p1m, n: st.env.n, sigmaDb: st.env.sigmaDb }); return `${r.d.toFixed(1)} m (${r.lo.toFixed(1)}–${r.hi.toFixed(1)} m, ±1σ)`; })()],
     ['Movimiento', `${v.motion?.state === 'SE_MUEVE' ? 'se mueve' : v.motion?.state === 'QUIETO' ? 'quieto' : 'sin decidir'} · ${v.motion?.why ?? ''}${v.motion?.tStat != null ? ` (t = ${v.motion.tStat})` : ''}`],
     ['Altura', 'no medida (se dibuja a 1 m)'],
+    ...(st.lab ? [['Identificadores (laboratorio)', v.kind === 'wifi' ? `SSID «${d.ssid ?? '?'}» · BSSID ${d.bssid ?? '?'} · ${d.mhz ?? '?'} MHz · ${d.caps ?? ''}` : `MAC ${d.mac ?? '?'} (en Bluetooth suele ser aleatoria y cambia)`]] : []),
+    ...(v.echo ? [['Eco GATT', v.echo.ok ? `respondió en ${v.echo.connectMs} ms · RSSI de conexión ${v.echo.rssi ?? '–'} dBm${v.echo.manufacturer ? ' · ' + v.echo.manufacturer : ''}${v.echo.model ? ' ' + v.echo.model : ''} · ${v.echo.services?.length ?? 0} servicios` : `sin conexión: ${v.echo.err}`]] : []),
     ['Visto', `${v.readings.length} lecturas · desde ${new Date(v.first).toLocaleTimeString('es-ES')} · id de sesión ${esc(v.id)}`],
   ];
   box.innerHTML = `<h3><span><span class="sq" style="background:#${(COLOR[v.cls.type] ?? COLOR.DESCONOCIDO).toString(16).padStart(6, '0')}"></span>${esc(KIND_ES[v.cls.type])}</span><button id="infoClose">Cerrar</button></h3>
@@ -279,10 +287,12 @@ function openInfo(id, refresh = false) {
     <dl class="kv">${kv.map(([k, val]) => `<dt>${k}</dt><dd>${esc(val)}</dd>`).join('')}</dl>
     <canvas id="spark" aria-label="Historia de la señal"></canvas>
     <button id="cal1m">Calibrar a 1 m (pon el móvil a un metro y pulsa)</button>
+    ${st.lab && v.kind === 'ble' && HAS_RADIO && typeof N.gattEcho === 'function' ? '<button id="echoBtn">Eco GATT: conectar sin emparejar, medir y desconectar</button>' : ''}
     <p class="note">No se muestra ni se guarda la dirección MAC ni el nombre de la red: el identificador cambia en cada sesión.</p>`;
   box.hidden = false; spark($('#spark'), v.readings);
   $('#infoClose').onclick = () => { box.hidden = true; st.selected = null; };
   $('#cal1m').onclick = () => calibrateOneMeter(v);
+  const eb = $('#echoBtn'); if (eb) eb.onclick = () => { eb.textContent = 'Eco enviado… (hasta 8 s)'; eb.disabled = true; N.gattEcho(v.id); };
 }
 function calibrateOneMeter(v) {
   const t0 = Date.now(); $('#cal1m').textContent = 'Midiendo 6 s… no muevas el móvil';
@@ -321,6 +331,11 @@ $('#calFov').addEventListener('click', () => {
   if (fov < 20 || fov > 120) { b.textContent = `Giro medido ${fov.toFixed(0)}°: no plausible para una cámara, repite`; return; }
   st.fovDeg = fov; LS.set('senda.scan.fovDeg', fov); resize(); b.textContent = `Campo de visión medido: ${fov.toFixed(0)}°`; paintCal(); syncCam();
 });
+const labLabel = () => { $('#calLab').textContent = `Modo laboratorio: ${st.lab ? 'ENCENDIDO' : 'apagado'}`; };
+$('#calLab').addEventListener('click', () => { st.lab = !st.lab; LS.set('senda.scan.lab', st.lab); try { N?.radioLab?.(st.lab); } catch { /* */ } labLabel(); });
+labLabel(); try { if (st.lab) N?.radioLab?.(true); } catch { /* */ }
+// Respuesta del eco GATT (Android): se guarda en el aparato y se refresca su ficha.
+window.sendaEcho = (o) => { const v = st.devs.get(o?.id); if (!v) return; v.echo = o; if (o.ok && Number.isFinite(o.rssi)) v.readings.push({ t: Date.now(), x: st.me.x, y: st.me.y, rssi: o.rssi }); if (st.selected === o.id) openInfo(o.id, true); };
 $('#calReset').addEventListener('click', () => { for (const k of ['senda.scan.stepM', 'senda.scan.fovDeg', 'senda.scan.p1m']) localStorage.removeItem(k); st.stepM = null; st.fovDeg = null; st.oneMeter = {}; resize(); paintCal(); syncCam(); coach(); });
 
 // ── Cámara (solo se superpone con campo de visión medido) y botones ───────────
