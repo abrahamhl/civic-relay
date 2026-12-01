@@ -1,0 +1,4588 @@
+{
+  "basis": "MEASURED",
+  "fecha": "2026-12-01",
+  "etiqueta": "antes",
+  "herramienta": "scripts/senda-site-qa.mjs (Playwright Chromium; Pixel 7 y 1280×800; axe-core 4.14.1)",
+  "notas": [
+    "Servidor local python3 http.server con reescrituras y cabeceras de investor-next/vercel.json (sin upgrade-insecure-requests ni HSTS).",
+    "Service worker bloqueado para medir la página, no la caché.",
+    "Peticiones a hosts externos no se cuentan como fallo (la red del entorno puede estar cortada); se listan en externalHostsBlocked.",
+    "Objetivo pequeño: interactivo visible < 40×40 px, excluidos enlaces dentro de una frase (excepción WCAG 2.5.8)."
+  ],
+  "totales": {
+    "paginas": 67,
+    "cargas": 134,
+    "httpOErrorNavegacion": 0,
+    "pageerror": 0,
+    "consoleError": 0,
+    "peticiones4xx5xx": 8,
+    "enlacesInternosRotos": 0,
+    "cargasConDesborde": 1,
+    "cargasConDesbordeMovil": 1,
+    "objetivosPequenosMovil": 623,
+    "imagenesSinAlt": 0,
+    "botonesSinNombre": 0,
+    "textoRotoVisible": 2,
+    "axeSeriousCriticalNodos": 319
+  },
+  "resultados": [
+    {
+      "page": "112",
+      "viewport": "movil",
+      "url": "/senda/112",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1598,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a «/senda/data/112-case.json» 170×21",
+        "a «Dossier de piloto» 103×21",
+        "a «Demo NL↔SE» 90×21"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 7,
+          "help": "Elements must only use permitted ARIA attributes",
+          "targets": [
+            ".state:nth-child(1) > div > .ticks[aria-label=\"sin ticks\"]",
+            ".state:nth-child(2) > div > .ticks[aria-label=\"sin ticks\"]",
+            ".state:nth-child(3) > div > .ticks[aria-label=\"1 tick(s) gray\"]"
+          ]
+        }
+      ],
+      "axeSerious": 7
+    },
+    {
+      "page": "112",
+      "viewport": "escritorio",
+      "url": "/senda/112",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1610,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 11,
+      "smallExamples": [
+        "a «App» 25×21",
+        "a «Consola» 50×21",
+        "a «Avisos» 40×21",
+        "a «Caso» 31×21",
+        "a «Estados» 49×21",
+        "a «Piloto» 34×21",
+        "a «10 casos» 57×21",
+        "a «Evidencia» 59×21"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "agua",
+      "viewport": "movil",
+      "url": "/senda/agua",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1546,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#r-t «Hora del escenario» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "agua",
+      "viewport": "escritorio",
+      "url": "/senda/agua",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1561,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#r-t «Hora del escenario» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "agua-nl",
+      "viewport": "movil",
+      "url": "/senda/agua-nl",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1540,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 5,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 50×19",
+        "a «Aislamiento» 71×19",
+        "a «Radio» 35×19"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Document should have one main landmark",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            ".app"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            ".side"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "agua-nl",
+      "viewport": "escritorio",
+      "url": "/senda/agua-nl",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1537,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 5,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 50×19",
+        "a «Aislamiento» 71×19",
+        "a «Radio» 35×19"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "aislamiento",
+      "viewport": "movil",
+      "url": "/senda/aislamiento",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1544,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 9,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 50×19",
+        "a «Radio» 35×19",
+        "a «Agua NL» 53×19",
+        "a «Mulas» 37×19",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Document should have one main landmark",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            ".app"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "aislamiento",
+      "viewport": "escritorio",
+      "url": "/senda/aislamiento",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1539,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 9,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 50×19",
+        "a «Radio» 35×19",
+        "a «Agua NL» 53×19",
+        "a «Mulas» 37×19",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "alrededor",
+      "viewport": "movil",
+      "url": "/senda/alrededor",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1582,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «← Conducir» 78×20",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "select#range «Alcance» 59×19",
+        "button#tabNear «Alrededor» 194×40",
+        "button#tabDev «Dispositivos» 194×40"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "nodes": 1,
+          "help": "ARIA role should be appropriate for the element",
+          "targets": [
+            "#list"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 3,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "h2",
+            "div > p:nth-child(2)",
+            "div > .fine"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "alrededor",
+      "viewport": "escritorio",
+      "url": "/senda/alrededor",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1578,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «← Conducir» 78×20",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "select#range «Alcance» 59×19",
+        "button#tabNear «Alrededor» 628×40",
+        "button#tabDev «Dispositivos» 628×40"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "app",
+      "viewport": "movil",
+      "url": "/senda/app",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1581,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 5,
+      "smallExamples": [
+        "a#role-pill.role-chip «Ciudadano» 106×32",
+        "button.prof-btn.on «Ciudadano y familia» 161×38",
+        "button.prof-btn «En carretera» 111×38",
+        "button.prof-btn «Emergencias / 112» 149×38",
+        "button.prof-btn «Ciencia e ingeniería» 161×38"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "app",
+      "viewport": "escritorio",
+      "url": "/senda/app",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1555,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 5,
+      "smallExamples": [
+        "a#role-pill.role-chip «Ciudadano» 106×32",
+        "button.prof-btn.on «Ciudadano y familia» 161×38",
+        "button.prof-btn «En carretera» 111×38",
+        "button.prof-btn «Emergencias / 112» 149×38",
+        "button.prof-btn «Ciencia e ingeniería» 161×38"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "arquitectura",
+      "viewport": "movil",
+      "url": "/senda/arquitectura",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1630,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [
+        "404 /media/m95/senda-m95-film-en.mp4",
+        "404 /media/m95/senda-m95-ruta-en.mp4"
+      ],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 13,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [
+        "undefined/undefined"
+      ],
+      "axe": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 43,
+          "help": "Elements must have their visible text as part of their accessible name",
+          "targets": [
+            "button[data-id=\"mag\"]",
+            "button[data-id=\"c-call\"]",
+            "button[data-id=\"c-mesh\"]"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "section[aria-labelledby=\"h-plat\"] > .tw:nth-child(3) > table",
+            ".tw:nth-child(11) > table",
+            "section[aria-labelledby=\"h-mx\"] > .tw > table"
+          ]
+        }
+      ],
+      "axeSerious": 46
+    },
+    {
+      "page": "arquitectura",
+      "viewport": "escritorio",
+      "url": "/senda/arquitectura",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1602,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [
+        "404 /media/m95/senda-m95-film-en.mp4",
+        "404 /media/m95/senda-m95-ruta-en.mp4"
+      ],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 15,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "summary «Cortes breves (90s / 60s / 30s), vertica» 1214×23",
+        "summary «Simulaciones explicadas (15?40 s) y vers» 1214×23",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [
+        "undefined/undefined"
+      ]
+    },
+    {
+      "page": "atlas",
+      "viewport": "movil",
+      "url": "/senda/atlas",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1549,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Instante» 350×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "atlas",
+      "viewport": "escritorio",
+      "url": "/senda/atlas",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1546,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Instante» 864×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "avisos",
+      "viewport": "movil",
+      "url": "/senda/avisos",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1553,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «← SENDA» 69×19"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 1,
+          "help": "Form elements must have labels",
+          "targets": [
+            "#photo"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "avisos",
+      "viewport": "escritorio",
+      "url": "/senda/avisos",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1554,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «← SENDA» 69×19"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "barrido",
+      "viewport": "movil",
+      "url": "/senda/barrido",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1546,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "barrido",
+      "viewport": "escritorio",
+      "url": "/senda/barrido",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1569,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "camaras",
+      "viewport": "movil",
+      "url": "/senda/camaras",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1623,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 20,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#n-v «Visibilidad real en metros» 129×16",
+        "a «Ayuntamiento de Madrid (Informo)» 112×39",
+        "a «Rijkswaterstaat» 100×17",
+        "a «Caltrans (California)» 73×39",
+        "a «WSDOT (Washington)» 88×39",
+        "a «TxDOT ITS (Texas)» 71×39"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "camaras",
+      "viewport": "escritorio",
+      "url": "/senda/camaras",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1613,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 30,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#n-v «Visibilidad real en metros» 129×16",
+        "a «DGT (red estatal salvo País Vasco y Cata» 234×39",
+        "a «Open Data Euskadi (7 administraciones va» 259×39",
+        "a «Servei Català de Trànsit (+ Barcelona y » 257×39",
+        "a «Ayuntamiento de Madrid (Informo)» 227×17",
+        "a «Rijkswaterstaat» 100×17"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "carretera",
+      "viewport": "movil",
+      "url": "/senda/carretera",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1748,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [
+        "404 /media/m95/senda-m95-ruta-en.mp4"
+      ],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 10,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#c-g «Separación en segundos» 129×16",
+        "input#c-p «Porcentaje de coches con SENDA» 129×16",
+        "input#s-p «Porcentaje de coches con SENDA» 129×16",
+        "input#s-f «Coches por hora en cada sentido» 129×16",
+        "input#w-b «Anchura del pasillo en kilómetros» 129×16",
+        "input#z-v «Visibilidad en metros» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "section[aria-labelledby=\"h-z\"] > .tw"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "carretera",
+      "viewport": "escritorio",
+      "url": "/senda/carretera",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1709,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [
+        "404 /media/m95/senda-m95-ruta-en.mp4"
+      ],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 10,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#c-g «Separación en segundos» 129×16",
+        "input#c-p «Porcentaje de coches con SENDA» 129×16",
+        "input#s-p «Porcentaje de coches con SENDA» 129×16",
+        "input#s-f «Coches por hora en cada sentido» 129×16",
+        "input#w-b «Anchura del pasillo en kilómetros» 129×16",
+        "input#z-v «Visibilidad en metros» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "centro",
+      "viewport": "movil",
+      "url": "/senda/centro",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1993,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 3,
+      "overflowWide": [
+        "label «Escenario de topología: Red compartiendo» → 415px",
+        "table.tbl «CapaFuenteLicenciaSHA-256ClaseReg.mundo-» → 747px"
+      ],
+      "smallTargets": 11,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.on «ES» 37×36",
+        "button «EN» 38×36",
+        "button «NL» 38×36",
+        "button «×2» 38×36",
+        "button.on «×8» 38×36",
+        "button «×20» 45×36"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 3,
+          "help": "Form elements must have labels",
+          "targets": [
+            "#wind",
+            "#dir",
+            "#rain"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            ".banner-guard"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "#src-catalog"
+          ]
+        }
+      ],
+      "axeSerious": 4
+    },
+    {
+      "page": "centro",
+      "viewport": "escritorio",
+      "url": "/senda/centro",
+      "status": 200,
+      "navError": null,
+      "loadMs": 2129,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 11,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.on «ES» 37×36",
+        "button «EN» 38×36",
+        "button «NL» 38×36",
+        "button «×2» 38×36",
+        "button.on «×8» 38×36",
+        "button «×20» 45×36"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "ciclo",
+      "viewport": "movil",
+      "url": "/senda/ciclo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1610,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 14,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Siete verbos» 83×22",
+        "a «Malla de verificadores» 146×22",
+        "a «Simulador 3D» 89×22",
+        "a «Sala» 28×22",
+        "a «Viaje» 32×22",
+        "g «Ve» 16×39"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            ".note",
+            ".mono:nth-child(1)",
+            ".mono:nth-child(2)"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Heading levels should only increase by one",
+          "targets": [
+            "h3"
+          ]
+        },
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Interactive controls must not be nested",
+          "targets": [
+            "svg[viewBox=\"0 0 520 520\"]"
+          ]
+        }
+      ],
+      "axeSerious": 5
+    },
+    {
+      "page": "ciclo",
+      "viewport": "escritorio",
+      "url": "/senda/ciclo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1600,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 10,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Siete verbos» 83×22",
+        "a «Malla de verificadores» 146×22",
+        "a «Simulador 3D» 89×22",
+        "a «Sala» 28×22",
+        "a «Viaje» 32×22",
+        "g «Ve» 23×57"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "comite",
+      "viewport": "movil",
+      "url": "/senda/comite",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1651,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 22,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button#btn-demo «Cargar ejercicio Poyo (SIMULACIÓN)» 259×36",
+        "button#btn-server «Conectar servidor local» 173×36",
+        "a «Reportar» 51×18",
+        "a «Sala» 25×18",
+        "button «Todos» 53×30",
+        "button «N5» 35×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "comite",
+      "viewport": "escritorio",
+      "url": "/senda/comite",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1626,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 22,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button#btn-demo «Cargar ejercicio Poyo (SIMULACIÓN)» 259×36",
+        "button#btn-server «Conectar servidor local» 173×36",
+        "a «Reportar» 51×18",
+        "a «Sala» 25×18",
+        "button «Todos» 53×30",
+        "button «N5» 35×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "conducir",
+      "viewport": "movil",
+      "url": "/senda/conducir",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1608,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "input#q «Destino» 336×24",
+        "button.chip.mode «En coche» 42×36",
+        "button.chip.mode «En bici» 42×36",
+        "button.chip.mode «A pie» 42×36",
+        "button#favHome.chip «Casa» 84×36",
+        "button#favWork.chip «Trabajo» 101×36"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 175,
+          "help": "Elements must only use permitted ARIA attributes",
+          "targets": [
+            "div[data-cat=\"CORTE\"]",
+            "div[data-cat=\"PARADO\"]",
+            ".maplibregl-marker.maplibregl-marker-anchor-center[data-cat=\"TRAFICO\"]:nth-child(4)"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 3,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "#q",
+            ".modeSeg",
+            "#speed"
+          ]
+        }
+      ],
+      "axeSerious": 175
+    },
+    {
+      "page": "conducir",
+      "viewport": "escritorio",
+      "url": "/senda/conducir",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1648,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "input#q «Destino» 1204×24",
+        "button.chip.mode «En coche» 42×36",
+        "button.chip.mode «En bici» 42×36",
+        "button.chip.mode «A pie» 42×36",
+        "button#favHome.chip «Casa» 84×36",
+        "button#favWork.chip «Trabajo» 101×36"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "consola",
+      "viewport": "movil",
+      "url": "/senda/consola",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1584,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 16,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Atlas» 20×62",
+        "button «Atlas» 47×26",
+        "a «Centro» 24×62",
+        "button «Centro» 58×26",
+        "a «API y datos» 36×62",
+        "button.on «Globo» 194×28"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "targets": [
+            ".left"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "consola",
+      "viewport": "escritorio",
+      "url": "/senda/consola",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1616,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 22,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button#tourBtn «▶ Recorrido» 91×26",
+        "a «Atlas» 47×26",
+        "button «Atlas» 47×26",
+        "a «Centro» 58×26",
+        "button «Centro» 58×26",
+        "a «Mulas de datos» 108×26"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "copiloto",
+      "viewport": "movil",
+      "url": "/senda/copiloto",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1628,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 11,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.icon-btn «Ir al mapa Conducir» 53×34",
+        "button#voiceToggle.icon-btn «Activar o silenciar voz» 43×34",
+        "a.icon-btn.sos «Llamar al 112» 44×34",
+        "button#scReal.sc-btn.real «Sensores reales» 133×36",
+        "button.sc-btn.on «Lluvia y curva» 119×36",
+        "button.sc-btn «Niebla y cola» 112×36"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "nodes": 1,
+          "help": "ARIA role should be appropriate for the element",
+          "targets": [
+            "#alertBanner"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "button[data-sc=\"rain_curve\"]",
+            "#openQuickSheetBtn"
+          ]
+        }
+      ],
+      "axeSerious": 2
+    },
+    {
+      "page": "copiloto",
+      "viewport": "escritorio",
+      "url": "/senda/copiloto",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1627,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 11,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.icon-btn «Ir al mapa Conducir» 53×34",
+        "button#voiceToggle.icon-btn «Activar o silenciar voz» 43×34",
+        "a.icon-btn.sos «Llamar al 112» 44×34",
+        "button#scReal.sc-btn.real «Sensores reales» 133×36",
+        "button.sc-btn.on «Lluvia y curva» 119×36",
+        "button.sc-btn «Niebla y cola» 112×36"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "dana4d",
+      "viewport": "movil",
+      "url": "/senda/dana4d",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1597,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 9,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.maplibregl-ctrl-zoom-in «Zoom in» 29×29",
+        "button.maplibregl-ctrl-zoom-out «Zoom out» 29×29",
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "button#grab.grab «Ver más o menos controles» 56×6",
+        "input#t «Hora local desde el 29-10-2024 a las 06:» 168×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "li:nth-child(1) > .real.badge",
+            "li:nth-child(2) > .model.badge",
+            "li:nth-child(3) > .scen.badge"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 6,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "#map",
+            "#title",
+            "#t"
+          ]
+        }
+      ],
+      "axeSerious": 3
+    },
+    {
+      "page": "dana4d",
+      "viewport": "escritorio",
+      "url": "/senda/dana4d",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1610,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 12,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.maplibregl-ctrl-zoom-in «Zoom in» 29×29",
+        "button.maplibregl-ctrl-zoom-out «Zoom out» 29×29",
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "button#grab.grab «Ver más o menos controles» 56×6",
+        "input#t «Hora local desde el 29-10-2024 a las 06:» 1036×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "demo",
+      "viewport": "movil",
+      "url": "/senda/demo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1701,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «← SENDA» 74×20"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Heading levels should only increase by one",
+          "targets": [
+            "main > section > h3"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "demo",
+      "viewport": "escritorio",
+      "url": "/senda/demo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1668,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «← SENDA» 74×20"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "descargas",
+      "viewport": "movil",
+      "url": "/senda/descargas",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1550,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "descargas",
+      "viewport": "escritorio",
+      "url": "/senda/descargas",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1528,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "dgt",
+      "viewport": "movil",
+      "url": "/senda/dgt",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1569,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 4,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#r-v «Tu velocidad en km/h» 129×16",
+        "input#r-t «Segundos para recorrer el tramo» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "section[aria-labelledby=\"h-t\"] > .tw"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "dgt",
+      "viewport": "escritorio",
+      "url": "/senda/dgt",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1571,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 4,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#r-v «Tu velocidad en km/h» 129×16",
+        "input#r-t «Segundos para recorrer el tramo» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "dron",
+      "viewport": "movil",
+      "url": "/senda/dron",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1569,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 4,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Tiempo de misión» 342×16",
+        "input#truth 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "table"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "dron",
+      "viewport": "escritorio",
+      "url": "/senda/dron",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1585,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 4,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Tiempo de misión» 423×16",
+        "input#truth 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "edificios",
+      "viewport": "movil",
+      "url": "/senda/edificios",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1897,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 26,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "#board"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "edificios",
+      "viewport": "escritorio",
+      "url": "/senda/edificios",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1959,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 26,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "escaner",
+      "viewport": "movil",
+      "url": "/senda/escaner",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1649,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 0,
+      "smallExamples": [],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "#sim"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 8,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "#gl",
+            "#tape",
+            "#hdg"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "escaner",
+      "viewport": "escritorio",
+      "url": "/senda/escaner",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1644,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 0,
+      "smallExamples": [],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "estado",
+      "viewport": "movil",
+      "url": "/senda/estado",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1525,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Campo» 54×26",
+        "a «Centro» 51×26",
+        "a «Mensaje» 64×26",
+        "a «Avisos» 49×26",
+        "a «Resultados JSON» 132×26",
+        "a «Procedencia» 95×26"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "estado",
+      "viewport": "escritorio",
+      "url": "/senda/estado",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1528,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Campo» 54×26",
+        "a «Centro» 51×26",
+        "a «Mensaje» 64×26",
+        "a «Avisos» 49×26",
+        "a «Resultados JSON» 132×26",
+        "a «Procedencia» 95×26"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "europa",
+      "viewport": "movil",
+      "url": "/senda/europa",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1555,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [
+        "404 /senda/data/defense-cases.json"
+      ],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 7,
+      "smallExamples": [
+        "button.on «Todos» 64×36",
+        "button «Resuelto / referencia» 153×36",
+        "button «Prototipo» 82×36",
+        "button «Brecha / socio / campo» 168×36",
+        "a «Capa 112» 61×21",
+        "a «Demo NL↔SE» 90×21",
+        "a «Dossier de los 10» 107×21"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "europa",
+      "viewport": "escritorio",
+      "url": "/senda/europa",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1558,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [
+        "404 /senda/data/defense-cases.json"
+      ],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 12,
+      "smallExamples": [
+        "a «App» 25×21",
+        "a «Para el 112» 71×21",
+        "a «Los 10» 42×21",
+        "a «Por qué Europa» 95×21",
+        "a «Límites» 44×21",
+        "button.on «Todos» 64×36",
+        "button «Resuelto / referencia» 153×36",
+        "button «Prototipo» 82×36"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "evacuacion",
+      "viewport": "movil",
+      "url": "/senda/evacuacion",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1551,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Minuto desde la primera detección del sa» 198×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "section[aria-labelledby=\"h-l\"] > .tw"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "evacuacion",
+      "viewport": "escritorio",
+      "url": "/senda/evacuacion",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1569,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Minuto desde la primera detección del sa» 929×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "explica",
+      "viewport": "movil",
+      "url": "/senda/explica",
+      "status": 200,
+      "navError": null,
+      "loadMs": 2324,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 30,
+      "smallExamples": [
+        "a «El ojo» 33×21",
+        "a «La cámara» 64×21",
+        "a «El camino» 59×21",
+        "a «El mando» 57×21",
+        "a «Los sentidos» 78×21",
+        "a «Drones» 44×21",
+        "a «Sinestesia» 63×21",
+        "a «Plataforma» 66×21"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "aria-required-attr",
+          "impact": "critical",
+          "nodes": 1,
+          "help": "Required ARIA attributes must be provided",
+          "targets": [
+            "#s2-cmp"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "explica",
+      "viewport": "escritorio",
+      "url": "/senda/explica",
+      "status": 200,
+      "navError": null,
+      "loadMs": 2370,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 31,
+      "smallExamples": [
+        "a «El ojo» 33×21",
+        "a «La cámara» 64×21",
+        "a «El camino» 59×21",
+        "a «El mando» 57×21",
+        "a «Los sentidos» 78×21",
+        "a «Drones» 44×21",
+        "a «Sinestesia» 63×21",
+        "a «Plataforma» 66×21"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "explorador",
+      "viewport": "movil",
+      "url": "/senda/explorador",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1674,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 14,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.maplibregl-ctrl-zoom-in «Zoom in» 29×29",
+        "button.maplibregl-ctrl-zoom-out «Zoom out» 29×29",
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "button#grab.grab «Plegar o desplegar» 56×6",
+        "button.on «⛰️ Topografía» 112×34"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 5,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "#map",
+            "#search",
+            ".pane[data-p=\"topo\"] > p"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "explorador",
+      "viewport": "escritorio",
+      "url": "/senda/explorador",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1652,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 17,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.maplibregl-ctrl-zoom-in «Zoom in» 29×29",
+        "button.maplibregl-ctrl-zoom-out «Zoom out» 29×29",
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "button#grab.grab «Plegar o desplegar» 56×6",
+        "button.on «⛰️ Topografía» 112×34"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "fuego",
+      "viewport": "movil",
+      "url": "/senda/fuego",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1701,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 12,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Minuto desde el inicio del incendio» 198×16",
+        "input#w-t 129×16",
+        "input#w-h 129×16",
+        "input#w-v 129×16",
+        "input#w-f 129×16",
+        "input#w-r 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "section[aria-labelledby=\"h-a\"] > .tw"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "fuego",
+      "viewport": "escritorio",
+      "url": "/senda/fuego",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1693,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 16,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Minuto desde el inicio del incendio» 868×16",
+        "input#w-t 310×16",
+        "input#w-h 310×16",
+        "input#w-v 310×16",
+        "input#w-f 310×16",
+        "input#w-r 310×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "fuego3d",
+      "viewport": "movil",
+      "url": "/senda/fuego3d",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1613,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 21,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button#v-top «Vista cenital» 93×36",
+        "button#v-tilt «Vista inclinada» 93×36",
+        "button#v-hor «Vista horizontal» 93×36",
+        "button#v-n «Norte arriba» 93×36",
+        "button#v-fire «Centrar en el fuego» 93×36",
+        "input#t «Minutos desde la ignición calibrada» 163×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Elements must have their visible text as part of their accessible name",
+          "targets": [
+            "#v-tilt",
+            "#v-hor",
+            "#v-n"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "table"
+          ]
+        }
+      ],
+      "axeSerious": 4
+    },
+    {
+      "page": "fuego3d",
+      "viewport": "escritorio",
+      "url": "/senda/fuego3d",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1649,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 16,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Minutos desde la ignición calibrada» 793×16",
+        "input#l-sev 13×13",
+        "input#l-scar 13×13",
+        "input#l-front 13×13",
+        "input#l-prob 13×13",
+        "input#l-wind 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "incendio",
+      "viewport": "movil",
+      "url": "/senda/incendio",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1695,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 6,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button#play «Pausa» 63×38",
+        "input#t «Minutos desde la ignición» 230×16",
+        "input#w «Velocidad del viento» 129×16",
+        "input#d «Dirección hacia la que sopla el viento» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "incendio",
+      "viewport": "escritorio",
+      "url": "/senda/incendio",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1676,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 6,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button#play «Pausa» 63×38",
+        "input#t «Minutos desde la ignición» 243×16",
+        "input#w «Velocidad del viento» 129×16",
+        "input#d «Dirección hacia la que sopla el viento» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "incendio4d",
+      "viewport": "movil",
+      "url": "/senda/incendio4d",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1629,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 9,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.maplibregl-ctrl-zoom-in «Zoom in» 29×29",
+        "button.maplibregl-ctrl-zoom-out «Zoom out» 29×29",
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "button#grab.grab «Ver más o menos controles» 56×6",
+        "input#t «Minutos desde la ignición del modelo» 200×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "li:nth-child(1) > .real.badge",
+            "li:nth-child(2) > .real.badge",
+            "li:nth-child(3) > .model.badge"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 6,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "#map",
+            "#title",
+            "#t"
+          ]
+        }
+      ],
+      "axeSerious": 4
+    },
+    {
+      "page": "incendio4d",
+      "viewport": "escritorio",
+      "url": "/senda/incendio4d",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1615,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 9,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.maplibregl-ctrl-zoom-in «Zoom in» 29×29",
+        "button.maplibregl-ctrl-zoom-out «Zoom out» 29×29",
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "button#grab.grab «Ver más o menos controles» 56×6",
+        "input#t «Minutos desde la ignición del modelo» 1068×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "incidente",
+      "viewport": "movil",
+      "url": "/senda/incidente",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1610,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 6,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Segundo de la simulación» 102×16",
+        "select#adoption «5 %10 %25 %50 %» 53×19",
+        "select#coverage «20 %55 %90 %» 53×19",
+        "input#seed 80×21"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "incidente",
+      "viewport": "escritorio",
+      "url": "/senda/incidente",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1622,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 6,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Segundo de la simulación» 870×16",
+        "select#adoption «5 %10 %25 %50 %» 53×19",
+        "select#coverage «20 %55 %90 %» 53×19",
+        "input#seed 80×21"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "index",
+      "viewport": "movil",
+      "url": "/senda/",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1608,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 4,
+      "smallExamples": [
+        "a.back-app «‹ Inicio App» 87×30",
+        "button.guide-btn «? Guía: cómo usar esta pantalla» 58×32",
+        "button.guide-btn «Guía: cómo usar esta pantalla» 61×32",
+        "input#ob-relay 22×22"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "index",
+      "viewport": "escritorio",
+      "url": "/senda/",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1612,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 4,
+      "smallExamples": [
+        "a.back-app «‹ Inicio App» 87×30",
+        "button.guide-btn «? Guía: cómo usar esta pantalla» 58×32",
+        "button.guide-btn «Guía: cómo usar esta pantalla» 61×32",
+        "input#ob-relay 22×22"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "llamada",
+      "viewport": "movil",
+      "url": "/senda/llamada",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1556,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#demo-hear 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "llamada",
+      "viewport": "escritorio",
+      "url": "/senda/llamada",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1560,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#demo-hear 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "medir",
+      "viewport": "movil",
+      "url": "/senda/medir",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1600,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 5,
+      "smallExamples": [
+        "summary «Ciencia» 350×26",
+        "summary «Ciencia» 350×26",
+        "input#dist 160×16",
+        "input#thermo 13×13",
+        "summary «Ciencia» 350×26"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "medir",
+      "viewport": "escritorio",
+      "url": "/senda/medir",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1614,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 5,
+      "smallExamples": [
+        "summary «Ciencia» 413×26",
+        "summary «Ciencia» 413×26",
+        "input#dist 160×16",
+        "input#thermo 13×13",
+        "summary «Ciencia» 413×26"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "mensaje",
+      "viewport": "movil",
+      "url": "/senda/mensaje",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1599,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 4,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «← SENDA» 69×19",
+        "input#peer-name 346×38"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "nodes": 1,
+          "help": "Select element must have an accessible name",
+          "targets": [
+            "#to"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "mensaje",
+      "viewport": "escritorio",
+      "url": "/senda/mensaje",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1564,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 4,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «← SENDA» 69×19",
+        "input#peer-name 493×38"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "monte",
+      "viewport": "movil",
+      "url": "/senda/monte",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1555,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#m-sig «Error de la brújula en grados» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "monte",
+      "viewport": "escritorio",
+      "url": "/senda/monte",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1569,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#m-sig «Error de la brújula en grados» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "mulas",
+      "viewport": "movil",
+      "url": "/senda/mulas",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1539,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 7,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 29×19",
+        "a «Sobrevuelo» 41×19",
+        "a «Atlas» 18×19",
+        "input#q 387×16",
+        "button#re «Otra flota al azar» 124×31"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Document should have one main landmark",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 17,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            ".top",
+            ".map",
+            ".hd:nth-child(1)"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "mulas",
+      "viewport": "escritorio",
+      "url": "/senda/mulas",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1526,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 7,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 50×19",
+        "a «Sobrevuelo» 70×19",
+        "a «Atlas» 30×19",
+        "input#q 355×16",
+        "button#re «Otra flota al azar» 124×31"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "ojo",
+      "viewport": "movil",
+      "url": "/senda/ojo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1552,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 24,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button «Pausa» 61×38",
+        "input «Velocidad» 129×16",
+        "button «Centrar en España» 138×38",
+        "button «Ver órbitas lejanas» 138×38",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "ojo",
+      "viewport": "escritorio",
+      "url": "/senda/ojo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1553,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 24,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button «Pausa» 61×38",
+        "input «Velocidad» 129×16",
+        "button «Centrar en España» 138×38",
+        "button «Ver órbitas lejanas» 138×38",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "organismo",
+      "viewport": "movil",
+      "url": "/senda/organismo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1554,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.pill «App» 38×24"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Heading levels should only increase by one",
+          "targets": [
+            "#create > h3"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "organismo",
+      "viewport": "escritorio",
+      "url": "/senda/organismo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1558,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.pill «App» 38×24"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "paises",
+      "viewport": "movil",
+      "url": "/senda/paises",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1577,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "section[aria-labelledby=\"h-d\"] > .tw"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "paises",
+      "viewport": "escritorio",
+      "url": "/senda/paises",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1595,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "paper",
+      "viewport": "movil",
+      "url": "/senda/paper",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1571,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "table:nth-child(89)",
+            "table:nth-child(96)",
+            "table:nth-child(122)"
+          ]
+        }
+      ],
+      "axeSerious": 3
+    },
+    {
+      "page": "paper",
+      "viewport": "escritorio",
+      "url": "/senda/paper",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1596,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "personas",
+      "viewport": "movil",
+      "url": "/senda/personas",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1582,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 18,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.back «SENDA» 47×21",
+        "select#fScenario «Una persona caminando hacia el radar Una» 376×34",
+        "input#fNote 376×36",
+        "input#minMm 92×32",
+        "input#maxMm 92×32",
+        "input#mergeMm 92×32"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "personas",
+      "viewport": "escritorio",
+      "url": "/senda/personas",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1583,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 18,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.back «SENDA» 47×21",
+        "select#fScenario «Una persona caminando hacia el radar Una» 466×34",
+        "input#fNote 466×36",
+        "input#minMm 92×32",
+        "input#maxMm 92×32",
+        "input#mergeMm 92×32"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "plataforma",
+      "viewport": "movil",
+      "url": "/senda/plataforma",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1630,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "plataforma",
+      "viewport": "escritorio",
+      "url": "/senda/plataforma",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1605,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "radar",
+      "viewport": "movil",
+      "url": "/senda/radar",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1933,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 20,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "#credit"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Document should have one main landmark",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 3,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "#gl",
+            "#views",
+            ".ticker"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "radar",
+      "viewport": "escritorio",
+      "url": "/senda/radar",
+      "status": 200,
+      "navError": null,
+      "loadMs": 2014,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 16,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "radio",
+      "viewport": "movil",
+      "url": "/senda/radio",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1590,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 50×19",
+        "a «Aislamiento» 71×19",
+        "a «Agua NL» 53×19",
+        "a «Mulas» 37×19",
+        "input#k 387×16",
+        "input#x 387×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 2,
+          "help": "Form elements must have labels",
+          "targets": [
+            "#k",
+            "#x"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Document should have one main landmark",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            ".app"
+          ]
+        }
+      ],
+      "axeSerious": 2
+    },
+    {
+      "page": "radio",
+      "viewport": "escritorio",
+      "url": "/senda/radio",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1552,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 50×19",
+        "a «Aislamiento» 71×19",
+        "a «Agua NL» 53×19",
+        "a «Mulas» 37×19",
+        "input#k 375×16",
+        "input#x 375×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "red",
+      "viewport": "movil",
+      "url": "/senda/red",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1955,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 15,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "red",
+      "viewport": "escritorio",
+      "url": "/senda/red",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1993,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 15,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13",
+        "input 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "redundancia",
+      "viewport": "movil",
+      "url": "/senda/redundancia",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1625,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 14,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button#mode.modebtn «Modo: Guía» 96×36",
+        "input#k 372×32",
+        "input#budget 372×32",
+        "input#deadline 372×32",
+        "input#q-SAT 372×32",
+        "input#lat-SAT 372×32"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Heading levels should only increase by one",
+          "targets": [
+            "#evidence-note > h4"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "redundancia",
+      "viewport": "escritorio",
+      "url": "/senda/redundancia",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1615,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 21,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «App» 25×21",
+        "a «Explicador» 65×21",
+        "a «Estado» 42×21",
+        "a «Laboratorio» 70×21",
+        "a «Ciencia» 46×21",
+        "a «Evidencia» 59×21"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "referencias",
+      "viewport": "movil",
+      "url": "/senda/referencias",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1547,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 3,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Instante de la reconstrucción» 162×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "referencias",
+      "viewport": "escritorio",
+      "url": "/senda/referencias",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1561,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 17,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#t «Instante de la reconstrucción» 376×16",
+        "summary «Camp Fire · EE. UU. · California · 2018-» 1134×23",
+        "summary «Palisades Fire · EE. UU. · California · » 1134×23",
+        "summary «Eaton Fire · EE. UU. · California · 2025» 1134×23",
+        "summary «Marshall Fire · EE. UU. · Colorado · 202» 1134×23",
+        "summary «Smokehouse Creek Fire · EE. UU. · Texas » 1134×23"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "reportar",
+      "viewport": "movil",
+      "url": "/senda/reportar",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1626,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.bar-pill «Copiloto» 71×32",
+        "a.bar-pill «Comité» 64×32",
+        "summary «Coordenadas manuales y sensores opcional» 348×31",
+        "input#c-accept 22×22",
+        "input#c-redact 22×22",
+        "input#c-passerby 22×22"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            ".btn-112"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "reportar",
+      "viewport": "escritorio",
+      "url": "/senda/reportar",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1624,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.bar-pill «Copiloto» 71×32",
+        "a.bar-pill «Comité» 64×32",
+        "summary «Coordenadas manuales y sensores opcional» 616×31",
+        "input#c-accept 22×22",
+        "input#c-redact 22×22",
+        "input#c-passerby 22×22"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "reserva",
+      "viewport": "movil",
+      "url": "/senda/reserva",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1613,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 5,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#r-b «Tamaño de la reserva en megas» 129×16",
+        "input#e-p «Porcentaje de vecinos al alcance» 129×16",
+        "input#b-h «Horas desde el corte de luz» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "reserva",
+      "viewport": "escritorio",
+      "url": "/senda/reserva",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1586,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 5,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#r-b «Tamaño de la reserva en megas» 129×16",
+        "input#e-p «Porcentaje de vecinos al alcance» 129×16",
+        "input#b-h «Horas desde el corte de luz» 129×16"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "roadsafe",
+      "viewport": "movil",
+      "url": "/senda/roadsafe",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1686,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#q-out 13×13",
+        "input#q-lane 13×13",
+        "input#q-night 13×13",
+        "input#q-wet 13×13",
+        "input#q-curve 13×13",
+        "input#q-hurt 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "roadsafe",
+      "viewport": "escritorio",
+      "url": "/senda/roadsafe",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1633,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "input#q-out 13×13",
+        "input#q-lane 13×13",
+        "input#q-night 13×13",
+        "input#q-wet 13×13",
+        "input#q-curve 13×13",
+        "input#q-hurt 13×13"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "ruta",
+      "viewport": "movil",
+      "url": "/senda/ruta",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1575,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 13,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button «Origen» 61×35",
+        "button «Destino» 61×35",
+        "button.on «Paso» 61×35",
+        "button «Evitar» 61×35",
+        "button «Aviso» 61×35",
+        "button «Mover» 61×35"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "aria-required-children",
+          "impact": "critical",
+          "nodes": 1,
+          "help": "Certain ARIA roles must contain particular children",
+          "targets": [
+            "#tool"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "ruta",
+      "viewport": "escritorio",
+      "url": "/senda/ruta",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1569,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 13,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button «Origen» 119×35",
+        "button «Destino» 119×35",
+        "button.on «Paso» 119×35",
+        "button «Evitar» 119×35",
+        "button «Aviso» 119×35",
+        "button «Mover» 119×35"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "sala",
+      "viewport": "movil",
+      "url": "/senda/sala",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1570,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 27,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «El ciclo» 42×18",
+        "a «Simulador 3D» 80×18",
+        "a «Viaje de un mensaje» 118×18",
+        "a «Cómo funciona» 90×18",
+        "button «Protección civil · 112» 187×34",
+        "button «Bomberos» 187×34"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 13,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "aside[aria-label=\"Lentes, situación y capas\"] > .sec:nth-child(1) > .h > small",
+            "aside[aria-label=\"Lentes, situación y capas\"] > .sec:nth-child(2) > .h > small",
+            ".src"
+          ]
+        },
+        {
+          "id": "listitem",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "<li> elements must be contained in a <ul> or <ol>",
+          "targets": [
+            "#prov > li:nth-child(1)",
+            "#prov > li:nth-child(2)",
+            "#prov > li:nth-child(3)"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "pre"
+          ]
+        }
+      ],
+      "axeSerious": 17
+    },
+    {
+      "page": "sala",
+      "viewport": "escritorio",
+      "url": "/senda/sala",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1591,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 21,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «El ciclo» 42×18",
+        "a «Simulador 3D» 80×18",
+        "a «Viaje de un mensaje» 118×18",
+        "a «Cómo funciona» 90×18",
+        "button «Sanitarios · SVA» 125×34",
+        "button «UME · militar» 125×34"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "sentidos",
+      "viewport": "movil",
+      "url": "/senda/sentidos",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1751,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "sentidos",
+      "viewport": "escritorio",
+      "url": "/senda/sentidos",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1722,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "simulador",
+      "viewport": "movil",
+      "url": "/senda/simulador",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1582,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 30,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button «Incendio» 75×34",
+        "button «Agua» 54×34",
+        "button «Sismo» 60×34",
+        "a «El ciclo» 42×18",
+        "a «Sala» 25×18",
+        "a «Explicado» 57×18"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "aria-allowed-attr",
+          "impact": "critical",
+          "nodes": 3,
+          "help": "Elements must only use supported ARIA attributes",
+          "targets": [
+            "button[data-mode=\"fuego\"]",
+            "button[data-mode=\"agua\"]",
+            "button[data-mode=\"sismo\"]"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 6,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "#src-note",
+            "#scene-note",
+            "#scene-note > .mono"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Page should contain a level-one heading",
+          "targets": [
+            "html"
+          ]
+        }
+      ],
+      "axeSerious": 9
+    },
+    {
+      "page": "simulador",
+      "viewport": "escritorio",
+      "url": "/senda/simulador",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1636,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 30,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button «Incendio» 75×34",
+        "button «Agua» 54×34",
+        "button «Sismo» 60×34",
+        "a «El ciclo» 42×18",
+        "a «Sala» 25×18",
+        "a «Explicado» 57×18"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "trafico",
+      "viewport": "movil",
+      "url": "/senda/trafico",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1847,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "trafico",
+      "viewport": "escritorio",
+      "url": "/senda/trafico",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1595,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "tren4d",
+      "viewport": "movil",
+      "url": "/senda/tren4d",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1591,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 13,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.maplibregl-ctrl-zoom-in «Zoom in» 29×29",
+        "button.maplibregl-ctrl-zoom-out «Zoom out» 29×29",
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "button#grab.grab «Ver más o menos» 56×6",
+        "button.on «Segundos (19:43–19:44)» 189×31"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 6,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "#map",
+            "#title",
+            "#t"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "tren4d",
+      "viewport": "escritorio",
+      "url": "/senda/tren4d",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1607,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 13,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "button.maplibregl-ctrl-zoom-in «Zoom in» 29×29",
+        "button.maplibregl-ctrl-zoom-out «Zoom out» 29×29",
+        "button.maplibregl-ctrl-compass «Reset bearing to north» 29×29",
+        "summary.maplibregl-ctrl-attrib-button «Toggle attribution» 24×24",
+        "button#grab.grab «Ver más o menos» 56×6",
+        "button.on «Segundos (19:43–19:44)» 623×31"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "triaje",
+      "viewport": "movil",
+      "url": "/senda/triaje",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1571,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "triaje",
+      "viewport": "escritorio",
+      "url": "/senda/triaje",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1550,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "vehiculos",
+      "viewport": "movil",
+      "url": "/senda/vehiculos",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1592,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "section[aria-labelledby=\"h-s\"] > .tw > table"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "vehiculos",
+      "viewport": "escritorio",
+      "url": "/senda/vehiculos",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1579,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "via",
+      "viewport": "movil",
+      "url": "/senda/via",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1941,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "#geo-table"
+          ]
+        }
+      ],
+      "axeSerious": 1
+    },
+    {
+      "page": "via",
+      "viewport": "escritorio",
+      "url": "/senda/via",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1843,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 2,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "viaje",
+      "viewport": "movil",
+      "url": "/senda/viaje",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1706,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 22,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Cifrar» 37×22",
+        "a «Última milla» 76×22",
+        "a «Sin datos» 61×22",
+        "a «Cinco formas» 88×22",
+        "a «Sin conexión» 85×22",
+        "a «Módulos» 57×22"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 16,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "#relayview > .note",
+            "#cifrar > .wrap > .grid2 > .panel:nth-child(2) > .note",
+            ".panel:nth-child(2) > .note > .mono"
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 2,
+          "help": "Form elements must have labels",
+          "targets": [
+            "#dz-d",
+            "#dz-r"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 30,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            ".hero",
+            "#cifrar > .wrap > .n",
+            "#cifrar > .wrap > h2"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Scrollable region must have keyboard access",
+          "targets": [
+            "#f-sms",
+            "#f-lora",
+            "#modulos > .wrap > .panel"
+          ]
+        }
+      ],
+      "axeSerious": 21
+    },
+    {
+      "page": "viaje",
+      "viewport": "escritorio",
+      "url": "/senda/viaje",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1839,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 22,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Cifrar» 37×22",
+        "a «Última milla» 76×22",
+        "a «Sin datos» 61×22",
+        "a «Cinco formas» 88×22",
+        "a «Sin conexión» 85×22",
+        "a «Módulos» 57×22"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    },
+    {
+      "page": "visor",
+      "viewport": "movil",
+      "url": "/senda/visor",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1585,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 16,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.pill «← SENDA» 80×38",
+        "a.pill «Centro» 63×38",
+        "a.pill.on «Visor 4D» 74×38",
+        "a.pill «Atlas» 53×38",
+        "button.on «ES» 35×34",
+        "button «EN» 36×34"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [
+        "SRLG: Cannot read properties of undefined (reading 'length')"
+      ],
+      "axe": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            ".epistemic-bar"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "visor",
+      "viewport": "escritorio",
+      "url": "/senda/visor",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1583,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 16,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a.pill «← SENDA» 80×38",
+        "a.pill «Centro» 63×38",
+        "a.pill.on «Visor 4D» 74×38",
+        "a.pill «Atlas» 53×38",
+        "button.on «ES» 35×34",
+        "button «EN» 36×34"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [
+        "SRLG: Cannot read properties of undefined (reading 'length')"
+      ]
+    },
+    {
+      "page": "vuelo",
+      "viewport": "movil",
+      "url": "/senda/vuelo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1557,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 4,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 50×19",
+        "a «Atlas» 30×19"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 3,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "#gl",
+            ".bar",
+            "#panel"
+          ]
+        }
+      ],
+      "axeSerious": 0
+    },
+    {
+      "page": "vuelo",
+      "viewport": "escritorio",
+      "url": "/senda/vuelo",
+      "status": 200,
+      "navError": null,
+      "loadMs": 1570,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 8,
+      "smallExamples": [
+        "a.back «Inicio» 71×34",
+        "button.gbtn «? Guía» 61×30",
+        "a «Consola» 50×19",
+        "a «Atlas» 30×19",
+        "button «Antes · 12-08» 104×31",
+        "button.on «Después · 26-10» 122×31",
+        "button «Cambio» 69×31",
+        "button#fly «■ Detener vuelo» 124×31"
+      ],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    }
+  ]
+}

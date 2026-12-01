@@ -309,9 +309,14 @@ function panels() {
       });
       const cuts = enumerateDeclaredFailureCuts({ links: [...linkMap.values()], paths: srlgPaths, requiredSurvivingPaths: 1, maxSimultaneousFailures: 2 });
       $('srlg-box').innerHTML = `<b>Cortes SRLG N-2 sobre el plan mostrado (<span class="mono">failure-domain-cuts.mjs</span>):</b> ` +
-        (cuts.survivesAllEnumeratedCuts
-          ? 'Sobrevive cortes N-2 declarados (falta medida física).'
-          : `${cuts.failingCuts.length} corte(s) de causa común tumban todas las réplicas (p. ej. <span class="mono">${esc(cuts.failingCuts[0]?.cut.join(' + ') ?? '')}</span>).`);
+        (() => {
+          // Campos reales de enumerateDeclaredFailureCuts (antes se leían otros y salía «Cannot read properties of undefined»).
+          const one = cuts.singleDomainCuts ?? [], two = cuts.doubleDomainCuts ?? [];
+          if (cuts.declaredN2Resilience) return 'Sobrevive todos los cortes N-1/N-2 declarados (falta medida física).';
+          if (one.length) return `Basta un solo dominio de fallo para tumbar todas las réplicas: ${one.length} caso(s), p. ej. <span class="mono">${esc(one[0].failedDomains.join(' + '))}</span>.`;
+          if (two.length) return `Sobrevive a N-1, pero ${two.length} pareja(s) de dominios tumban todas las réplicas (p. ej. <span class="mono">${esc(two[0].failedDomains.join(' + '))}</span>).`;
+          return `Sin veredicto: <span class="mono">${esc(cuts.status)}</span>.`;
+        })();
     } else $('srlg-box').textContent = '';
   } catch (err) { $('srlg-box').textContent = 'SRLG: ' + err.message; }
   bars(rel.perMember);
