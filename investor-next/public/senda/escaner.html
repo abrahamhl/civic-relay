@@ -1,0 +1,94 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><title>SENDA · Escáner 3D</title>
+<link rel="icon" href="/senda/icon.svg"><link rel="stylesheet" href="/senda/fonts/fonts.css">
+<script type="module" src="/senda/app-chrome.mjs"></script>
+<style>
+:root{--g:#39ff8f;--g2:rgba(57,255,143,.55);--g3:rgba(57,255,143,.18);--ink:#e9fff3;--mute:#8fd8b0;--bg:#000;--ember:#ff7756;--sky:#91d7e8;--rose:#ff5b6e;--sun:#fbbf24}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.35 Inter,-apple-system,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#stage{position:fixed;inset:0}html.in-app #stage{top:48px}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.25) brightness(.78) sepia(1) hue-rotate(72deg) saturate(2.6)}
+#cam.off{display:none}
+#gl{position:absolute;inset:0;width:100%;height:100%}
+#scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.65))}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:44px}
+.tag .box{border:1.5px solid var(--g);border-radius:4px;padding:3px 7px;background:rgba(0,20,8,.55);font:600 12px/1.2 "IBM Plex Mono",ui-monospace,monospace;color:var(--ink);white-space:nowrap;text-shadow:0 0 6px rgba(57,255,143,.7);box-shadow:0 0 12px rgba(57,255,143,.25)}
+.tag .box b{color:var(--g)}.tag .box small{display:block;font-weight:500;font-size:10.5px;color:var(--mute)}
+.tag.k-MOVIL .box,.tag.k-MOVIL_HOTSPOT .box{border-color:var(--sky)}.tag.k-LOCALIZADOR .box{border-color:var(--sun)}.tag.k-SENDA .box{border-color:var(--ember)}
+.tag.ring .box{border-style:dashed;opacity:.85}
+.tag i{width:2px;height:16px;background:linear-gradient(var(--g),transparent)}
+.edge{position:absolute;pointer-events:none;font:700 12px "IBM Plex Mono",monospace;color:var(--g);text-shadow:0 0 6px var(--g)}
+/* HUD fijo */
+#tape{position:absolute;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));width:min(560px,92vw);height:30px;overflow:hidden;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+#tape canvas{width:100%;height:100%}
+#hdg{position:absolute;left:50%;transform:translateX(-50%);top:calc(42px + env(safe-area-inset-top));font:600 13px "IBM Plex Mono",monospace;color:var(--g);text-shadow:0 0 6px var(--g)}
+#reticle{position:absolute;left:50%;top:50%;width:110px;height:110px;transform:translate(-50%,-50%);pointer-events:none}
+#status{position:absolute;left:12px;top:calc(64px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;font:600 12px "IBM Plex Mono",monospace;color:var(--g);text-shadow:0 0 6px rgba(57,255,143,.6);pointer-events:none}
+#status span{background:rgba(0,16,6,.5);border:1px solid var(--g3);border-radius:4px;padding:3px 7px}
+#sim{position:absolute;left:12px;right:12px;text-align:center;top:calc(186px + env(safe-area-inset-top));background:var(--rose);color:#fff;font:700 11.5px Inter,sans-serif;letter-spacing:.02em;padding:4px 10px;border-radius:4px}
+#sim[hidden]{display:none}
+#coach{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(214px + env(safe-area-inset-bottom));max-width:min(92vw,460px);text-align:center;font-size:13px;color:var(--ink);background:rgba(0,16,6,.62);border:1px solid var(--g3);border-radius:6px;padding:7px 12px}
+#coach:empty{display:none}
+#radar{position:absolute;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:180px;height:180px;border-radius:50%;background:rgba(0,14,6,.55);border:1px solid var(--g2);box-shadow:0 0 22px rgba(57,255,143,.18)}
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.8) 40%)}
+#bar button,.sheet button{min-height:42px;padding:0 14px;border-radius:6px;border:1px solid var(--g2);background:rgba(0,20,8,.6);color:var(--ink);font-weight:600;font-size:13.5px}
+#bar button.on{background:var(--g);color:#002a12;border-color:var(--g)}
+#bar a{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:6px;border:1px solid var(--g3);color:var(--mute);text-decoration:none;font-weight:600;font-size:13.5px}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78dvh;overflow:auto;background:rgba(2,12,6,.96);border-top:1px solid var(--g2);border-radius:12px 12px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -12px 40px rgba(0,0,0,.6)}
+.sheet[hidden]{display:none}
+.sheet h3{margin:0 0 2px;font-size:19px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet .sub{color:var(--mute);font-size:13px;margin:0 0 10px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 12px;font-size:13.5px;margin:8px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font:500 13px "IBM Plex Mono",monospace;color:var(--ink);overflow-wrap:anywhere}
+.why{margin:6px 0;padding-left:18px;color:var(--ink);font-size:13px}
+.sq{display:inline-block;width:8px;height:8px;border-radius:1px;margin-right:6px;vertical-align:1px}
+#spark{width:100%;height:64px;display:block;margin-top:6px}
+.field{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--g3);font-size:14px}
+.field input{width:96px;background:#021208;border:1px solid var(--g2);border-radius:6px;color:var(--ink);padding:8px;font:500 14px "IBM Plex Mono",monospace;text-align:right}
+.h4{margin:16px 0 4px;font-size:14px;font-weight:600;color:var(--g)}
+#calState{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#calState div{border:1px solid var(--g3);border-radius:6px;padding:8px}#calState b{display:block;font:600 16px "IBM Plex Mono",monospace;color:var(--g)}#calState span{font-size:11px;color:var(--mute)}
+.sheet > button{width:100%;margin-top:8px}
+.note{font-size:12.5px;color:var(--mute);line-height:1.45;margin:10px 0 0}
+@media (orientation:landscape) and (max-height:520px){#radar{width:140px;height:140px;bottom:calc(64px + env(safe-area-inset-bottom))}#coach{bottom:12px;left:12px;transform:none;max-width:44vw}.sheet{left:auto;width:min(460px,60vw);max-height:100dvh;border-radius:12px 0 0 0;border-left:1px solid var(--g2)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="stage">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="gl" aria-label="Escena 3D de emisores de radio"></canvas>
+  <div id="scan"></div>
+  <div id="tags" aria-live="off"></div>
+  <div id="tape"><canvas id="tapeC" width="1120" height="60"></canvas></div><div id="hdg">–</div>
+  <svg id="reticle" viewBox="0 0 110 110" aria-hidden="true"><g fill="none" stroke="#39ff8f" stroke-width="1.5" opacity=".8"><path d="M8 30V8h22M80 8h22v22M102 80v22H80M30 102H8V80"/><circle cx="55" cy="55" r="3"/><path d="M55 40v8M55 62v8M40 55h8M62 55h8"/></g></svg>
+  <div id="status"><span id="stDev">0 emisores</span><span id="stLoc">0 situados</span><span id="stPos">tú: 0,0 m</span><span id="stSrc">–</span></div>
+  <div id="sim" hidden>SIN RADIO · este navegador no puede escanear: abre SENDA en Android</div>
+  <div id="coach"></div>
+  <canvas id="radar" width="360" height="360" aria-label="Radar cenital: tú en el centro"></canvas>
+  <div id="bar">
+    <button id="bCam" class="on" aria-pressed="true">Cámara</button>
+    <button id="bScan" class="on" aria-pressed="true">Escanear</button>
+    <button id="bWalls" class="on" aria-pressed="true">Paredes</button>
+    <button id="bHere">Medir aquí</button>
+    <button id="bSet">Calibración</button>
+    <a href="/senda/conducir">Mapa</a>
+  </div>
+  <section class="sheet" id="info" hidden role="dialog" aria-label="Información del emisor"></section>
+  <section class="sheet" id="settings" hidden role="dialog" aria-label="Calibración del escáner">
+    <h3>Calibración <button id="setClose">Hecho</button></h3>
+    <p class="sub">Aquí no hay valores supuestos: todo sale de tus medidas y se guarda solo en este móvil.</p>
+    <div id="calState"></div>
+    <h4 class="h4">1 · Tu paso</h4>
+    <p class="note">Al aire libre con GPS: pulsa, camina en línea recta al menos 15 m y vuelve a pulsar. Dentro de casa: camina una distancia que midas con cinta y escríbela al terminar.</p>
+    <button id="calStep">Empezar a medir el paso</button>
+    <h4 class="h4">2 · Campo de visión de la cámara</h4>
+    <p class="note">Apunta el borde IZQUIERDO de la pantalla a una esquina o un objeto y pulsa; gira hasta que ese mismo objeto quede en el borde DERECHO y pulsa otra vez. El giro medido por la brújula es tu campo de visión. Sin esto, la vista 3D no se superpone a la cámara.</p>
+    <button id="calFov">Medir campo de visión</button>
+    <h4 class="h4">3 · Entorno de radio</h4>
+    <p class="note">Se aprende solo: cada emisor que se sitúa aporta la potencia a 1 m y el exponente de pérdida medidos (n, σ). Para un aparato concreto puedes además abrir su ficha y pulsar «Calibrar a 1 m» con el móvil a un metro.</p>
+    <button id="calReset">Borrar calibración de este móvil</button>
+    <p class="note">Límites físicos: el móvil mide intensidad, no dirección; se sitúa midiendo desde varios sitios. La altura de los aparatos no se mide (se dibujan a 1 m). Paredes interiores: desconocidas; solo el contorno del edificio (OpenStreetMap) cuando hay GPS para alinearlo.</p>
+  </section>
+</div>
+<script type="module" src="/senda/escaner.mjs"></script>
+</body></html>

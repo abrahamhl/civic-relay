@@ -24,7 +24,8 @@ public final class NetAllow {
         "etraffic.dgt.es",                // imágenes de las cámaras públicas de la DGT (solo lectura de JPG)
         "informo.madrid.es",              // imágenes de las cámaras de tráfico del Ayuntamiento de Madrid (datos abiertos)
         "api.tomtom.com",                 // TomTom Traffic Incident Details v5 (clave del propio usuario)
-        "data.traffic.hereapi.com"        // HERE Traffic API v7 /incidents (clave del propio usuario)
+        "data.traffic.hereapi.com",       // HERE Traffic API v7 /incidents (clave del propio usuario)
+        "overpass-api.de"                 // contornos de edificios de OpenStreetMap (ODbL) para el gemelo y el escáner 3D
     );
     /** Waze for Cities: solo el feed del Partner Hub (www.waze.com, rutas del feed de socios), no la web de Waze. */
     private static final String WAZE_HOST = "www.waze.com";

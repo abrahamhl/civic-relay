@@ -30,6 +30,7 @@ const M = [
   ['monte', 'Perdido en el monte', 'Qué hacer y cómo avisar', 'emergencia', C],
   ['conducir', 'Conducir', 'Cámara en el salpicadero, avisos y radar', 'emergencia', C],
   ['alrededor', 'Alrededor', 'La cámara con incidencias, avisos, radares, cámaras y dispositivos cercanos', 'emergencia', C],
+  ['escaner', 'Escáner 3D', 'Cámara con radar 3D: Wi-Fi y Bluetooth situados por medidas, paredes del edificio y ficha de cada aparato', 'emergencia', C],
   ['copiloto', 'Copiloto 5D', 'Adherencia, entorno directo/indirecto, calibración y Android Auto', 'emergencia', C],
   ['drive', 'SENDA Drive', 'Arranque automático en el coche', 'emergencia', C],
   ['carretera', 'Ruta protectora', 'Salir por el camino seguro', 'emergencia', C],

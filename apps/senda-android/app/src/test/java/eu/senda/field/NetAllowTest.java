@@ -6,6 +6,7 @@ public final class NetAllowTest {
     private static void check(boolean ok, String why) { checks++; if (!ok) throw new AssertionError(why); }
     public static void main(String[] a) {
         check(NetAllow.allowed("https://tiles.openfreemap.org/styles/liberty"), "mapa");
+        check(NetAllow.allowed("https://overpass-api.de/api/interpreter"), "Overpass (OSM edificios)");
         check(NetAllow.allowed("https://api.tomtom.com/traffic/services/5/incidentDetails?key=k&bbox=1,2,3,4"), "TomTom incidencias");
         check(NetAllow.allowed("https://data.traffic.hereapi.com/v7/incidents?in=bbox:1,2,3,4&apiKey=k"), "HERE incidencias");
         check(NetAllow.allowed("https://www.waze.com/row-partnerhub-api/partners/1/waze-feeds/abc?format=1"), "feed Waze for Cities");
