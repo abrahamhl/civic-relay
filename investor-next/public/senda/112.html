@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Para el 112 · SENDA</title>
+<meta name="description" content="SENDA como capa suplementaria para salas de emergencia: reportes ciudadanos, contraste, parte CAP 1.2 en modo Exercise/Restricted y auditoría SHA-256. No sustituye al 112. Piloto y límites declarados.">
+<meta name="theme-color" content="#04080b">
+<link rel="icon" href="/senda/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/senda/fonts/fonts.css">
+<style>
+:root{--bg:#04080b;--ink:#eef3f4;--mute:#93a7b1;--line:rgba(255,255,255,.1);--ember:#ff7756;--mint:#34d399;--sky:#91d7e8;--sun:#fbbf24;--rose:#ff5b6e;--vio:#b79cff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;font-feature-settings:"tnum" 1,"cv11" 1}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+a{color:var(--sky)}:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.nav{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 22px;background:rgba(4,8,11,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.06)}
+.nav b{letter-spacing:.32em;font-size:13px}.nav nav{display:flex;gap:18px;font-size:13px;overflow-x:auto;scrollbar-width:none}.nav nav::-webkit-scrollbar{display:none}
+.nav nav a{color:var(--mute);text-decoration:none;white-space:nowrap}.nav nav a:hover{color:var(--ink)}
+.hero{position:relative;min-height:92svh;display:flex;align-items:flex-end;overflow:hidden;background:radial-gradient(120% 90% at 75% 5%,#0d2230 0%,#04080b 60%,#04080b 100%)}
+.hero .wrap{position:relative;z-index:2;padding-top:16vh;padding-bottom:9vh}
+.kicker{font:600 13px/1.4 "Inter",system-ui,sans-serif;color:var(--mute);margin:0 0 18px}
+.hero h1{font-size:clamp(38px,6.6vw,90px);line-height:.98;letter-spacing:-.04em;margin:0 0 22px;font-weight:650;max-width:16ch}
+.hero h1 em{font-style:normal;color:var(--ember)}
+.lede{font-size:clamp(17px,1.7vw,22px);max-width:64ch;color:#d5dfe2;margin:0}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btn{display:inline-block;padding:11px 17px;border-radius:8px;border:1px solid #5b6670;color:var(--ink);text-decoration:none;font-weight:550;font-size:14.5px;background:#0e1a22;cursor:pointer}
+.btn:hover{border-color:var(--sky)}.btn.go{background:#eef3f4;border-color:#eef3f4;color:#04080b}.btn.go:hover{background:#fff}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin-top:36px;max-width:900px}
+.metrics>div{background:#071018;padding:14px;min-width:0}.metrics b{display:block;font:600 20px/1.2 "IBM Plex Mono",monospace}.metrics span{font-size:12px;color:var(--mute)}
+@media(max-width:700px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chapter{padding:14vh 0 7vh;border-top:1px solid var(--line)}
+.num{font:600 13px/1.4 "Inter",system-ui,sans-serif;color:#b7c3c9;margin:0}
+h2{font-size:clamp(32px,5vw,68px);line-height:1.03;letter-spacing:-.035em;margin:14px 0 20px;font-weight:650;max-width:17ch}h2 span{color:var(--mute)}
+h3{font-size:22px;line-height:1.25;margin:0 0 10px;letter-spacing:-.01em}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,46px);align-items:start;margin-top:28px}@media(max-width:920px){.split{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,4vw,64px);margin-top:28px}@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols ul{list-style:none;padding:0;margin:0}.cols li{padding:12px 0;border-top:1px solid var(--line);color:#d5dfe2}
+.cols li b{color:var(--ink)}
+.cap{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:12px 0 0;font-size:13px;color:var(--mute)}
+.truth{font:500 12px/1.4 "Inter",system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;max-width:100%}.truth::before{content:"";width:7px;height:7px;background:currentColor;flex:none}
+.t-real{color:var(--mint)}.t-calc{color:var(--sky)}.t-sim{color:var(--sun)}
+.note{background:#0b1218;border-radius:14px;padding:18px;border:1px solid var(--line);margin-top:16px}.note p{color:#c8d3d7;font-size:15px;margin:0 0 10px}
+.timeline{list-style:none;padding:0;margin:24px 0 0;counter-reset:step}
+.timeline li{position:relative;padding:0 0 22px 46px;border-left:1px solid #2a3a44;margin-left:16px}
+.timeline li:last-child{border-left:0;padding-bottom:0}
+.timeline li::before{counter-increment:step;content:counter(step);position:absolute;left:-17px;top:0;width:32px;height:32px;border-radius:50%;background:#0e1a22;border:1px solid #3b5364;display:flex;align-items:center;justify-content:center;font:600 12px "IBM Plex Mono",monospace;color:var(--sky)}
+.timeline b{display:block;font-size:16px;margin-bottom:2px}.timeline span{color:var(--mute);font-size:14px}
+.timeline code{color:var(--sun);font:12px "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.code{background:#071018;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:260px;overflow:auto;font:12px/1.5 "IBM Plex Mono",monospace;color:#b9c8cf;white-space:pre-wrap;word-break:break-word;margin-top:12px}
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:24px}@media(max-width:820px){.states{grid-template-columns:minmax(0,1fr)}}
+.state{background:#071018;border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}.state b{display:block;font-size:15px;margin-bottom:4px}.state span{font-size:12.5px;color:var(--mute)}
+.ticks{display:inline-flex;gap:3px;margin-top:8px}.ticks i{width:10px;height:10px;border-radius:50%;display:block;background:#3a4b57}.ticks i.gray{background:#93a7b1}.ticks i.blue{background:#4da3ff}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:18px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+.pill{display:inline-block;font:600 11px "IBM Plex Mono",monospace;padding:3px 7px;border-radius:4px;border:1px solid currentColor}.ok{color:var(--mint)}.warn{color:var(--sun)}.bad{color:var(--rose)}.info{color:var(--sky)}
+footer{padding:56px 20px;color:var(--mute);font-size:13px;text-align:center;border-top:1px solid var(--line);margin-top:8vh}footer a{color:var(--mute)}
+@media(max-width:600px){.nav nav{display:none}.hero h1{font-size:clamp(34px,10vw,54px)}.chapter{padding:10vh 0 5vh}}
+.senda-chrome{display:none!important}
+</style>
+<script type="module" src="/senda/app-chrome.mjs"></script></head>
+<body>
+<nav class="nav" aria-label="Navegación">
+  <b>SENDA</b>
+  <nav><a href="/senda">App</a><a href="/senda/centro">Consola</a><a href="/senda/avisos">Avisos</a><a href="#caso">Caso</a><a href="#estados">Estados</a><a href="#piloto">Piloto</a><a href="/senda/europa">10 casos</a><a href="/senda/estado">Evidencia</a></nav>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Producto para salas de emergencia · ejercicio y laboratorio · no es una alerta real</p>
+    <h1>SENDA no sustituye al 112. <em>Le acerca lo que hoy no llega.</em></h1>
+    <p class="lede">Una capa suplementaria: recibe reportes ciudadanos firmados, los agrupa y contrasta, y entrega a la sala un parte CAP 1.2 en modo <b>Exercise/Restricted</b> con auditoría SHA-256. La decisión y la difusión pública siguen siendo del organismo. Sin convenio, no hay CAP Actual ni conexión operativa.</p>
+    <div class="cta"><a class="btn go" href="#caso">Ver el caso reproducible</a><a class="btn" href="/senda/centro">Abrir consola de ejercicio</a><a class="btn" href="#piloto">Piloto 30/60/90</a></div>
+    <div class="metrics" aria-label="Resumen del caso">
+      <div><b>CAP 1.2</b><span>Exercise / Restricted</span></div>
+      <div><b>SHA-256</b><span>auditoría encadenada</span></div>
+      <div><b>0</b><span>alertas públicas automáticas</span></div>
+      <div><b>1</b><span>persona firma la decisión</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="chapter" id="que">
+  <div class="wrap">
+    <p class="num">Qué compra y qué no compra un 112</p>
+    <h2>Una capa de evidencia. <span>No un sustituto del CAD.</span></h2>
+    <div class="cols">
+      <div><h3>Lo que SENDA aporta</h3><ul>
+        <li><b>Reportes firmados</b> de móviles, con seudónimo y posición; no una llamada que se pierde.</li>
+        <li><b>Agrupación y contraste</b> de reportes; el motor declara sus límites y no convierte rumor en alerta.</li>
+        <li><b>Parte CAP 1.2</b> Exercise/Restricted para la sala, con área, urgencia, severidad y parámetros SENDA.</li>
+        <li><b>Auditoría encadenada</b>: cada acción tiene hash; alterar una entrada rompe la cadena.</li>
+        <li><b>Entrega sin cobertura</b> cuando existe un camino: BLE, Wi-Fi Direct, QR, sonido, mula o pasarela; si no hay camino, se dice.</li>
+      </ul></div>
+      <div><h3>Lo que SENDA no es</h3><ul>
+        <li>No es un CAD, ni un sistema 112, ni ES-Alert/NL-Alert; no sustituye la llamada ni la decisión del organismo.</li>
+        <li>No emite CAP Actual ni avisos públicos: el adaptador ciudadano está bloqueado a Exercise.</li>
+        <li>No garantiza cobertura ni entrega sin contactos; no hay 112, satélite o milagros sin el hardware/servicio correspondiente.</li>
+        <li>No está certificado (ENS, ENI, Common Criteria, MCX) ni auditado por un tercero independiente.</li>
+        <li>No usa reconocimiento facial ni de matrículas; no intercepta comunicaciones ajenas.</li>
+      </ul></div>
+    </div>
+    <p class="cap"><span class="truth t-sim">Entorno de ejercicio</span><span class="truth t-calc">hazard-reports.mjs + interop.mjs</span> La integración operativa requiere convenio y un adaptador autenticado del organismo.</p>
+  </div>
+</section>
+
+<section class="chapter" id="caso">
+  <div class="wrap">
+    <p class="num">01 · Caso de éxito reproducible</p>
+    <h2>De un reporte a un parte CAP. <span>Con la huella de cada paso.</span></h2>
+    <p class="lede">Este caso lo genera el código en <code>scripts/demo-112-case.mjs</code> con reportes simulados, el motor real de agrupación/contraste, el exportador CAP y la cadena de auditoría. No es una alerta real: sirve para que un 112 vea el flujo, el formato y la trazabilidad antes de firmar un piloto.</p>
+    <div class="split">
+      <div>
+        <ol class="timeline" id="case-timeline">
+          <li><b>Reportes</b><span id="case-reports">Cargando…</span></li>
+          <li><b>Agrupación y contraste</b><span id="case-assessment">Cargando…</span></li>
+          <li><b>Revisión humana</b><span>El operador del organismo decide; SENDA no firma la alerta.</span></li>
+          <li><b>Parte CAP</b><span id="case-cap">Cargando…</span></li>
+          <li><b>Auditoría</b><span id="case-audit">Cargando…</span></li>
+        </ol>
+        <div class="cta"><button class="btn go" id="download-cap" type="button" disabled>Descargar CAP de ejercicio</button><button class="btn" id="toggle-audit" type="button" disabled>Ver auditoría JSON</button></div>
+        <pre class="code" id="audit-json" hidden></pre>
+      </div>
+      <aside class="note">
+        <h3>Lo que demuestra</h3>
+        <p>Que un reporte ciudadano puede llegar a un parte CAP estructurado y auditable, sin que SENDA se atribuya autoridad pública.</p>
+        <p><b>Estado:</b> <span id="case-state" class="pill info">—</span></p>
+        <p><b>CAP:</b> <span id="case-cap-meta" class="mono">—</span></p>
+        <p><b>Auditoría:</b> <span id="case-audit-meta" class="mono">—</span></p>
+        <p class="cap" style="margin-bottom:0"><span class="truth t-sim">Ejercicio simulado</span><span class="truth t-calc">CAP Exercise/Restricted</span></p>
+      </aside>
+    </div>
+    <p class="cap"><span class="truth t-sim">Reportes simulados</span><span class="truth t-calc">auditoría SHA-256</span> Fuente: <a href="/senda/data/112-case.json">/senda/data/112-case.json</a> · script: <code>scripts/demo-112-case.mjs</code></p>
+  </div>
+</section>
+
+<section class="chapter" id="estados">
+  <div class="wrap">
+    <p class="num">02 · La interfaz no miente</p>
+    <h2>Estados de entrega. <span>Dos ticks azules solo con acuse.</span></h2>
+    <p class="lede">La app puede ser tan simple como WhatsApp, pero los ticks no se regalan. El contrato está en <code>delivery-state.mjs</code>: 0 ticks, 1 tick gris o 2 ticks azules con acuse criptográfico verificado.</p>
+    <div class="states" id="states"></div>
+    <p class="cap"><span class="truth t-calc">delivery-state.mjs</span> Si no hay camino, se muestra «sin camino»; si no hay acuse, no hay dos ticks azules.</p>
+  </div>
+</section>
+
+<section class="chapter" id="piloto">
+  <div class="wrap">
+    <p class="num">03 · Cómo se compra</p>
+    <h2>Piloto 30/60/90. <span>Con el organismo dentro.</span></h2>
+    <p class="lede">La propuesta comercial no es «reemplazar el 112»: es una licencia de la capa de evidencia, la consola de ejercicio y la integración CAP, con un piloto medible y un adaptador autenticado que firma el organismo.</p>
+    <table>
+      <thead><tr><th>Fase</th><th>Qué se hace</th><th>Qué se mide</th><th>Qué no se promete</th></tr></thead>
+      <tbody>
+        <tr><td><b>0–30 días</b></td><td>Consola de ejercicio, CAP Exercise/Restricted, auditoría, dos móviles y un organismo observador.</td><td>Tiempo hasta el parte, integridad de la auditoría, claridad del operador.</td><td>CAP Actual, conexión al CAD ni aviso público.</td></tr>
+        <tr><td><b>31–60 días</b></td><td>Adaptador autenticado del organismo, revisión de seguridad/ENS, pruebas de campo BLE/Wi-Fi Direct y simulación de apagón.</td><td>Entrega con/sin camino, custodia, tasa de falsos positivos, tiempo de operador.</td><td>Certificación ni sustitución de la llamada 112.</td></tr>
+        <tr><td><b>61–90 días</b></td><td>Piloto con un organismo, métricas acordadas y revisión independiente; decisión de compra o prórroga.</td><td>KPIs del piloto y coste por caso/habitante; informe de límites.</td><td>Despliegue nacional sin certificación ni convenio.</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><h3>Modelo comercial, sin cifras inventadas</h3><p>Núcleo y app ciudadana abiertos y gratuitos. Licencia institucional para la consola de coordinación, el relé gestionado y la integración CAP/112; kits de pasarela y formación como servicios. El precio del piloto se cotiza según alcance, integración y certificación; no se publica una cifra sin fuente.</p><p class="cap" style="margin:0"><span class="truth t-sim">Modelo a validar</span><span class="truth t-real">Código abierto verificable</span></p></div>
+  </div>
+</section>
+
+<section class="chapter" id="limites">
+  <div class="wrap">
+    <p class="num">04 · Evidencia y límites</p>
+    <h2>Lo que se puede verificar. <span>Y lo que falta.</span></h2>
+    <table>
+      <thead><tr><th>Afirmación</th><th>Estado</th><th>Dónde se comprueba</th></tr></thead>
+      <tbody>
+        <tr><td>CAP 1.2 Exercise/Restricted y auditoría encadenada</td><td><span class="pill ok">Probado en código</span></td><td><code>demo-112-case.mjs</code>, <code>interop.mjs</code>, <code>hazard-reports.mjs</code></td></tr>
+        <tr><td>Estados sin ticks falsos</td><td><span class="pill ok">Probado en código</span></td><td><code>delivery-state.mjs</code> (10/10)</td></tr>
+        <tr><td>Entrega NL↔SE con pasarela o mula</td><td><span class="pill warn">Condicional al plan</span></td><td><code>temporal-flow.mjs</code>, <code>NL_SE_DEMO_2026-11-30.md</code></td></tr>
+        <tr><td>BLE/Wi-Fi Direct, latencia WAN y campo</td><td><span class="pill bad">No medido</span></td><td>Falta kit de campo con dos móviles</td></tr>
+        <tr><td>Integración operativa con 112 / CAP Actual</td><td><span class="pill bad">Requiere convenio</span></td><td>Adaptador autenticado del organismo</td></tr>
+      </tbody>
+    </table>
+    <p class="cap"><span class="truth t-calc">Código y pruebas</span><span class="truth t-sim">Escenarios</span><span class="truth t-real">Enlaces a evidencia</span> <a href="https://github.com/abrahamhl/civic-relay/blob/master/docs/product/PILOTO_112_2026-11-30.md">Dossier de piloto</a> · <a href="https://github.com/abrahamhl/civic-relay/blob/master/docs/research/NL_SE_DEMO_2026-11-30.md">Demo NL↔SE</a></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>SENDA · prototipo de investigación. No sustituye al 112, ES-Alert ni NL-Alert. Ante peligro inmediato, llama al 112. <a href="/senda">Volver a la app</a> · <a href="/senda/estado">Estado técnico</a></p>
+</footer>
+
+<script type="module" src="/senda/112.mjs"></script>
+</body>
+</html>

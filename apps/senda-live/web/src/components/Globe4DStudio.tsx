@@ -38,10 +38,6 @@ export const Globe4DStudio: React.FC<Props> = ({ onClose, initialRegion = 'valen
   const [selectedSatKey, setSelectedSatKey] = useState<string>('SENTINEL_3A');
   const [satTelemetry, setSatTelemetry] = useState<LookAnglesResult | null>(null);
   const orbitModeRef = useRef<'KEPLER_J2_ILLUSTRATIVE' | 'CINEMATIC_ILLUSTRATIVE'>('KEPLER_J2_ILLUSTRATIVE');
-  const [orbitMode, setOrbitMode] = useState<'SCIENTIFIC_CALCULATED' | 'CINEMATIC_ILLUSTRATIVE'>('CINEMATIC_ILLUSTRATIVE');
-  const [selectedSatKey, setSelectedSatKey] = useState<string>('SENTINEL_3A');
-  const [satTelemetry, setSatTelemetry] = useState<LookAnglesResult | null>(null);
-  const orbitModeRef = useRef<'SCIENTIFIC_CALCULATED' | 'CINEMATIC_ILLUSTRATIVE'>('CINEMATIC_ILLUSTRATIVE');
   const [showObservations, setShowObservations] = useState<boolean>(true);
   const [showUavTactical, setShowUavTactical] = useState<boolean>(true);
   const [showCotsDrones, setShowCotsDrones] = useState<boolean>(true);
@@ -929,7 +925,6 @@ export const Globe4DStudio: React.FC<Props> = ({ onClose, initialRegion = 'valen
                     style={{ background: '#0f2744', color: '#7dd3fc', border: '1px solid #38bdf8', borderRadius: 4, padding: '0.15rem 0.3rem', fontSize: '0.68rem', fontWeight: 700 }}
                   >
                     <option value="KEPLER_J2_ILLUSTRATIVE">Órbitas ilustrativas (Kepler/J2)</option>
-                    <option value="SCIENTIFIC_CALCULATED">Kepler/J2 sobre elementos ilustrativos</option>
                     <option value="CINEMATIC_ILLUSTRATIVE">Ilustración Cinematográfica</option>
                   </select>
                 </div>

@@ -16,18 +16,6 @@ const TWO_PI = 2 * Math.PI;
 const SPEED_OF_LIGHT_MS = 299792458;
 
 /**
- * Suma de control TLE estándar: suma de los dígitos de las columnas 1–68, cada '-' cuenta 1,
- * el resto de caracteres cuenta 0; módulo 10 debe igualar el dígito de la columna 69.
- * Misma definición que `TLE_CHECKSUM_VALID` del núcleo (`packages/senda/src/orbital.mjs`, rama
- * claude/pensive-wozniak-tf506e, commit 1d52e6e).
- */
-export const TLE_CHECKSUM_VALID = (line) => {
-  if (typeof line !== 'string' || line.length < 69) return false;
-  let s = 0;
-  for (const c of line.slice(0, 68)) {
-    if (c >= '0' && c <= '9') s += +c;
-    else if (c === '-') s += 1;
-  }
  * Checksum de una línea TLE (módulo 10: suma de dígitos, cada «-» cuenta 1).
  * @param {string} line
  */
