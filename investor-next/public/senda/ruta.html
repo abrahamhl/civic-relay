@@ -50,8 +50,8 @@ canvas{display:block;width:100%;height:min(62vh,520px)}
 <h1>Ruta</h1>
 <p class="sub">Elige por dónde quieres ir, dibuja lo que quieres evitar y mira avisos y cámaras del camino.</p>
 
-<div class="seg" id="tool" role="tablist" aria-label="Qué hace un toque en el mapa">
-  <button data-t="from" class="on">Origen</button><button data-t="to">Destino</button><button data-t="via">Paso</button><button data-t="avoid">Evitar</button><button data-t="report">Aviso</button><button data-t="pan">Mover</button>
+<div class="seg" id="tool" role="group" aria-label="Qué hace un toque en el mapa">
+  <button data-t="from" class="on" aria-pressed="true">Origen</button><button data-t="to">Destino</button><button data-t="via">Paso</button><button data-t="avoid">Evitar</button><button data-t="report">Aviso</button><button data-t="pan">Mover</button>
 </div>
 <div class="map"><canvas id="map" aria-label="Mapa de calles de l'Horta Sud"></canvas>
   <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button></div>

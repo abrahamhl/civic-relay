@@ -209,6 +209,7 @@ function marker(lon, lat, cat, popupHtml, hidden = 0) {
   el.style.zIndex = String(markerZIndex(cat));
   if (hidden > 0) { const b = document.createElement('em'); b.textContent = `+${hidden}`; el.appendChild(b); }
   const m = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]);
+  el.setAttribute('role', 'img'); // MapLibre pone aria-label: con rol de imagen es válido (axe aria-prohibited-attr)
   if (popupHtml) m.setPopup(new maplibregl.Popup({ offset: 18, maxWidth: '260px' }).setHTML(popupHtml + (hidden > 0 ? `<br><small>Hay ${hidden} aviso(s) más justo aquí: acerca el mapa para verlos.</small>` : '')));
   return m.addTo(st.map);
 }
@@ -288,6 +289,7 @@ function drawMarkers(force = true) {
       const how = c.state === 'CORROBORATED' ? `confirmado por ${c.devices} móviles SENDA distintos` : 'un solo móvil: probable, sin confirmar';
       const pos = c.sigmaM != null ? `posición combinada de ${c.devices} GPS ± ${c.sigmaM} m` : 'posición media (algún aviso llegó sin su precisión GPS)';
       const html = `<b>Accidente · ×${c.devices}</b><br><small>${how}<br>${pos}${c.lane ? `<br>Vehículo ${esc(LANE_SAY[c.lane] ?? c.lane)} (declarado)` : ''}${c.needHelp ? `<br><b>${c.needHelp} piden ayuda</b>` : ''}${c.ok ? `<br>${c.ok} dicen estar bien` : ''}<br>Satélite: no se usa para confirmar; las imágenes públicas (Sentinel-2, 10 m por píxel) no distinguen coches ni se piden al momento.</small>`;
+      el.setAttribute('role', 'img');
       const mk = new maplibregl.Marker({ element: el }).setLngLat([c.lon, c.lat]).setPopup(new maplibregl.Popup({ offset: 20, maxWidth: '270px' }).setHTML(html)).addTo(st.map);
       mk.getElement().style.zIndex = String(markerZIndex('ACCIDENTE') + 1); markers.push(mk);
     }

@@ -30,10 +30,10 @@ const css = `
   height:48px;padding:0 10px;background:rgba(10,12,16,.9);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   border-bottom:.5px solid rgba(84,84,88,.6);font:15px/1 Inter,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;color:#fff}
 .senda-chrome.web{position:relative;height:42px;background:#0c0e13}
-.senda-chrome a.back{display:inline-flex;align-items:center;gap:3px;color:#ff8f74;text-decoration:none;padding:8px 6px;font-size:15px;font-weight:600;justify-self:start}
+.senda-chrome a.back{display:inline-flex;align-items:center;gap:3px;color:#ff8f74;text-decoration:none;padding:8px 6px;min-height:44px;font-size:15px;font-weight:600;justify-self:start}
 .senda-chrome a.back svg{width:18px;height:18px}
 .senda-chrome b{font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw;text-align:center}
-.senda-chrome button.gbtn{justify-self:end;border:.5px solid rgba(255,255,255,.18);background:#1c1c1e;color:#91d7e8;border-radius:999px;padding:6px 11px;font:600 12.5px/1 Inter,-apple-system,system-ui,sans-serif;cursor:pointer;min-height:30px}
+.senda-chrome button.gbtn{justify-self:end;border:.5px solid rgba(255,255,255,.18);background:#1c1c1e;color:#91d7e8;border-radius:999px;padding:10px 13px;font:600 12.5px/1 Inter,-apple-system,system-ui,sans-serif;cursor:pointer;min-height:40px}
 html.in-app [data-legacy-nav]>a.pill,html.in-app [data-legacy-nav]>.back-app,html.in-app [data-legacy-nav]>[data-senda-guide]{display:none!important}
 .senda-chrome .gspace{justify-self:end;width:1px}
 dialog.senda-gdlg{background:#15181e;color:#f3f5f7;border:.5px solid rgba(255,255,255,.16);border-radius:20px;max-width:520px;width:92vw;padding:20px;font:15px/1.45 Inter,-apple-system,system-ui,sans-serif;box-shadow:0 24px 64px rgba(0,0,0,.75)}
