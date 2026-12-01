@@ -42,6 +42,8 @@ Orden del MVP: **gratis y sin aparatos primero**; los módulos de pago o con con
 
 Conclusión honesta: **un toque del usuario** para aceptar la red y, si hay portal, aceptar sus condiciones. SENDA no se conecta a escondidas ni salta portales: sería ilegal o contrario a las normas del sistema.
 
+**Corrección de transporte aplicada (2026-12-01):** el filtro de red del APK (`NetAllow`) bloqueaba con 404 el relé HTTP de SENDA, porque su host no estaba en la lista. Ahora permite **solo** las rutas exactas de la API del relé (`/sync`, `/health`, `/events`, `/nostr-sync`) por HTTPS en el puerto 443, en el host que se configure. El contenido va cifrado de extremo a extremo. `NetAllowTest`: 39/39 en la JVM. Los WebSocket Nostr no pasan por ese filtro (según el comportamiento documentado de WebView; **no verificado en dispositivo**).
+
 **Corrección de veracidad aplicada (2026-12-01):** las probabilidades `p` de `bearers.mjs` son previos de planificación **sin fuente**. Desde este commit, `planMultiBearer` devuelve `basis: 'SIMULATION'` salvo que quien llama aporte las `p` medidas de todos los portadores usados (`basis: 'MEASURED'`). Prueba: `packages/senda/tests/bearers-basis.test.mjs`. Las `p` reales saldrán de las pruebas de campo (§6).
 
 ## 4. Opciones para el relé (de gratis a módulo de pago)
@@ -65,6 +67,7 @@ Sin un relé alcanzable, la pasarela oportunista funciona dentro de un país per
 | 1 | **Clave de firma del APK** | El APK publicado está firmado con la clave de pruebas pública (`senda-test`). Cualquiera podría firmar una «actualización» que se instale encima. Además ese APK es anterior al escáner y a las últimas correcciones | Crear una clave de publicación y guardarla en los secretos de GitHub; después borro la release antigua y publico una nueva con el commit del MVP |
 | 2 | **Relé (§4)** | Sin relé propio, la prueba entre países depende de terceros | Elegir A / B / C / D; si D, contratar y darme acceso |
 | 3 | **Testers y móviles** | El validador exige modelo, versión de Android, país, consentimiento y firma de cada uno | Lista: seudónimo, país (ES/SE/DE/NL), modelo y versión de Android |
+| 3b | **APK correcto para testers** | La versión *base* no tiene permiso INTERNET (por diseño): no puede usar Wi-Fi abierta, pasarelas ni relés. Para el MVP, los testers instalan la versión **play** | Confirmar que se reparte el APK *play* |
 | 4 | **Consentimiento** | RGPD y regla del kit | Que cada tester firme el texto de consentimiento del kit |
 
 ## 6. Plan de pruebas de campo (solo móviles reales; evidencia → `evidence/field/AAAA-MM-DD/` → `scripts/validate-field-evidence.mjs`)
