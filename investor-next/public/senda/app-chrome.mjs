@@ -14,7 +14,7 @@ const cleanPage = () => {
 
 const page = cleanPage();
 const isAppShell = page === 'app';
-const isFullBleed = ['conducir', 'escaner', 'alrededor', 'explica', 'index', 'app'].includes(page);
+const isFullBleed = ['conducir', 'escaner', 'medir', 'alrededor', 'explica', 'index', 'app'].includes(page);
 
 if (inApp && !isAppShell) {
   try { sessionStorage.setItem('senda.inApp', '1'); } catch { /* sin almacenamiento */ }
