@@ -306,10 +306,16 @@ function calibrateOneMeter(v) {
 }
 
 // ── Calibración: paso y campo de visión ─────────────────────────────────────
+const CAPS = (() => { try { return JSON.parse(N?.radioCaps?.() ?? 'null'); } catch { return null; } })();
+function capsHtml() {
+  if (!CAPS) return '<div><b>—</b><span>capacidades: solo en la app Android</span></div>';
+  const y = (v) => (v ? 'sí' : 'no');
+  return `<div><b>${y(CAPS.wifiRtt)}</b><span>Wi-Fi RTT (tiempo de vuelo)</span></div><div><b>${y(CAPS.uwb)}</b><span>UWB</span></div><div><b>${y(CAPS.leCodedPhy)}</b><span>Bluetooth largo alcance (Coded)</span></div><div><b>${y(CAPS.wifiAware)}</b><span>Wi-Fi Aware</span></div><div><b>${CAPS.sdk ?? '–'}</b><span>Android API · ${esc(CAPS.model ?? '')}</span></div>`;
+}
 function paintCal() {
   $('#calState').innerHTML = `<div><b>${st.stepM ? st.stepM.stepM.toFixed(2) + ' m' : '—'}</b><span>paso ${st.stepM ? '(' + st.stepM.steps + ' pasos, ' + st.stepM.distanceM + ' m)' : 'sin calibrar'}</span></div>`
     + `<div><b>${st.fovDeg ? Math.round(st.fovDeg) + '°' : '—'}</b><span>campo de visión ${st.fovDeg ? 'medido' : 'sin medir'}</span></div>`
-    + `<div><b>${st.env ? 'n ' + st.env.n : '—'}</b><span>${st.env ? `σ ${st.env.sigmaDb} dB · ${st.env.emitters} emisores` : 'entorno sin medir'}</span></div>`;
+    + `<div><b>${st.env ? 'n ' + st.env.n : '—'}</b><span>${st.env ? `σ ${st.env.sigmaDb} dB · ${st.env.emitters} emisores` : 'entorno sin medir'}</span></div>` + capsHtml();
 }
 $('#calStep').addEventListener('click', () => {
   const b = $('#calStep');

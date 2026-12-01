@@ -438,6 +438,11 @@ export const GUIDES = Object.freeze({
     ['Pulsa «Ejecutar la demostración» para correr WebCrypto paso a paso en tu navegador.', 'Mira los tres vídeos cortos reales de Mensaje, Avisos→Centro y Atlas.', 'Revisa la lista honesta de lo que todavía falta validar en campo.'],
     'Demuestra el software real en el navegador; las pruebas de campo físicas siguen pendientes.', 'explica'),
 
+  medir: g('mando', 'core', 'CALCULO', 'Cómo mide SENDA',
+    'Explica con piezas vivas cómo SENDA avisa antes (DGT y balizas V16 medidas) y cómo sitúa aparatos por intensidad, tiempo de vuelo y eco acústico, con el mismo código que la app.',
+    ['Mira las barras del capítulo 01: avisos del feed real antes y después de la corrección.', 'En 02 toca el plano o pulsa «Recorrido en L» y cambia a tiempo de vuelo para comparar.', 'En 03 mueve la distancia y pulsa «Emitir»; quita el termómetro para ver el intervalo.'],
+    'Los capítulos 02 y 03 son simulaciones con el cálculo real; solo el 01 son datos medidos.', 'escaner'),
+
   explica: g('mando', 'core', 'REAL', 'SENDA explicado en 8 capítulos',
     'Experiencia visual de referencia («El ojo, El camino, El mando, Los sentidos, Drones, Sinestesia, Plataforma, Europa») con conmutador Guía / Ciencia.',
     ['Recorre los capítulos de arriba a abajo pulsando cada pieza interactiva.', 'Usa el botón «Guía / Ciencia» arriba para alternar entre explicación llana y ecuaciones MathML.', 'Prueba el módem por sonido y el paso real de la ISS en el capítulo de Sinestesia.'],
