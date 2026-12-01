@@ -460,9 +460,18 @@ export function serializeBundlePacket(packet, { from = null, now = Date.now(), p
 }
 
 /** Archivo portátil `.senda` (para Quick Share / AirDrop / Bluetooth / USB / correo). */
+/**
+ * Auditoría P2-2: exportar a fichero NO descuenta copias (un fichero puede no llegar nunca a nadie).
+ * Quien sepa que el paquete fue entregado usa `reserveBundleFile` y llama a `commit()` tras el ACK.
+ */
 export function exportBundleFile(store, { now = Date.now(), peerSummary = { owner: null, ids: [], receipts: [] }, maxBytes = 4 * 1024 * 1024, firstHopEscape = false } = {}) {
-  const p = store.prepareFor(peerSummary, { now, maxBytes, firstHopEscape });
-  return serializeBundlePacket(p, { from: store.owner, now });
+  return reserveBundleFile(store, { now, peerSummary, maxBytes, firstHopEscape }).text;
+}
+
+/** Como `exportBundleFile`, pero devuelve la reserva: `commit()` solo cuando el par confirme. */
+export function reserveBundleFile(store, { now = Date.now(), peerSummary = { owner: null, ids: [], receipts: [] }, maxBytes = 4 * 1024 * 1024, firstHopEscape = false } = {}) {
+  const r = store.reserveFor(peerSummary, { now, maxBytes, firstHopEscape });
+  return { text: serializeBundlePacket(r, { from: store.owner, now }), commit: r.commit, rollback: r.rollback, committed: r.committed };
 }
 
 export async function importBundleFile(store, text, { now = Date.now() } = {}) {
