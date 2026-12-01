@@ -151,8 +151,8 @@ function render() {
   $('#k-src').textContent = `${liveOk + snapOk}/5`;
   const isLive = S.liveAt && Date.now() - S.liveAt < 6 * 60_000;
   $('#dot').className = $('#dot2').className = `dot${isLive ? ' on' : ''}`;
-  const t = (d) => new Date(d).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  $('#livetxt').textContent = isLive ? `En vivo · ${t(S.liveAt)} · avisos oficiales de las ${t(S.snapAt)}` : S.snapAt ? `Instantánea de las ${t(S.snapAt)} · en vivo no disponible` : 'Cargando…';
+  const t = (d) => { const x = new Date(d), hm = x.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); return x.toDateString() === new Date().toDateString() ? hm : `${x.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })} ${hm}`; }; // la copia puede ser de otro día: se dice cuál
+  $('#livetxt').textContent = isLive ? `En vivo · ${t(S.liveAt)} · avisos oficiales (copia) del ${t(S.snapAt)}` : S.snapAt ? `Instantánea del ${t(S.snapAt)} · en vivo no disponible` : 'Cargando…';
   $('#tklabel').textContent = isLive ? 'En vivo' : 'Instantánea';
   const order = (a) => (S.newIds.has(a.id) ? 0 : a._phase === 'ACTIVE' ? 1 : a._phase === 'FORECAST' ? 2 : 3);
   const sorted = [...list].sort((a, b) => order(a) - order(b) || Date.parse(b.onset ?? b.sent ?? 0) - Date.parse(a.onset ?? a.sent ?? 0));
@@ -163,6 +163,7 @@ function render() {
   $('#tk').innerHTML = html + '<span>·</span>' + html;
   rebuildZones(list);
   S.visible = list;
+  S.drawOrder = [...list].sort((a, b) => size(a) - size(b)); // los puntos grandes (más graves) se pintan al final, encima
 }
 $('#filters').addEventListener('change', (e) => { const f = e.target.dataset.f; if (f) { S.filters[f] = e.target.checked; render(); } });
 $('#region').addEventListener('click', (e) => { const r = e.target.dataset.r; if (!r) return; for (const b of $('#region').children) b.classList.toggle('on', b === e.target); flyTo(PRESET[r].lat, PRESET[r].lon, PRESET[r].dist); });
@@ -227,7 +228,12 @@ function pick(e) {
 
 /* ───────────── Bucle ───────────── */
 function size(a) { if (a.magnitude != null && Number.isFinite(a.magnitude)) return 2.5 + Math.max(0, a.magnitude - 2.5) * 2.2; return { EXTREME: 8, SEVERE: 6.5, MODERATE: 5, MINOR: 4 }[a.severity] ?? 4; }
+let onScreen = true, looping = true;
+new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; wake(); }).observe(gl);
+document.addEventListener('visibilitychange', wake);
+function wake() { if (!looping && onScreen && !document.hidden) { looping = true; requestAnimationFrame(frame); } }
 function frame(now) {
+  if (!onScreen || document.hidden) { looping = false; return; } // no se gasta batería dibujando un globo que no se ve
   if (autoSpin) target.lon += 0.02;
   if (target.dist < 2.2) wantHiRes();
   earthMat.color.setScalar(S.act ? 0.55 : 0.84);
@@ -237,7 +243,7 @@ function frame(now) {
   renderer.render(scene, camera);
   const W2 = gl.clientWidth, H2 = gl.clientHeight; octx.clearRect(0, 0, W2, H2);
   const t = now / 1000;
-  for (const a of S.visible ?? []) {
+  for (const a of S.drawOrder ?? []) {
     const p = toScreen(a.point.lat, a.point.lon); if (p.facing < 0.08) continue;
     const c = colorOf(a), r0 = size(a) * (view.dist < 2 ? 1.25 : 1);
     const recent = S.newIds.has(a.id) || a._phase === 'ACTIVE' || (a.onset && Date.now() - Date.parse(a.onset) < 3 * 3600_000 && a._phase === 'OBSERVED');

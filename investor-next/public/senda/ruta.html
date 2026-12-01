@@ -45,6 +45,7 @@ canvas{display:block;width:100%;height:min(62vh,520px)}
 #cam-v,#cam-c{width:100%;display:block}#cam-c{position:absolute;inset:0;height:100%}#cam-msg{color:var(--l2);margin:0;font-size:14px}
 .verdict{display:flex;gap:12px;align-items:center;background:var(--g1);border-radius:12px;padding:12px}.verdict svg{width:34px;height:34px;flex:none}
 .ok{color:var(--menta)}.ko{color:var(--rosa)}
+.maplg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 2px 0;font-size:12px;color:#93a7b1;line-height:1.4}.maplg span{display:inline-flex;align-items:center;gap:6px}.maplg i{width:10px;height:10px;flex:none}
 </style><script type="module" src="/senda/app-chrome.mjs"></script></head><body><main>
 <h1>Ruta</h1>
 <p class="sub">Elige por dónde quieres ir, dibuja lo que quieres evitar y mira avisos y cámaras del camino.</p>
@@ -55,6 +56,7 @@ canvas{display:block;width:100%;height:min(62vh,520px)}
 <div class="map"><canvas id="map" aria-label="Mapa de calles de l'Horta Sud"></canvas>
   <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button></div>
   <div class="hint" id="hint">Toca el mapa para poner el origen.</div></div>
+<p class="maplg" aria-label="Qué es cada color del mapa"><span><i style="background:#34d399;border-radius:50%"></i>A origen</span><span><i style="background:#ff7756;border-radius:50%"></i>B destino</span><span><i style="background:#ff7756"></i>Ruta elegida</span><span><i style="background:rgba(145,215,232,.7)"></i>Otra ruta</span><span><i style="background:rgba(10,132,255,.6)"></i>Agua observada · Copernicus EMS, DANA oct. 2024 (dato real)</span><span><i style="background:#ff5b6e;border-radius:50%"></i>Aviso de personas, sin verificar</span><span><i style="background:#fbbf24"></i>Zona a evitar / punto de paso</span></p>
 
 <div class="kinds" id="kinds" hidden></div>
 <button class="btn pri voice" id="voice"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="voiceTxt">Aviso por voz</span></button>

@@ -42,6 +42,7 @@ import { summarizeScan, radarPoints, drawSignalRadarPro, drawHistory, blipKey } 
 import { MAP_STYLES, styleFor, orthoCovers, circlePolygon, TERRAIN_SOURCE, legendCss } from './core/map-style.mjs';
 import { analyzeRouteCurvesAhead, PUBLISHED_SURFACE_PRESETS, PUBLISHED_VEHICLE_PROFILES } from './core/drive-copilot-physics.mjs';
 import { composeProximityMessage } from './core/drive-community-calibration.mjs';
+import { markerZIndex, declutter, toFeatureCollection, clusterSource, clusterLayers, resolveLayers, storeLayers, legendEntries, gpsHelp, BASIS, sortForDrawing } from './core/map-cluster.mjs';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -137,11 +138,12 @@ async function initMap() {
   map.on('load', () => {
     st.mapOk = true; clearTimeout(t);
     $('#map')?.classList.add('ready');
-    ensureRouteLayers(map);
+    ensureRouteLayers(map); ensurePoiLayers(map);
     if (st.lastFix) onPos(st.lastFix);
     drawMarkers(true);
   });
-  map.on('style.load', () => { if (st.mapOk) { ensureRouteLayers(map); drawMarkers(true); } ensureMeLayers(map); applyMapDetails(); });
+  map.on('style.load', () => { if (st.mapOk) { ensureRouteLayers(map); ensurePoiLayers(map); drawMarkers(true); } ensureMeLayers(map); applyMapDetails(); });
+  bindPoiEvents(map);
   map.addControl(new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }), 'top-right'); // brújula: toca para volver al norte
   map.on('dragstart', () => { st.follow = false; });
   let mv; map.on('moveend', () => { clearTimeout(mv); mv = setTimeout(() => drawMarkers(false), 300); });
@@ -197,15 +199,61 @@ async function loadPmTilesFile(file) {
 }
 
 // ── Marcadores: incidencias DGT, cámaras DGT y avisos de SENDA (cada tipo con su color e icono) ──
+// Orden de lectura (map-cluster.mjs): lo peligroso SIEMPRE encima. Cámaras y radares (miles de puntos) van como
+// capas WebGL agrupadas por MapLibre, por debajo de la ruta; avisos e incidencias van como marcadores DOM encima,
+// despejados en pantalla (en cada celda queda el más grave, con «+N» si tapa otros).
 let markers = [], lastMarkerCenter = null, lastMarkerZoom = null;
-function marker(lon, lat, cat, popupHtml) {
-  const el = document.createElement('div'); el.innerHTML = markerSvg(cat, cat === 'CAMARA' ? 26 : 34); el.style.cursor = 'pointer'; el.dataset.cat = cat;
+const RADAR_COLOR = '#5856d6';
+function marker(lon, lat, cat, popupHtml, hidden = 0) {
+  const el = document.createElement('div'); el.innerHTML = markerSvg(cat, 34); el.style.cursor = 'pointer'; el.dataset.cat = cat; el.className = 'hz-mk';
+  el.style.zIndex = String(markerZIndex(cat));
+  if (hidden > 0) { const b = document.createElement('em'); b.textContent = `+${hidden}`; el.appendChild(b); }
   const m = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]);
-  if (popupHtml) m.setPopup(new maplibregl.Popup({ offset: 18, maxWidth: '260px' }).setHTML(popupHtml));
+  if (popupHtml) m.setPopup(new maplibregl.Popup({ offset: 18, maxWidth: '260px' }).setHTML(popupHtml + (hidden > 0 ? `<br><small>Hay ${hidden} aviso(s) más justo aquí: acerca el mapa para verlos.</small>` : '')));
   return m.addTo(st.map);
+}
+const camPopup = (c) => {
+  const srcInfo = st.camSources?.[c.src] ?? { name: c.src, license: '' }, img = c.img ? `${c.img}${c.img.includes('?') ? '&' : '?'}t=${Math.floor(Date.now() / 60000)}` : null;
+  const body = img ? `<img src="${esc(img)}" alt="Imagen de la cámara" style="width:100%;border-radius:8px;margin-top:6px"><small>${esc(srcInfo.name)} · ${esc(srcInfo.license)} · imagen del momento si hay red</small>`
+    : `<small>${esc(srcInfo.name)} publica solo la ubicación${c.page ? ` · <a href="${esc(c.page)}" target="_blank" rel="noopener">ver la emisión oficial</a>` : ''}<br>${esc(srcInfo.license)}</small>`;
+  return `<b>Cámara · ${esc(c.cc)}</b>${c.name ? ` · ${esc(c.name)}` : ''}${c.road && !String(c.name ?? '').includes(c.road) ? ` · ${esc(c.road)}` : ''}<br>${body}`;
+};
+const radarPopup = (rd) => `<b>${rd.kind === 'section' ? 'Radar de tramo' : 'Radar fijo'} oficial</b>${rd.road ? ` · ${esc(rd.road)}` : ''}${rd.maxspeed ? ` · ${rd.maxspeed} km/h` : ''}<br><small>${esc(String(rd.src ?? '').toUpperCase())} · publicado oficialmente (solo fijos y tramo)</small>`;
+// Capas agrupadas (cámaras y radares): se crean en cada estilo y se actualizan sus datos sin rehacer nada más.
+const POI = { cams: { color: CATEGORIES.CAMARA.color, data: () => toFeatureCollection(st.cams) }, radars: { color: RADAR_COLOR, data: () => toFeatureCollection(st.radars) } };
+function ensurePoiLayers(map) {
+  if (!map?.getSource) return;
+  const withCounts = !!map.getStyle()?.glyphs; // sin tipografías (mapa .pmtiles offline) no hay número: solo el círculo
+  const before = map.getLayer('route-casing') ? 'route-casing' : undefined; // por debajo de la ruta y de los avisos
+  for (const [id, p] of Object.entries(POI)) {
+    if (map.getSource(id)) continue;
+    map.addSource(id, clusterSource(p.data(), { radius: 52, clusterMaxZoom: 14 }));
+    for (const l of clusterLayers(id, { color: p.color, minzoom: 9, withCounts })) map.addLayer(l, before);
+  }
+  applyPoiVisibility();
+}
+function applyPoiVisibility() {
+  const m = st.map; if (!m?.getLayer) return; const L = mapDetails();
+  const vis = { cams: L.cams, radars: L.radar && st.mode === 'car' };
+  for (const id of Object.keys(POI)) for (const suf of ['groups', 'one', 'count']) { try { if (m.getLayer(`${id}-${suf}`)) m.setLayoutProperty(`${id}-${suf}`, 'visibility', vis[id] ? 'visible' : 'none'); } catch { /* */ } }
+}
+function refreshPoiData(id) { try { st.map?.getSource?.(id)?.setData(POI[id].data()); } catch { /* estilo aún cargando */ } }
+function bindPoiEvents(map) {
+  for (const id of Object.keys(POI)) {
+    map.on('click', `${id}-groups`, async (e) => { // tocar un grupo acerca el mapa hasta separarlo
+      const f = e.features?.[0]; if (!f) return;
+      try { const z = await map.getSource(id).getClusterExpansionZoom(f.properties.cluster_id); map.easeTo({ center: f.geometry.coordinates, zoom: z + 0.2 }); st.follow = false; } catch { /* */ }
+    });
+    map.on('click', `${id}-one`, (e) => {
+      const f = e.features?.[0]; if (!f) return; const item = (id === 'cams' ? st.cams : st.radars)[f.properties.i]; if (!item) return;
+      new maplibregl.Popup({ offset: 10, maxWidth: '270px' }).setLngLat(f.geometry.coordinates).setHTML(id === 'cams' ? camPopup(item) : radarPopup(item)).addTo(map);
+    });
+    for (const suf of ['groups', 'one']) { map.on('mouseenter', `${id}-${suf}`, () => { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', `${id}-${suf}`, () => { map.getCanvas().style.cursor = ''; }); }
+  }
 }
 function drawMarkers(force = true) {
   if (!st.mapOk) return drawRadar();
+  applyPoiVisibility();
   const c = st.map.getCenter(), z = st.map.getZoom(), curCenter = [c.lng, c.lat];
   if (!force && lastMarkerCenter && haversineM(lastMarkerCenter, curCenter) < 250 && Math.abs(z - (lastMarkerZoom ?? z)) < 0.4) return;
   lastMarkerCenter = curCenter; lastMarkerZoom = z;
@@ -214,22 +262,20 @@ function drawMarkers(force = true) {
   const L = mapDetails();
   // Con el mapa alejado solo lo grave (como las apps de mapas): evita cientos de iconos amontonados
   const SEV = { ACCIDENTE: 4, CORTE: 4, PARADO: 3, ANIMAL: 3, PELIGRO: 3, TRAFICO: 2, OBRAS: 1, CLIMA: 1 };
-  const minSev = z >= 10 ? 0 : z >= 8 ? 3 : z >= 6 ? 4 : 99, maxInc = z >= 10 ? 400 : 60;
-  const incs = L.inc ? activeIncidents().filter((i) => i.lat != null && inView(i.lon, i.lat)).map((i) => ({ i, cat: i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i) })).filter((x) => (SEV[x.cat] ?? 1) >= minSev).sort((a, b) => (SEV[b.cat] ?? 1) - (SEV[a.cat] ?? 1)).slice(0, maxInc) : [];
-  for (const { i } of incs) {
+  const minSev = z >= 10 ? 0 : z >= 8 ? 3 : z >= 6 ? 4 : 99;
+  const items = [];
+  if (L.inc) for (const i of activeIncidents()) {
+    if (i.lat == null || !inView(i.lon, i.lat)) continue;
     const cat = i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i);
-    markers.push(marker(i.lon, i.lat, cat, `<b>${esc(i.type === 'BridgeOpening' ? 'Puente levadizo' : CATEGORIES[cat].label)}</b> · ${esc(i.road ?? '')}<br><small>${esc(i.type)} / ${esc(i.cause ?? '')}<br>${esc(activeIncSource())}</small>`));
+    if ((SEV[cat] ?? 1) < minSev) continue;
+    items.push({ cat, lon: i.lon, lat: i.lat, html: `<b>${esc(i.type === 'BridgeOpening' ? 'Puente levadizo' : CATEGORIES[cat].label)}</b> · ${esc(i.road ?? '')}<br><small>${esc(i.type)} / ${esc(i.cause ?? '')}<br>${i.v16 ? 'Señalizado con baliza V16 · ' : ''}${esc(activeIncSource())}${(st.region === 'NL' ? st.nlIncMeta : st.incMeta)?.live ? '' : ' · copia guardada: puede que ya no esté'}</small>` });
   }
-  if (st.map.getZoom() >= 10) {
-    if (L.cams) { let nCam = 0; for (const c of st.cams) if (inView(c.lon, c.lat) && nCam++ < 150) { // como mucho 150 en pantalla: el mapa sigue fluido
-      const srcInfo = st.camSources?.[c.src] ?? { name: c.src, license: '' }, img = c.img ? `${c.img}${c.img.includes('?') ? '&' : '?'}t=${Math.floor(Date.now() / 60000)}` : null;
-      const body = img ? `<img src="${esc(img)}" alt="Imagen de la cámara" style="width:100%;border-radius:8px;margin-top:6px"><small>${esc(srcInfo.name)} · ${esc(srcInfo.license)} · imagen en vivo si hay red</small>`
-        : `<small>${esc(srcInfo.name)} publica solo la ubicación${c.page ? ` · <a href="${esc(c.page)}" target="_blank" rel="noopener">ver la emisión oficial</a>` : ''}<br>${esc(srcInfo.license)}</small>`;
-      markers.push(marker(c.lon, c.lat, 'CAMARA', `<b>Cámara · ${esc(c.cc)}</b>${c.name ? ` · ${esc(c.name)}` : ''}${c.road && !String(c.name ?? '').includes(c.road) ? ` · ${esc(c.road)}` : ''}<br>${body}`));
-    } }
-    if (L.radar && st.mode === 'car') for (const rd of st.radars) if (inView(rd.lon, rd.lat))
-      markers.push(marker(rd.lon, rd.lat, 'CAMARA', `<b>${rd.kind === 'section' ? 'Radar de tramo' : 'Radar fijo'} oficial</b>${rd.road ? ` · ${esc(rd.road)}` : ''}${rd.maxspeed ? ` · ${rd.maxspeed} km/h` : ''}<br><small>${esc(String(rd.src).toUpperCase())} · publicado oficialmente (solo fijos y tramo)</small>`));
+  if (L.senda) for (const r of reports()) if (r.kind !== 'accidente' && inView(r.lon, r.lat)) {
+    const cat = FROM_REPORT[r.kind] ?? 'PELIGRO';
+    items.push({ cat, lon: r.lon, lat: r.lat, html: `<b>${esc(REPORT_KINDS[r.kind]?.label ?? r.kind)}</b><br><small>Aviso de SENDA · ${new Date(r.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${r.verified ? 'visto con cámara' : 'sin verificar'}</small>` });
   }
+  const { shown } = declutter(items, (it) => st.map.project([it.lon, it.lat]), { cellPx: 40 });
+  for (const s of shown) markers.push(marker(s.item.lon, s.item.lat, s.item.cat, s.item.html, s.hidden));
   if (L.senda) {
     // Accidentes: un solo icono por accidente con «×N» móviles (no N iconos). Agrupación = las mismas reglas que ya fusionan avisos compartidos.
     const dets = [];
@@ -242,31 +288,28 @@ function drawMarkers(force = true) {
       const how = c.state === 'CORROBORATED' ? `confirmado por ${c.devices} móviles SENDA distintos` : 'un solo móvil: probable, sin confirmar';
       const pos = c.sigmaM != null ? `posición combinada de ${c.devices} GPS ± ${c.sigmaM} m` : 'posición media (algún aviso llegó sin su precisión GPS)';
       const html = `<b>Accidente · ×${c.devices}</b><br><small>${how}<br>${pos}${c.lane ? `<br>Vehículo ${esc(LANE_SAY[c.lane] ?? c.lane)} (declarado)` : ''}${c.needHelp ? `<br><b>${c.needHelp} piden ayuda</b>` : ''}${c.ok ? `<br>${c.ok} dicen estar bien` : ''}<br>Satélite: no se usa para confirmar; las imágenes públicas (Sentinel-2, 10 m por píxel) no distinguen coches ni se piden al momento.</small>`;
-      markers.push(new maplibregl.Marker({ element: el }).setLngLat([c.lon, c.lat]).setPopup(new maplibregl.Popup({ offset: 20, maxWidth: '270px' }).setHTML(html)).addTo(st.map));
+      const mk = new maplibregl.Marker({ element: el }).setLngLat([c.lon, c.lat]).setPopup(new maplibregl.Popup({ offset: 20, maxWidth: '270px' }).setHTML(html)).addTo(st.map);
+      mk.getElement().style.zIndex = String(markerZIndex('ACCIDENTE') + 1); markers.push(mk);
     }
   }
-  if (L.senda) for (const r of reports()) if (r.kind !== 'accidente' && inView(r.lon, r.lat)) {
-    const cat = FROM_REPORT[r.kind] ?? 'PELIGRO';
-    markers.push(marker(r.lon, r.lat, cat, `<b>${esc(REPORT_KINDS[r.kind]?.label ?? r.kind)}</b><br><small>Aviso de SENDA · ${new Date(r.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${r.verified ? 'visto con cámara' : 'sin verificar'}</small>`));
-  }
+  st.markerStats = { domMarkers: markers.length, candidates: items.length };
 }
-
 // ── Incidencias ES (DGT) + NL (NDW DATEX II v3 CC0: SRTI, brugopeningen, afsluitingen) ──
 async function loadIncidents() {
   if (window.SendaNative) {
-    try { const r = await fetch('/senda/live/dgt-incidencias.xml', { cache: 'no-store' }); if (r.ok) { st.incidents = parseDatex2(await r.text()); st.incSource = `DGT en vivo ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; drawMarkers(true); return updateCorridor(); } } catch { /* copia */ }
+    try { const r = await fetch('/senda/live/dgt-incidencias.xml', { cache: 'no-store' }); if (r.ok) { st.incidents = parseDatex2(await r.text()); st.incSource = `DGT en vivo ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; st.incMeta = { live: true, atUtc: new Date().toISOString() }; drawMarkers(true); return updateCorridor(); } } catch { /* copia */ }
   }
-  try { const d = await (await fetch('/senda/data/referencias/dgt_incidencias.json')).json(); st.incidents = Object.values(d).find(Array.isArray) ?? []; st.incSource = `DGT, copia del ${new Date(d.descargadoUTC).toLocaleDateString('es-ES')}`; } catch { st.incSource = 'sin incidencias'; }
+  try { const d = await (await fetch('/senda/data/referencias/dgt_incidencias.json')).json(); st.incidents = Object.values(d).find(Array.isArray) ?? []; st.incSource = `DGT, copia del ${new Date(d.descargadoUTC).toLocaleDateString('es-ES')}`; st.incMeta = { live: false, atUtc: d.descargadoUTC }; } catch { st.incSource = 'sin incidencias'; }
   drawMarkers(true); updateCorridor();
 }
 fetch('/senda/data/referencias/nl_ndw_incidencias.json').then((r) => r.json()).then((d) => {
   st.nlIncidents = Array.isArray(d.incidencias) ? d.incidencias.map(ndwToIncident) : [];
-  st.nlIncSource = `NDW NL (CC0), ${new Date(d.descargadoUTC).toLocaleDateString('es-ES')}`;
+  st.nlIncSource = `NDW NL (CC0), ${new Date(d.descargadoUTC).toLocaleDateString('es-ES')}`; st.nlIncMeta = { live: false, atUtc: d.descargadoUTC };
   drawMarkers(); updateCorridor();
 }).catch(() => {});
 // Cámaras públicas de fuentes oficiales (DGT, Madrid, Euskadi, Rijkswaterstaat, Bruselas…), cada una con su licencia; si falta el archivo, solo la DGT.
-fetch('/senda/data/referencias/camaras_publicas.json').then((r) => r.json()).then((d) => { st.cams = d.cameras; st.camSources = Object.fromEntries(d.sources.map((x) => [x.id, x])); drawMarkers(); })
-  .catch(() => fetch('/senda/data/referencias/dgt_camaras.json').then((r) => r.json()).then((d) => { st.cams = d.camaras.map((c) => ({ id: c.id, src: 'DGT', cc: 'ES', lat: c.lat, lon: c.lon, name: `${c.carretera} ${c.destino ?? ''}`.trim(), img: c.url })); drawMarkers(); }).catch(() => {}));
+fetch('/senda/data/referencias/camaras_publicas.json').then((r) => r.json()).then((d) => { st.cams = d.cameras; st.camSources = Object.fromEntries(d.sources.map((x) => [x.id, x])); st.camMeta = { atUtc: d.generatedAtUtc, sources: d.sources.filter((x) => x.ok !== false).map((x) => x.name.split(' · ')[0]).join(', ') }; refreshPoiData('cams'); drawMarkers(); })
+  .catch(() => fetch('/senda/data/referencias/dgt_camaras.json').then((r) => r.json()).then((d) => { st.cams = d.camaras.map((c) => ({ id: c.id, src: 'DGT', cc: 'ES', lat: c.lat, lon: c.lon, name: `${c.carretera} ${c.destino ?? ''}`.trim(), img: c.url })); st.camMeta = { atUtc: d.descargadoUTC ?? null, sources: 'DGT' }; refreshPoiData('cams'); drawMarkers(); }).catch(() => {}));
 Promise.allSettled([
   fetch('/senda/data/referencias/dgt_radares_oficiales.json').then((r) => r.json()),
   fetch('/senda/data/referencias/nl_radares_oficiales.json').then((r) => r.json()),
@@ -276,7 +319,8 @@ Promise.allSettled([
   st.radars = [...(Array.isArray(es.puntos) ? es.puntos : []), ...(Array.isArray(nl.puntos) ? nl.puntos : [])];
   st.stretches = [...(Array.isArray(es.tramos) ? es.tramos : []), ...(Array.isArray(nl.tramos) ? nl.tramos : [])];
   st.sectionTracker = createSectionTracker(st.stretches);
-  drawMarkers(); updateRadars();
+  st.radarMeta = { es: es.descargadoUTC ?? null, nl: nl.descargadoUTC ?? null };
+  refreshPoiData('radars'); drawMarkers(); updateRadars();
 });
 
 // ── Fuentes en vivo de terceros (clave o URL del propio usuario, guardadas solo en este móvil) ──
@@ -376,7 +420,7 @@ function setMode(m, announce = true) {
   st.mode = m; LS.set('senda.drive.mode', m);
   document.querySelectorAll('#favs .mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   document.documentElement.dataset.mode = m;
-  bbLog('note', { text: `modo ${m}` }); updateRadars(); updateCorridor();
+  bbLog('note', { text: `modo ${m}` }); updateRadars(); updateCorridor(); applyPoiVisibility(); // radares solo en coche
   if (announce) { hint(`Modo ${MODE_ES[m]}: rutas ${MODE_ES[m]}${m === 'car' ? ' y radares fijos oficiales' : ', sin radares de velocidad'}.`); say(`Modo ${MODE_ES[m]}`); }
   if (st.dest && st.route) goTo(st.dest, true);
 }
@@ -432,7 +476,7 @@ $('#sigScan')?.addEventListener('click', sigScan);
 setInterval(() => { if (bb && st.mode !== 'car' && !sig.open && Date.now() - sig.last > 29_000) { if (typeof window.SendaNative?.radioScan === 'function') { sig.last = Date.now(); window.SendaNative.radioScan(); } } }, 5000);
 
 // ── Capas y vistas del mapa (como en las apps de mapas conocidas): tipo, detalles y 3D ──
-function mapDetails() { return { inc: true, radar: true, cams: true, senda: true, b3d: true, ...(LS.get('senda.map.details', {}) ?? {}) }; }
+function mapDetails() { return resolveLayers(LS.get('senda.map.details', {})); } // cámaras apagadas por defecto (map-cluster.mjs)
 function ensureMeLayers(map) {
   if (!map?.getSource || map.getSource('me-acc')) return;
   map.addSource('me-acc', { type: 'geojson', data: st.pos && st.lastFix ? circlePolygon(st.pos, Math.max(3, st.lastFix.coords.accuracy ?? 10)) : { type: 'FeatureCollection', features: [] } });
@@ -475,8 +519,83 @@ function renderLayers() {
   $('#layDetails').innerHTML = DETAILS.map(([k, ic, lb]) => `<button class="lay-det${d[k] ? ' on' : ''}" data-det="${k}"><i>${ic}</i><span>${lb}</span></button>`).join('');
   $('#lay3d').classList.toggle('on', st.view3d); $('#layBw')?.classList.toggle('on', !!LS.get('senda.map.bw', false));
   const n = MAP_STYLES[cur]?.note; if ($('#layNote')) $('#layNote').textContent = n ?? 'Mapa de OpenStreetMap (OpenFreeMap).';
+  renderLegend();
 }
 $('#layersBtn')?.addEventListener('click', () => { renderLayers(); $('#layers').hidden = false; });
+// ── Leyenda «qué ves en el mapa»: cada capa con qué es, de dónde sale, cuándo y si es en vivo, copia o simulación ──
+function legendMeta() {
+  const nl = st.region === 'NL', rep = reports();
+  const incMeta = nl ? st.nlIncMeta : st.incMeta;
+  return {
+    incidents: { label: activeIncSource(), atUtc: incMeta?.atUtc ?? null, live: !!incMeta?.live, count: incMeta ? activeIncidents().length : null },
+    cams: { atUtc: st.camMeta?.atUtc ?? null, count: st.cams.length || null, sources: st.camMeta?.sources },
+    radars: { atUtc: (nl ? st.radarMeta?.nl : st.radarMeta?.es) ?? null, count: st.radars.length || null },
+    reports: { count: rep.length, verified: rep.filter((r) => r.verified).length },
+    demo: !!st.demo,
+  };
+}
+const legendIcon = (cat) => (cat === 'RADAR' ? `<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="${RADAR_COLOR}" stroke="#fff" stroke-width="2"/></svg>`
+  : cat === 'CAMARA' ? `<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="${CATEGORIES.CAMARA.color}" stroke="#fff" stroke-width="2"/></svg>` : markerSvg(cat, 22));
+function renderLegend() {
+  const box = $('#layLegend'); if (!box) return;
+  const d = mapDetails();
+  box.innerHTML = legendEntries(legendMeta()).map((e) => {
+    const b = BASIS[e.basis], off = e.id in d && !d[e.id];
+    return `<div class="lg-row${off ? ' off' : ''}"><div class="lg-ico">${e.cats.length ? e.cats.slice(0, 3).map(legendIcon).join('') : '<span class="lg-demo">EJ</span>'}</div>
+      <div class="lg-txt"><b>${esc(e.title)}${off ? ' <small>(oculta)</small>' : ''}</b><span>${esc(e.what)}</span>
+      <small>${esc(e.origin)} · ${esc(e.freshness)}</small>
+      <small class="lg-basis"><i style="background:${b.color}"></i>${esc(b.label)}</small>${e.caution ? `<small class="lg-warn">${esc(e.caution)}</small>` : ''}</div></div>`;
+  }).join('') + '<p class="lay-note">Lo grave va siempre encima: accidentes y cortes tapan a obras y cámaras. Si un icono lleva «+N», hay N avisos más en ese punto: acerca el mapa.</p>';
+}
+
+// ── Sin ubicación: qué significa y qué hacer (activar permiso o ver una demostración rotulada) ──
+const DEMO_POS = [-3.7038, 40.4168]; // Puerta del Sol (Madrid): solo el centro del mapa de ejemplo, no es una medida
+let gpsCode = navigator.geolocation ? null : 'NO_API', gpsCardClosed = false, demoMk = null;
+function renderGpsCard() {
+  const el = $('#gpsCard'); if (!el) return;
+  if (st.demo) {
+    el.hidden = false; el.className = 'card demo';
+    el.innerHTML = '<div class="gc-txt"><b><i class="sq"></i>Demostración · posición simulada</b><span>El punto morado «Ejemplo» está en Madrid, no tu posición. Los avisos y cámaras del mapa sí son datos reales (mira «Capas» para ver de qué fecha). No se guarda ni se envía nada.</span></div><div class="gc-acts"><button class="pri" id="gcGps">Usar mi ubicación</button><button id="gcExit">Salir de la demostración</button></div>';
+    return;
+  }
+  if (st.pos || gpsCardClosed || gpsCode == null) { el.hidden = true; return; }
+  const h = gpsHelp(gpsCode);
+  el.hidden = false; el.className = 'card';
+  el.innerHTML = `<button class="gc-x" id="gcClose" aria-label="Cerrar">✕</button><div class="gc-txt"><b>${esc(h.title)}</b><span>${esc(h.body)}</span>${h.how ? `<small>${esc(h.how)}</small>` : ''}</div>
+    <div class="gc-acts">${h.retry ? '<button class="pri" id="gcGps">Activar ubicación</button>' : ''}<button id="gcDemo">Ver una demostración</button></div>`;
+}
+function onGpsError(e) {
+  gpsCode = e?.code ?? 2;
+  if (!st.pos) setHtml($('#speed'), '<div>–<small>sin GPS</small></div>');
+  renderGpsCard();
+}
+function askGps() {
+  if (!navigator.geolocation) { gpsCode = 'NO_API'; return renderGpsCard(); }
+  hint('Pidiendo tu ubicación… Si el navegador pregunta, pulsa «Permitir».');
+  navigator.geolocation.getCurrentPosition((p) => { exitDemo(); onPos(p); }, onGpsError, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+function enterDemo() {
+  st.demo = true; st.pos = DEMO_POS.slice(); st.heading = 0;
+  if (st.mapOk) {
+    if (!demoMk) { const el = document.createElement('div'); el.className = 'me-puck demo-puck'; el.innerHTML = '<b></b><span>Ejemplo</span>'; demoMk = new maplibregl.Marker({ element: el }).setLngLat(st.pos).addTo(st.map); }
+    st.map.jumpTo({ center: st.pos, zoom: 14 });
+  } else drawRadar();
+  renderGpsCard(); updateCorridor(); drawMarkers(true);
+}
+function exitDemo() {
+  if (!st.demo) return;
+  st.demo = false; if (!st.lastFix) st.pos = null; demoMk?.remove(); demoMk = null;
+  renderGpsCard(); updateCorridor(); drawMarkers(true);
+}
+$('#gpsCard')?.addEventListener('click', (e) => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'gcGps') askGps(); else if (id === 'gcDemo') enterDemo(); else if (id === 'gcExit') exitDemo();
+  else if (id === 'gcClose') { gpsCardClosed = true; renderGpsCard(); }
+});
+$('#speed')?.addEventListener('click', () => { if (!st.lastFix) { gpsCardClosed = false; if (gpsCode == null) gpsCode = 3; renderGpsCard(); } });
+// Si en 12 s no ha llegado ninguna posición ni error, se explica igualmente (algunos navegadores no responden nunca).
+setTimeout(() => { if (!st.lastFix && gpsCode == null) { gpsCode = 3; renderGpsCard(); } }, 12000);
+
 const openTools = (on) => { $('#tools').hidden = !on; $('#moreBtn')?.classList.toggle('on', on); };
 $('#moreBtn')?.addEventListener('click', () => openTools($('#tools').hidden));
 $('#toolsClose')?.addEventListener('click', () => openTools(false));
@@ -485,7 +604,7 @@ $('#layClose')?.addEventListener('click', () => { $('#layers').hidden = true; })
 for (const box of ['#layStyles', '#layStyles2']) $(box)?.addEventListener('click', (e) => { const b = e.target.closest('[data-style]'); if (b) setMapStyle(b.dataset.style); });
 $('#layDetails')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-det]'); if (!b) return;
-  const d = mapDetails(); d[b.dataset.det] = !d[b.dataset.det]; LS.set('senda.map.details', d); renderLayers(); applyMapDetails(); drawMarkers();
+  const d = mapDetails(); d[b.dataset.det] = !d[b.dataset.det]; LS.set('senda.map.details', storeLayers(d)); renderLayers(); applyMapDetails(); drawMarkers();
 });
 $('#lay3d')?.addEventListener('click', () => setView3d(!st.view3d));
 $('#layBw')?.addEventListener('click', () => { LS.set('senda.map.bw', !LS.get('senda.map.bw', false)); applyMapDetails(); renderLayers(); }); // los avisos siguen en color
@@ -740,6 +859,8 @@ function easeCameraFollowing(driving, vMs) {
 }
 
 function onPos(p) {
+  if (st.demo) exitDemo(); // una posición real manda sobre la demostración
+  if (gpsCode != null) { gpsCode = null; if ($('#gpsCard')) $('#gpsCard').hidden = true; }
   const fixMs = Number.isFinite(p.timestamp) && p.timestamp > 0 ? p.timestamp : Date.now();
   st.lastFix = p;
   st.lastFixWallMs = Date.now();
@@ -812,7 +933,7 @@ function onPos(p) {
   if (st.gnssHistory.length > 120) st.gnssHistory.shift();
   if (st.activeListen) ingestSurfaceNow(fixMs);
 }
-navigator.geolocation?.watchPosition(onPos, () => { setHtml($('#speed'), '<div>–<small>sin GPS</small></div>'); }, { enableHighAccuracy: true, maximumAge: 0 }); // máxima precisión: sin reutilizar posiciones antiguas
+navigator.geolocation?.watchPosition(onPos, onGpsError, { enableHighAccuracy: true, maximumAge: 0 }); // máxima precisión: sin reutilizar posiciones antiguas
 
 function currentNavClockS() {
   return st.lastFixTraceMs > 0 ? st.lastFixTraceMs / 1000 : performance.now() / 1000;
@@ -949,6 +1070,7 @@ $('#reportBtn').addEventListener('click', () => openSheet(true));
 $('#veil').addEventListener('click', () => openSheet(false));
 $('#grid').addEventListener('click', (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { openSheet(false); saveReport(k); } });
 function saveReport(kind, side = 'SIN_INDICAR', extra = {}) {
+  if (st.demo) return hint('Demostración: con una posición simulada no se guardan avisos. Activa tu ubicación para avisar.');
   if (!st.pos) return hint('Sin GPS: no se puede situar el aviso.');
   const id = crypto.getRandomValues(new Uint32Array(1))[0];
   const list = reports(); list.push({ kind, side, lon: st.pos[0], lat: st.pos[1], t: Date.now(), own: true, id, dev: DEVICE_ID, acc: st.lastFix?.coords?.accuracy ?? null, ...extra }); LS.set('senda.ruta.reports', list);
@@ -1447,10 +1569,11 @@ function drawRadar() {
     const rot = -st.heading * Math.PI / 180, k = Math.cos(st.pos[1] * Math.PI / 180);
     const plot = (lon, lat, color, r) => { const dx = (lon - st.pos[0]) * 111320 * k, dy = (lat - st.pos[1]) * 110540; if (Math.hypot(dx, dy) > RANGE) return;
       const px = (dx * Math.cos(rot) - dy * Math.sin(rot)) / RANGE * R, py = -(dx * Math.sin(rot) + dy * Math.cos(rot)) / RANGE * R; x.fillStyle = color; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
-    for (const cam of st.cams) plot(cam.lon, cam.lat, CATEGORIES.CAMARA.color, 7);
-    for (const rd of st.radars) plot(rd.lon, rd.lat, '#30b0c7', 8);
-    for (const i of activeIncidents()) if (i.lat != null) plot(i.lon, i.lat, CATEGORIES[i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i)].color, 10);
-    for (const r of reports()) plot(r.lon, r.lat, CATEGORIES[FROM_REPORT[r.kind] ?? 'PELIGRO'].color, 12);
+    const L = mapDetails(); // mismas capas y mismo orden que en el mapa: lo grave se pinta al final (encima)
+    if (L.cams) for (const cam of st.cams) plot(cam.lon, cam.lat, CATEGORIES.CAMARA.color, 7);
+    if (L.radar) for (const rd of st.radars) plot(rd.lon, rd.lat, RADAR_COLOR, 8);
+    if (L.inc) for (const i of sortForDrawing(activeIncidents().filter((i) => i.lat != null), (i) => (i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i)))) if (i.lat != null) plot(i.lon, i.lat, CATEGORIES[i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i)].color, 10);
+    if (L.senda) for (const r of reports()) plot(r.lon, r.lat, CATEGORIES[FROM_REPORT[r.kind] ?? 'PELIGRO'].color, 12);
   }
   x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -22); x.lineTo(15, 17); x.lineTo(0, 8); x.lineTo(-15, 17); x.closePath(); x.fill(); x.restore();
 }
