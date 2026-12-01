@@ -27,6 +27,9 @@ public final class DriveController {
     private final Context app;
     private final DriveAutostart machine;
     private boolean sessionActive;
+    /** Auditoría P2-4: «en ruta» solo si además el servicio de seguimiento está realmente arrancado. */
+    private boolean trackingRunning;
+    private String trackingBlockedReason;
 
     public static synchronized DriveController get(Context c) {
         if (instance == null) instance = new DriveController(c.getApplicationContext());
@@ -44,7 +47,10 @@ public final class DriveController {
 
     public boolean autoStartConsented() { return prefs().getBoolean(K_AUTO, false); }
     public String carAddress() { return prefs().getString(K_CAR, null); }
-    public boolean sessionActive() { return sessionActive; }
+    /** Sesión lógica activa Y servicio de seguimiento en marcha. Antes bastaba la sesión lógica. */
+    public boolean sessionActive() { return sessionActive && trackingRunning; }
+    /** Motivo por el que hay sesión lógica sin seguimiento real (null si no aplica). */
+    public String trackingBlockedReason() { return trackingBlockedReason; }
     public synchronized DriveAutostart.State state() { return machine.state(); }
 
     /** El coche vinculado coincide con la dirección guardada (sin distinguir mayúsculas). */
@@ -76,10 +82,16 @@ public final class DriveController {
         boolean watching = s == DriveAutostart.State.CANDIDATE || s == DriveAutostart.State.DRIVING || s == DriveAutostart.State.ENDING;
         if (watching) {
             // Sin ubicación precisa el servicio de tipo «location» no puede arrancar: se avisa y no se fuerza.
-            if (app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { Log.w(TAG, "sin permiso de ubicación: no se arranca el servicio"); return; }
-            DriveSessionService.sync(app, s, sessionActive);
+            if (app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "sin permiso de ubicación: no se arranca el servicio");
+                trackingRunning = false; trackingBlockedReason = "SIN_PERMISO_UBICACION_PRECISA";
+                return;
+            }
+            trackingRunning = DriveSessionService.sync(app, s, sessionActive);
+            trackingBlockedReason = trackingRunning ? null : "SISTEMA_NEGO_SERVICIO_EN_PRIMER_PLANO";
         } else {
             DriveSessionService.stop(app);
+            trackingRunning = false; trackingBlockedReason = null;
         }
     }
 }

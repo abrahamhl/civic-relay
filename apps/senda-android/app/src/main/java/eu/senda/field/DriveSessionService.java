@@ -44,13 +44,15 @@ public final class DriveSessionService extends Service implements LocationListen
         @Override public void run() { DriveController.get(DriveSessionService.this).event("TICK"); handler.postDelayed(this, TICK_MS); }
     };
 
-    static void sync(Context c, DriveAutostart.State state, boolean session) {
+    /** @return true si el sistema aceptó arrancar el servicio de seguimiento (auditoría P2-4). */
+    static boolean sync(Context c, DriveAutostart.State state, boolean session) {
         Intent i = new Intent(c, DriveSessionService.class).setAction(ACTION_SYNC).putExtra("state", state.name()).putExtra("session", session);
         try {
-            c.startForegroundService(i);
+            return c.startForegroundService(i) != null;
         } catch (RuntimeException e) {
             // Android 12+ puede negar el arranque desde segundo plano (ForegroundServiceStartNotAllowedException).
             Log.w(TAG, "no se pudo arrancar el servicio en primer plano", e);
+            return false;
         }
     }
 

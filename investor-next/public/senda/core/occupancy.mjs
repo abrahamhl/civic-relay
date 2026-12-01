@@ -43,8 +43,12 @@ export const EVIDENCE_FAMILIES = Object.freeze({
   SEARCH: 'Búsqueda sin hallazgo',
 });
 
-/** [central, mínimo, máximo]. Todos son hipótesis hasta calibrar con pilotos (ver docs/architecture/MOTOR_FUSION_EVIDENCIAS.md). */
-export const DEFAULT_PARAMS = Object.freeze({
+/**
+ * [central, mínimo, máximo]. Todos son HIPÓTESIS hasta calibrar con pilotos (ver docs/architecture/MOTOR_FUSION_EVIDENCIAS.md).
+ * Auditoría P2-4 + regla 1 de CLAUDE.md: no son valores por defecto silenciosos. Quien fusiona debe declarar
+ * `parametersBasis: 'HYPOTHETICAL_DECLARED'` para usarlos, o aportar los suyos con `parametersBasis: 'CALIBRATED'`.
+ */
+export const HYPOTHETICAL_PARAMS = Object.freeze({
   pHome: [0.75, 0.6, 0.9],
   phoneWithOwner: [0.7, 0.45, 0.9],
   unregisteredPerCell: [0.2, 0.08, 0.35],
@@ -57,6 +61,9 @@ export const DEFAULT_PARAMS = Object.freeze({
   }),
   baroSigmaM: 3,
 });
+/** @deprecated alias de compatibilidad: los valores son hipotéticos (ver HYPOTHETICAL_PARAMS). */
+export const DEFAULT_PARAMS = HYPOTHETICAL_PARAMS;
+export const PARAMETER_BASES = Object.freeze(['HYPOTHETICAL_DECLARED', 'CALIBRATED']);
 
 const UNIT_XY = Object.freeze({ A: [-1, 1], B: [1, 1], C: [-1, -1], D: [1, -1] });
 const clamp01 = (x) => Math.min(1 - 1e-9, Math.max(1e-9, x));
@@ -157,7 +164,18 @@ const corners = (ranges) => ranges.reduce((acc, [k, r]) => acc.flatMap((a) => [{
  * @param {Object<string,number>} [input.cellRisk] riesgo 0–1 por celda (p. ej. daño EMS-98 de la planta); prioridad = P(presencia)·riesgo
  */
 export function fuseOccupancy({ cells, persons = [], cellEvidence = [], cellRisk = null }, paramsIn = {}) {
-  const params = { ...DEFAULT_PARAMS, ...paramsIn, sensors: { ...DEFAULT_PARAMS.sensors, ...(paramsIn.sensors ?? {}) } };
+  if (!PARAMETER_BASES.includes(paramsIn.parametersBasis)) {
+    throw new Error("fuseOccupancy: declara parametersBasis ('HYPOTHETICAL_DECLARED' para usar los parámetros hipotéticos o 'CALIBRATED' con los tuyos)");
+  }
+  const params = paramsIn.parametersBasis === 'CALIBRATED'
+    ? { ...paramsIn }
+    : { ...HYPOTHETICAL_PARAMS, ...paramsIn, sensors: { ...HYPOTHETICAL_PARAMS.sensors, ...(paramsIn.sensors ?? {}) } };
+  if (paramsIn.parametersBasis === 'CALIBRATED') {
+    for (const k of ['pHome', 'phoneWithOwner', 'unregisteredPerCell', 'responseReliability']) {
+      if (!Array.isArray(params[k]) || params[k].length !== 3) throw new Error(`fuseOccupancy CALIBRATED: falta ${k} = [central, mín, máx]`);
+    }
+    if (!params.sensors || !Number.isFinite(params.baroSigmaM)) throw new Error('fuseOccupancy CALIBRATED: faltan sensors y baroSigmaM');
+  }
   const scalarKeys = ['pHome', 'phoneWithOwner', 'unregisteredPerCell', 'responseReliability'];
   const mid = Object.fromEntries(scalarKeys.map((k) => [k, params[k][0]])); mid.baroSigmaM = params.baroSigmaM;
   const ranges = cellEvidence.map((e) => sensorRange(e, params));
@@ -205,6 +223,7 @@ export function fuseOccupancy({ cells, persons = [], cellEvidence = [], cellRisk
       byClass: out.reduce((m, c) => ((m[c.cls] = (m[c.cls] ?? 0) + 1), m), {}),
       badge98: out.filter((c) => c.badge98).length,
     },
+    parametersBasis: paramsIn.parametersBasis,
     params: { ...mid, ranges: Object.fromEntries(scalarKeys.map((k) => [k, params[k]])) },
     disclaimer: 'Prioridad de búsqueda calculada con parámetros hipotéticos hasta calibración de campo. No es un diagnóstico ni declara víctimas.',
   };

@@ -43,6 +43,8 @@ export const CAMERA_ACCESS = Object.freeze([
 /** Anomalías detectables y su traducción a peligro SENDA. Todas son detecciones automáticas, no hechos confirmados. */
 export const ANOMALY_CLASSES = Object.freeze({
   STOPPED_VEHICLE_IN_LANE: { hazard: HAZARD.STOPPED, label: 'Vehículo detenido en el carril' },
+  // Auditoría P2-4: lo que mide el escáner de vídeo es acercamiento rápido (TTC) sin seguimiento; no «detenido».
+  CLOSING_VEHICLE_IN_LANE: { hazard: HAZARD.STOPPED, label: 'Vehículo en el carril con acercamiento rápido (TTC, sin seguimiento: puede estar detenido o muy lento)' },
   VEHICLE_ACROSS_LANE: { hazard: HAZARD.CRASH, label: 'Vehículo atravesado en la calzada (posible accidente)' },
   COLLISION_OBSERVED: { hazard: HAZARD.CRASH, label: 'Colisión observada' },
   PERSON_ON_ROADWAY: { hazard: HAZARD.OBSTACLE, label: 'Persona en la calzada (sin identificar)' },

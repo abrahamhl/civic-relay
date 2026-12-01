@@ -77,8 +77,8 @@ export function runCalibration({ runs = 60, seed0 = 100, misspecified = false } 
   const fused = [], prior = [], badge = [], veryLikely = [];
   for (let r = 0; r < runs; r++) {
     const s = simulateRescueTruth({ seed: seed0 + r, misspecified });
-    const f = fuseOccupancy(s);
-    const base = fuseOccupancy({ cells: s.cells, persons: s.persons.map(({ id, homeCell }) => ({ id, homeCell })), cellEvidence: [] });
+    const f = fuseOccupancy(s, { parametersBasis: 'HYPOTHETICAL_DECLARED' });
+    const base = fuseOccupancy({ cells: s.cells, persons: s.persons.map(({ id, homeCell }) => ({ id, homeCell })), cellEvidence: [] }, { parametersBasis: 'HYPOTHETICAL_DECLARED' });
     for (const c of f.cells) { const y = s.truth[c.id] ? 1 : 0; fused.push([c.p, y]); if (c.badge98) badge.push(y); if (c.lo >= 0.9) veryLikely.push(y); }
     for (const c of base.cells) prior.push([c.p, s.truth[c.id] ? 1 : 0]);
   }

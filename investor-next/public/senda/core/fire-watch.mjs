@@ -92,6 +92,7 @@ export function bearingFix(obs, { declDeg = 0, rejectZ = 2.5, maxRangeM = 40000 
     if (!sw) return { ok: false, reason: 'las visuales no se cruzan delante de los observadores', rejected };
     const init = F.toLL(sx / sw, sy / sw);
     const fix = fusePosition(use.map((o) => ({ kind: 'bearing', lat: o.lat, lon: o.lon, deg: n360(o.az + 180), sdDeg: o.sd })), { init });
+    if (!fix.observable) return { ok: false, reason: 'geometría degenerada: las visuales no fijan una posición', rejected };
     const residuals = use.map((o) => { const res = wrap180(o.az - bearingDeg(o, fix)); return { id: o.id, kind: o.kind, resDeg: r1(res, 2), z: r1(res / o.sd, 2), rangeM: Math.round(Math.hypot(...Object.values(localFrame(o.lat, o.lon).toXY(fix.lat, fix.lon)))) }; });
     const worst = residuals.reduce((m, r) => (Math.abs(r.z) > Math.abs(m.z) ? r : m));
     if (Math.abs(worst.z) > rejectZ && use.length > 2) { rejected.push({ ...worst, why: 'rumbo incoherente con el resto (brújula descalibrada o otra columna)' }); use = use.filter((o) => o.id !== worst.id); continue; }
