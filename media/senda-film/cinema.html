@@ -29,6 +29,9 @@ html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#000;col
 #prog{position:absolute;left:0;bottom:0;height:3px;width:0;background:linear-gradient(90deg,var(--c),var(--a))}
 .sc{position:absolute;inset:0;opacity:0}
 .lt{position:absolute;left:54px;bottom:34px;max-width:760px}
+.arch{position:absolute;left:44px;top:0;bottom:0;width:330px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.arch .k{font:600 13px Inter;color:var(--m)}.arch h1{font:650 30px/1.15 Inter;letter-spacing:-.02em;color:#eef3f4;margin:0}.arch p{font:500 15px/1.45 Inter;color:#93a7b1;margin:0}
+.archbox{position:absolute;left:422px;top:38px;width:818px;height:460px;border:1px solid rgba(145,215,232,.22);border-radius:6px;background:#060b0f}
 .lt .k{font:700 11px "JetBrains Mono",monospace;letter-spacing:.3em;color:var(--c);text-transform:uppercase;display:flex;align-items:center;gap:12px}
 .lt .k::before{content:"";width:34px;height:2px;background:var(--c)}
 .lt h1{font:700 40px/1.08 "Inter Display",Inter;letter-spacing:-.015em;margin:10px 0 0;text-shadow:0 2px 24px rgba(0,0,0,.9)}
@@ -98,9 +101,9 @@ const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const L = (o) => (typeof o === 'string' ? o : o?.[LANG] ?? o?.en ?? '');
 const I18N = {
-  en: { TAG: { OBSERVED: ['OBSERVED', 'PUBLISHED RECORD · 3D VISUALISATION'], SIMULATED: ['SIMULATION', 'ILLUSTRATIVE 3D · FIGURES FROM THE SENDA CORE'], CALCULATED: ['CALCULATED', 'APP CORE · 3D VISUALISATION'] },
+  en: { archiveK: 'Archive · real app recording', archiveTag: 'REAL APP RECORDING · NOT A FIELD TRIAL', TAG: { OBSERVED: ['OBSERVED', 'PUBLISHED RECORD · 3D VISUALISATION'], SIMULATED: ['SIMULATION', 'ILLUSTRATIVE 3D · FIGURES FROM THE SENDA CORE'], CALCULATED: ['CALCULATED', 'APP CORE · 3D VISUALISATION'] },
     without: 'WITHOUT SENDA', with: 'WITH SENDA · EVERY PHONE WARNED AT ONCE', nocov: 'NO COVERAGE · THE SOS RIDES WITH PASSING CARS', orbit: 'ORBIT RADII NOT TO SCALE', proof: ['core tests passing', 'end-to-end checks · network cut', 'specialised AI agents'], licence: 'MIT licence', tagline: 'WHEN THE NETWORK FALLS' },
-  es: { TAG: { OBSERVED: ['OBSERVADO', 'REGISTRO PUBLICADO · VISUALIZACIÓN 3D'], SIMULATED: ['SIMULACIÓN', '3D ILUSTRATIVO · CIFRAS DEL NÚCLEO DE SENDA'], CALCULATED: ['CALCULADO', 'NÚCLEO DE LA APP · VISUALIZACIÓN 3D'] },
+  es: { archiveK: 'Archivo · grabación real de la app', archiveTag: 'GRABACIÓN REAL DE LA APP · NO ES UN ENSAYO DE CAMPO', TAG: { OBSERVED: ['OBSERVADO', 'REGISTRO PUBLICADO · VISUALIZACIÓN 3D'], SIMULATED: ['SIMULACIÓN', '3D ILUSTRATIVO · CIFRAS DEL NÚCLEO DE SENDA'], CALCULATED: ['CALCULADO', 'NÚCLEO DE LA APP · VISUALIZACIÓN 3D'] },
     without: 'SIN SENDA', with: 'CON SENDA · TODOS LOS MÓVILES AVISADOS A LA VEZ', nocov: 'SIN COBERTURA · EL SOS VIAJA CON LOS COCHES', orbit: 'RADIOS ORBITALES SIN ESCALA', proof: ['pruebas del núcleo', 'comprobaciones de extremo a extremo · sin red', 'agentes de IA especializados'], licence: 'licencia MIT', tagline: 'CUANDO LA RED CAE' },
 };
 const TX = I18N[LANG] || I18N.en, TAG = TX.TAG;
@@ -112,6 +115,7 @@ function overlay(sc) {
   const v = sc.visual, k = v.kind;
   const lt = `<div class="lt" data-a="lt"><div class="k">${esc(TAG[sc.claim][0])}</div><h1>${esc(L(sc.title))}</h1></div>`;
   const stat = v.stat ? `<div class="stat" data-c="${v.statCue ?? 1}"><b style="color:${STAT_COL[k] || '#fff'}">${esc(v.stat)}</b><span>${esc(L(v.statLabel))}</span></div>` : '';
+  if (k === 'archive') return `<div class="arch" data-c="0"><div class="k">${esc(TX.archiveK)}</div><h1>${esc(L(sc.title))}</h1><p>${esc(L(v.note || {}))}</p></div><div class="archbox"></div>`;
   if (k === 'title') return `<div class="tagline" data-c="1">${esc(L(sc.title))}</div>`;
   if (k === 'road') return `<div class="phase" data-x="1,3" style="color:var(--r);border-color:rgba(255,91,110,.5)">${TX.without}</div><div class="phase" data-x="3,5" style="color:var(--i);border-color:rgba(145,215,232,.5)">${TX.with}</div><div class="phase" data-c="5" style="color:var(--r);border-color:rgba(255,91,110,.5)">${TX.nocov}</div>` + lt + stat;
   if (k === 'orbit') return lt + `<div class="note">${TX.orbit}</div>`;
@@ -181,7 +185,7 @@ window.seek = async (t) => {
   el.querySelectorAll('[data-x]').forEach((n) => { const [a, b] = n.dataset.x.split(',').map(Number); show(n, Math.min(ease((lt - cue(a)) / 0.55), 1 - clamp((lt - cue(b) + 0.35) / 0.35))); });
   el.querySelectorAll('[data-n]').forEach((n) => { const c = +n.parentElement.dataset.c; n.textContent = Math.round(+n.dataset.n * ease((lt - cue(c)) / 1.3)); });
   el.querySelectorAll('[data-w]').forEach((n) => { const p = n.closest('[data-c]'); n.style.width = `${(+n.dataset.w * ease((lt - cue(+p.dataset.c) - +(p.dataset.d || 0) - 0.2) / 1.2)).toFixed(1)}%`; });
-  const [a, b] = TAG[sc.claim]; document.getElementById('tag').innerHTML = `<span>${b}</span><b class="${sc.claim}">${a}</b>`;
+  const [a, b0] = TAG[sc.claim], b = sc.visual.kind === 'archive' ? TX.archiveTag : b0; document.getElementById('tag').innerHTML = `<span>${b}</span><b class="${sc.claim}">${a}</b>`;
   let sub = null; s.lines.forEach((ln, k) => { if (t >= ln.start - 0.05 && t <= ln.end + 0.15) sub = k; });
   document.querySelectorAll('#sub span').forEach((sp, k) => { sp.textContent = sub != null && SUBS[k] ? (sc[SUBS[k]]?.[sub] ?? '') : ''; });
   document.getElementById('prog').style.width = `${(t / total * 1280).toFixed(1)}px`;

@@ -369,7 +369,7 @@ function building() {
       const shell = new T.Mesh(new T.BoxGeometry(w, FH - 0.35, dp), glass); shell.position.y = f * FH + FH / 2; scene.add(shell);
       const ed = new T.LineSegments(new T.EdgesGeometry(shell.geometry), new T.LineBasicMaterial({ color: C.ice, transparent: true, opacity: 0.3 })); ed.position.copy(shell.position); scene.add(ed);
       const cnt = f === 0 ? 2 : Math.floor(R() * 8); for (let k = 0; k < cnt; k++) { phPos.push((R() - 0.5) * (w - 3), f * FH + 1.2, (R() - 0.5) * (dp - 3)); phFloor.push(f); }
-      const lb = label(`${cnt}`, cnt ? '#91d7e8' : '#8094a0', 24, cnt ? `phones · floor ${f}` : `none · floor ${f}`); lb.position.set(-w / 2 - 12, f * FH + FH / 2 - 0.6, dp / 2 + 2); lb.material.opacity = 0; scene.add(lb); floors.push({ ed, lb, cnt }); }
+      const lb = label(`${cnt}`, cnt ? '#91d7e8' : '#8094a0', 24, (globalThis.FILM_LANG === 'es' ? (cnt ? `móviles · planta ${f}` : `ninguno · planta ${f}`) : (cnt ? `phones · floor ${f}` : `none · floor ${f}`))); lb.position.set(-w / 2 - 12, f * FH + FH / 2 - 0.6, dp / 2 + 2); lb.material.opacity = 0; scene.add(lb); floors.push({ ed, lb, cnt }); }
     const roof = new T.Mesh(new T.BoxGeometry(w + 0.6, 0.35, dp + 0.6), slab); roof.position.y = F * FH; scene.add(roof);
     const phones = points(phPos, C.ice, 2.8); scene.add(phones);
     const drone = new T.Group(); drone.add(new T.Mesh(new T.BoxGeometry(1.5, 0.45, 1.5), new T.MeshStandardMaterial({ color: 0x1c2630, emissive: 0x334455 })));

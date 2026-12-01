@@ -491,4 +491,17 @@ function modules() {
   } };
 }
 
-export const BUILD2 = { valley, phone, twophones, reserve, rainphys, ridge, europe, network, forecast, pas, quake, zone, integrate, modules };
+// ───────── Archivo: lienzo oscuro con polvo en suspensión; el montaje incrusta encima una GRABACIÓN REAL
+// de la app (assemble-mvp-promo.mjs) en el recuadro .archbox de cinema.html. Aquí no se finge ninguna pantalla.
+function archive() {
+  const scene = new T.Scene(); scene.background = new T.Color(0x04080b);
+  const R = rng(91), p = [];
+  for (let i = 0; i < 1400; i++) p.push((R() - 0.5) * 520, (R() - 0.5) * 220, (R() - 0.5) * 420);
+  const dust = points(p, C.ice, 1.4); dust.material.opacity = 0.55; scene.add(dust);
+  const camera = cam(40);
+  return { scene, camera, bloom: [0.35, 0.5, 0.85], exposure: 1.0, update(lt) {
+    camera.position.set(Math.sin(lt * 0.05) * 18, Math.sin(lt * 0.07) * 6, 300 - lt * 2.2); camera.lookAt(0, 0, 0); dust.rotation.y = lt * 0.012;
+  } };
+}
+
+export const BUILD2 = { valley, phone, twophones, reserve, rainphys, ridge, europe, network, forecast, pas, quake, zone, integrate, modules, archive };
