@@ -13,9 +13,10 @@ function measured(overrides = {}) {
     physicalValidation: 'MEASURED',
     startedAt: '2026-11-29T10:00:00Z',
     endedAt: '2026-11-29T10:12:00Z',
+    source: { commit: '1f215f12a62a1901b673020fdea35c8b3bd51370', worktreeDirty: false },
     endpoints: [
-      { name: 'Jorge', country: 'SE', device: 'Pixel 7a', android: '14', network: 'GATEWAY' },
-      { name: 'Abraham', country: 'NL', device: 'Galaxy A54', android: '14', network: 'GATEWAY' },
+      { name: 'Jorge', country: 'SE', device: 'Pixel 7a', android: '14', deviceKind: 'PHYSICAL', network: 'GATEWAY' },
+      { name: 'Abraham', country: 'NL', device: 'Galaxy A54', android: '14', deviceKind: 'PHYSICAL', network: 'GATEWAY' },
     ],
     transport: { mode: 'B_GATEWAY', bearer: 'BLE_GATT + HTTPS', encrypted: true },
     message: { id: 'msg-001', kind: 'PHOTO', bytes: 8192, encrypted: true },
@@ -56,6 +57,20 @@ test('FIELD_MEASURED sin fotos ni logs no se certifica', () => {
   assert.equal(r.ok, false);
   assert.ok(r.errors.some((x) => x.includes('al menos una foto')));
   assert.ok(r.errors.some((x) => x.includes('al menos un log')));
+});
+
+test('sin SHA de commit o con dispositivos emulados no se certifica FIELD_MEASURED', () => {
+  const noSha = validateFieldEvidence(measured({ source: { commit: 'LOCAL', worktreeDirty: false } }));
+  assert.equal(noSha.ok, false);
+  assert.ok(noSha.errors.some((x) => x.includes('SHA-1')));
+  const emulated = validateFieldEvidence(measured({
+    endpoints: [
+      { name: 'Jorge', country: 'SE', device: 'Emulador', android: '14', deviceKind: 'EMULATED', network: 'GATEWAY' },
+      { name: 'Abraham', country: 'NL', device: 'Galaxy A54', android: '14', deviceKind: 'PHYSICAL', network: 'GATEWAY' },
+    ],
+  }));
+  assert.equal(emulated.ok, false);
+  assert.ok(emulated.errors.some((x) => x.includes('deviceKind=PHYSICAL')));
 });
 
 test('marcadores sintéticos en testId no se certifican', () => {

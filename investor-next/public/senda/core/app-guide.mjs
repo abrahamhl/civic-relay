@@ -208,6 +208,11 @@ export const GUIDES = Object.freeze({
     ['Busca un destino o mueve el mapa y activa las capas en el botón lateral.', 'Abre «Herramientas» para probar Cámara con IA, Caja negra o Radar de señales.', 'Usa el botón naranja «+» para reportar un peligro en la vía o simular la alarma de choque.'],
     'Las distancias de cámara y el detector de choque usan valores de referencia sin calibración de tu coche concreto.', 'alrededor'),
 
+  escaner: g('moverse', 'core', 'CALCULO', 'Escáner 3D · radio a través de la cámara',
+    'Sitúa en 3D los routers Wi-Fi y aparatos Bluetooth a tu alrededor midiendo desde varios sitios (intensidad, y tiempo de vuelo Wi-Fi RTT cuando el router lo admite), con las paredes del edificio y una ficha por aparato.',
+    ['Calibra tu paso y el campo de visión de la cámara en «Calibración».', 'Camina despacio 3–4 m en forma de L y usa «Medir aquí» en cada parada.', 'Toca un aparato para ver tipo, distancia medida, método, movimiento y su región de incertidumbre.'],
+    'El móvil mide intensidad o tiempo de vuelo, no dirección: con un solo punto de medida no hay posición; la altura no se mide y las paredes interiores no se conocen.', 'edificios'),
+
   alrededor: g('moverse', 'core', 'REAL', 'Alrededor · Cámara aumentada del entorno',
     'Superpone sobre la cámara del móvil incidencias DGT/NDW, radares, cámaras públicas y avisos SENDA según tu GPS y brújula.',
     ['Pulsa «Abrir la cámara» y concede acceso a cámara y ubicación.', 'Filtra capas arriba (incidencias, radares, cámaras) y cambia el alcance.', 'Toca cualquier marcador o consulta la pestaña «Dispositivos» abajo.'],
@@ -388,11 +393,6 @@ export const GUIDES = Object.freeze({
     ['Revisa los bloques recomendados para tu perfil y capacidad.', 'Observa cómo la optimización prioriza datos útiles dentro del límite de tamaño.', 'Localiza dónde acudir si necesitas un punto cercano con salida a red.'],
     'Las ubicaciones de salida dependen de mapas y directorios previamente descargados.', 'viaje'),
 
-  redundancia: g('comunicar', 'lab', 'SIMULACION', 'Redundancia con plazo (laboratorio)',
-    'Calcula cómo repartir fragmentos k-de-n de un mensaje entre satélite, LTE, Bluetooth y sonido para maximizar la probabilidad de reconstruirlo antes de un plazo.',
-    ['Ajusta k, el presupuesto de fragmentos y el plazo.', 'Compara el reparto exacto con el voraz y el uniforme.', 'Simula una llegada y comprueba si el mensaje se reconstruye.'],
-    'Las probabilidades de cada portador son un escenario declarado, no medidas de una red real.', 'reserva'),
-
   dron: g('mando', 'lab', 'SIMULACION', 'Censo radio con dron (Open Drone ID)',
     'Modela cómo un dron sobrevolando un edificio estima dispositivos Bluetooth por planta respetando direcciones aleatorias y privacidad.',
     ['Lanza una pasada del dron alrededor de las plantas del edificio.', 'Observa el conteo estimado con su margen de incertidumbre honesto.', 'Verifica que no se almacenan ni identifican identidades personales.'],
@@ -438,6 +438,11 @@ export const GUIDES = Object.freeze({
     ['Pulsa «Ejecutar la demostración» para correr WebCrypto paso a paso en tu navegador.', 'Mira los tres vídeos cortos reales de Mensaje, Avisos→Centro y Atlas.', 'Revisa la lista honesta de lo que todavía falta validar en campo.'],
     'Demuestra el software real en el navegador; las pruebas de campo físicas siguen pendientes.', 'explica'),
 
+  medir: g('mando', 'core', 'CALCULO', 'Cómo mide SENDA',
+    'Explica con piezas vivas cómo SENDA avisa antes (DGT y balizas V16 medidas) y cómo sitúa aparatos por intensidad, tiempo de vuelo y eco acústico, con el mismo código que la app.',
+    ['Mira las barras del capítulo 01: avisos del feed real antes y después de la corrección.', 'En 02 toca el plano o pulsa «Recorrido en L» y cambia a tiempo de vuelo para comparar.', 'En 03 mueve la distancia y pulsa «Emitir»; quita el termómetro para ver el intervalo.'],
+    'Los capítulos 02 y 03 son simulaciones con el cálculo real; solo el 01 son datos medidos.', 'escaner'),
+
   explica: g('mando', 'core', 'REAL', 'SENDA explicado en 8 capítulos',
     'Experiencia visual de referencia («El ojo, El camino, El mando, Los sentidos, Drones, Sinestesia, Plataforma, Europa») con conmutador Guía / Ciencia.',
     ['Recorre los capítulos de arriba a abajo pulsando cada pieza interactiva.', 'Usa el botón «Guía / Ciencia» arriba para alternar entre explicación llana y ecuaciones MathML.', 'Prueba el módem por sonido y el paso real de la ISS en el capítulo de Sinestesia.'],
@@ -447,12 +452,6 @@ export const GUIDES = Object.freeze({
     'Mapa técnico completo desde sensores y radios hasta portadores, núcleo en el teléfono, aplicaciones y salidas estándar.',
     ['Recorre los 6 escenarios animados del flujo de datos.', 'Inspecciona qué módulo de `packages/senda/src` implementa cada capa.', 'Comprueba el estado de madurez de cada interfaz.'],
     'Documenta la arquitectura del software; las integraciones externas requieren convenios.', 'estado'),
-
-  redundancia: g('mando', 'lab', 'CALCULO', 'Redundancia multiportador con plazo',
-    'Laboratorio reproducible que asigna fragmentos de un mensaje entre portadores declarados para maximizar la probabilidad modelada de reconstrucción antes de un plazo, usando códigos de borrado y supuestos explícitos.',
-    ['Selecciona el umbral de reconstrucción k y el presupuesto máximo de fragmentos n.', 'Modifica las probabilidades de éxito, latencias y modelo de fallo para comparar asignaciones.', 'Inspecciona la distribución de resultados y exporta la evidencia del escenario con sus supuestos.'],
-    'La optimalidad es exacta solo dentro del modelo matemático y los parámetros introducidos; no demuestra conectividad física, cobertura, independencia real de portadores ni entrega en carretera.',
-    'arquitectura'),
 
   paper: g('mando', 'doc', 'REAL', 'Paper V · Incendios y viento 3D',
     'Documento científico interactivo sobre el modelo atmosférico 3D, conservación de masa y validación frente a incendios observados.',
@@ -482,7 +481,22 @@ export const GUIDES = Object.freeze({
   organismo: g('mando', 'ops', 'REAL', 'Organismos · Anclas y credenciales',
     'Herramienta de administración para emitir y firmar credenciales institucionales y anclas de confianza sin servidor.',
     ['Importa o inspecciona una solicitud de coordinador.', 'Firma una credencial verificable localmente con la clave del organismo.', 'Entrega la credencial por QR o archivo al terminal autorizado.'],
-    'Solo para uso de coordinación autorizado en ejercicios; requiere gestión segura de la clave raíz.', 'app'),
+    'Solo para uso de coordinación autorizado en ejercicios; requiere gestión segura de la clave raíz.', '112'),
+
+  '112': g('mando', 'ops', 'REAL', 'Para el 112 · Capa suplementaria verificable',
+    'Muestra qué puede aportar SENDA a un centro de emergencias y qué no: evidencia con SHA-256, borrador CAP 1.2 de ejercicio y estados de entrega sin ticks falsos.',
+    ['Lee el aviso superior: SENDA no llama al 112 ni sustituye a ES-Alert.', 'Recorre el caso CAP 1.2 Exercise/Restricted y comprueba la auditoría del paquete.', 'Revisa los estados de entrega (guardado, entregado, recibo verificado) y las cinco limitaciones declaradas.'],
+    'Capa de software suplementaria en ejercicio; no hay convenio, certificación ENS ni integración operativa con el 112.', 'europa'),
+
+  europa: g('mando', 'doc', 'REAL', '10 casos para Europa · Brechas y encaje',
+    'Portafolio de diez problemas complejos y no resueltos (carretera, protección civil, comunicaciones degradadas) con lo que SENDA sí demuestra y lo que queda por validar.',
+    ['Elige un caso y lee el problema, el estado del arte y la brecha declarada.', 'Comprueba qué parte está implementada y probada en el repositorio.', 'Anota los requisitos humanos o institucionales que faltan (piloto, convenio, hardware).'],
+    'Documento de investigación y encaje; no acredita contratos, pilotos ni financiación concedida.', 'redundancia'),
+
+  redundancia: g('mando', 'lab', 'SIMULACION', 'Redundancia con plazo (laboratorio)',
+    'Calcula cómo repartir fragmentos k-de-n de un mensaje entre satélite, LTE, Bluetooth y sonido para maximizar la probabilidad de reconstruirlo antes de un plazo.',
+    ['Ajusta k, el presupuesto de fragmentos y el plazo.', 'Compara el reparto exacto con el voraz y el uniforme.', 'Simula una llegada y comprueba si el mensaje se reconstruye.'],
+    'Las probabilidades de cada portador son un escenario declarado, no medidas de una red real.', 'descargas'),
 
   descargas: g('comunicar', 'core', 'REAL', 'Descargar SENDA Android (APK)',
     'Página oficial para instalar la app Android (versión Base sin permiso de Internet y versión Play con Android Auto) verificando su SHA-256.',

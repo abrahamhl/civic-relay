@@ -60,6 +60,8 @@ val webAssets = layout.buildDirectory.dir("generated/webassets")
 val syncWebAssets = tasks.register<Sync>("syncWebAssets") {
     from(rootProject.file("../../investor-next/public")) {
         include("senda/**", "geo/land-110m.json")
+        // La bóveda de defensa nunca entra en el APK civil (CLAUDE.md, separación de superficies).
+        exclude("senda/core/defense/**")
     }
     into(webAssets)
 }

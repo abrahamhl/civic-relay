@@ -111,3 +111,6 @@ export * from './emergency-routing-zones.mjs';
 export * from './triage-governance.mjs';
 export * from './drive-copilot-physics.mjs';
 export * from './drive-community-calibration.mjs';
+export * from './delivery-state.mjs';
+// HazardNotice v1: se exporta con nombre para no chocar con HAZARD_KINDS de hazard-reports.mjs.
+export { createHazardNotice, signHazardNotice, verifyHazardNotice, describeHazardNotice, createSignedStoppedVehicle, hazardDedupeKey, PROVENANCE as HAZARD_PROVENANCE, HAZARD_KINDS as HAZARD_NOTICE_KINDS, MAX_NOTICE_TTL_MS as HAZARD_MAX_NOTICE_TTL_MS } from './hazard-notice.mjs';
