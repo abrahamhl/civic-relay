@@ -12,7 +12,7 @@
  *  - Computes conflict/contradiction index across independent causal roots and outputs `ABSTAIN` or `UNKNOWN`
  *    when evidence is contradictory or lacks >=2 independent roots.
  */
-import { checkCorroborationIndependence } from './source-evidence.mjs';
+import { checkCorroborationIndependence, SOURCE_DEPENDENCY_GRAPH } from './source-evidence.mjs';
 import { dependencyOf } from './cross-source.mjs';
 import { EPISTEMIC_STATUS } from './evidence-contract.mjs';
 
@@ -142,7 +142,10 @@ export function fuseCausalEvidenceDag(items, {
   // Cluster representation: only verified/catalogued roots can shift institutional odds; unverified citizen/unknown capped at <= 0.65
   const clusterSummaries = dag.clusters.map((members, idx) => {
     const hasInstitutionalAnchor = members.some((m) => m.institutionalAnchorVerified === true);
-    const hasPrimaryLineage = members.some((m) => m.sourceId && !String(m.sourceId).startsWith('CITIZEN'));
+    // Auditoría P1-3: «linaje primario» exige que el sourceId esté CATALOGADO en el grafo de
+    // dependencias declarado. Un identificador arbitrario (no autenticado) ya no cuenta como fuente
+    // primaria y no puede elevar el estado a CORROBORATED_RESEARCH_ONLY.
+    const hasPrimaryLineage = members.some((m) => isCataloguedSource(m.sourceId));
     // Representative probability within cluster = median (resists extreme duplicated copy amplification)
     const sortedP = members.map((m) => clampProb(m.pEvent)).sort((a, b) => a - b);
     const repProb = sortedP[Math.floor(sortedP.length / 2)];
@@ -155,6 +158,7 @@ export function fuseCausalEvidenceDag(items, {
       representativeProb: +cappedProb.toFixed(4),
       hasInstitutionalAnchor,
       hasPrimaryLineage,
+      uncataloguedSources: [...new Set(members.map((m) => m.sourceId).filter((id) => !isCataloguedSource(id)))],
     };
   });
 
@@ -241,4 +245,11 @@ export function evaluateCausalFusionBenchmark(episodes) {
     brierInstitutionalBaseline: +(brierInst / m).toFixed(5),
     naiveMinusCausalBrier: +((brierNaive - brierCausal) / m).toFixed(5),
   };
+}
+
+/** ¿Está la fuente en el grafo de dependencias declarado? (misma normalización que source-evidence). */
+export function isCataloguedSource(sourceId) {
+  if (typeof sourceId !== 'string' || !sourceId) return false;
+  const id = sourceId.toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+  return Object.hasOwn(SOURCE_DEPENDENCY_GRAPH, id);
 }
