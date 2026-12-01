@@ -22,7 +22,12 @@ export const TRANSPORT_STATUS = Object.freeze({
 /**
  * @param {{now?: () => Date, maxItems?: number}} options
  */
-export function createOutbox({ now = () => new Date(), maxItems = 512 } = {}) {
+/**
+ * Auditoría P1-2: un acuse solo pasa a ACKNOWLEDGED si llega un recibo del par verificado por
+ * `verifyReceipt(id, receipt)` (inyectado por quien tenga la clave del par). Un acuse local de demo
+ * queda como SIMULATED_ACK y NO cuenta como recepción.
+ */
+export function createOutbox({ now = () => new Date(), maxItems = 512, verifyReceipt = null } = {}) {
   const items = new Map();
   const seenIds = new Set();
   const seenNonces = new Set();
@@ -67,13 +72,24 @@ export function createOutbox({ now = () => new Date(), maxItems = 512 } = {}) {
       });
   }
 
-  function ack(id, { by = 'peer', at = now() } = {}) {
+  function ack(id, { by = 'peer', at = now(), receipt = null, simulated = false } = {}) {
     const item = items.get(id);
     if (!item) return { ok: false, reason: 'NOT_FOUND' };
+    if (item.state !== 'QUEUED') return { ok: false, reason: 'NOT_PENDING' };
+    if (simulated) {
+      item.state = 'SIMULATED_ACK';
+      item.ackedAtUTC = at.toISOString();
+      item.ackedBy = by;
+      item.ackBasis = 'SIMULATION_LOCAL';
+      return { ok: true, basis: 'SIMULATION_LOCAL' };
+    }
+    if (!receipt) return { ok: false, reason: 'RECEIPT_REQUIRED' };
+    if (typeof verifyReceipt !== 'function' || verifyReceipt(id, receipt) !== true) return { ok: false, reason: 'RECEIPT_INVALID' };
     item.state = 'ACKNOWLEDGED';
     item.ackedAtUTC = at.toISOString();
     item.ackedBy = by;
-    return { ok: true };
+    item.ackBasis = 'PEER_RECEIPT_VERIFIED';
+    return { ok: true, basis: 'PEER_RECEIPT_VERIFIED' };
   }
 
   function markAttempt(id, { at = now(), status = 'ATTEMPTED' } = {}) {
@@ -102,7 +118,7 @@ export function createOutbox({ now = () => new Date(), maxItems = 512 } = {}) {
   }
 
   function stats() {
-    const states = { QUEUED: 0, ACKNOWLEDGED: 0, EXPIRED: 0 };
+    const states = { QUEUED: 0, ACKNOWLEDGED: 0, SIMULATED_ACK: 0, EXPIRED: 0 };
     for (const item of items.values()) states[item.state] = (states[item.state] ?? 0) + 1;
     return {
       total: items.size,
