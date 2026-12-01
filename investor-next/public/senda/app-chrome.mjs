@@ -1,7 +1,9 @@
 // Marco común y guía contextual de SENDA:
-// - Dentro de la app (Android WebView, PWA standalone o ?app=1): barra superior Apple HIG (‹ Inicio + título + ? Guía)
+// - Dentro de la app (Android WebView, PWA standalone o ?app=1): barra superior Apple HIG (‹ Inicio + título + Ayuda)
 // - En navegador normal (páginas secundarias): barra ligera superior (sin interferir en vistas full-screen como conducir/alrededor/explica)
-// - Carga /senda/core/app-guide.mjs bajo demanda al abrir «? Guía» para no añadir 0 KB al arranque en 4G.
+// - Carga /senda/core/app-guide.mjs bajo demanda al abrir «Ayuda» para no añadir 0 KB al arranque en 4G.
+// - Un solo botón de ayuda por pantalla: si la página ya trae el suyo ([data-senda-guide]) la barra no añade otro,
+//   y dentro de la app se ocultan los enlaces y botones antiguos de la cabecera ([data-legacy-nav]) que la barra sustituye.
 const params = new URLSearchParams(location.search);
 const isEmbed = params.has('embed');
 const inApp = !!window.SendaNative || params.has('app') || matchMedia('(display-mode: standalone)').matches
@@ -32,18 +34,21 @@ const css = `
 .senda-chrome a.back svg{width:18px;height:18px}
 .senda-chrome b{font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw;text-align:center}
 .senda-chrome button.gbtn{justify-self:end;border:.5px solid rgba(255,255,255,.18);background:#1c1c1e;color:#91d7e8;border-radius:999px;padding:6px 11px;font:600 12.5px/1 Inter,-apple-system,system-ui,sans-serif;cursor:pointer;min-height:30px}
-html.in-app [data-legacy-nav]>a.pill{display:none!important}
+html.in-app [data-legacy-nav]>a.pill,html.in-app [data-legacy-nav]>.back-app,html.in-app [data-legacy-nav]>[data-senda-guide]{display:none!important}
+.senda-chrome .gspace{justify-self:end;width:1px}
 dialog.senda-gdlg{background:#15181e;color:#f3f5f7;border:.5px solid rgba(255,255,255,.16);border-radius:20px;max-width:520px;width:92vw;padding:20px;font:15px/1.45 Inter,-apple-system,system-ui,sans-serif;box-shadow:0 24px 64px rgba(0,0,0,.75)}
 dialog.senda-gdlg::backdrop{background:rgba(0,0,0,.72)}
 .senda-gdlg h2{margin:6px 0 8px;font-size:21px;line-height:1.2;color:#fff}
-.senda-gdlg .g-k{font:600 11.5px "IBM Plex Mono",ui-monospace,monospace;color:#ff8f74;text-transform:uppercase;letter-spacing:.05em;margin:0}
+.senda-gdlg .g-k{font:500 13px/1.3 Inter,-apple-system,system-ui,sans-serif;color:#93a7b1;margin:0}
+.senda-gdlg .g-try{display:block;font-size:14px;font-weight:600;color:#cbd3dc;margin-top:4px}
+.senda-gdlg .g-first{display:block;margin:0 0 14px;font-size:14px;color:#91d7e8}
 .senda-gdlg .g-sum{margin:0 0 12px;color:#cbd3dc}
 .senda-gdlg ol{margin:8px 0 14px;padding-left:20px;color:#eef2f6}.senda-gdlg li{margin:6px 0}
 .senda-gdlg .g-truth{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:#0c0e12;font-size:13px;color:#cbd3dc;margin-bottom:14px}
 .senda-gdlg .g-sq{width:9px;height:9px;border-radius:2px;margin-top:5px;flex:none}
 .senda-gdlg .g-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
 .senda-gdlg .g-acts a,.senda-gdlg .g-acts button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border-radius:10px;font:600 14px Inter,sans-serif;text-decoration:none;cursor:pointer;border:0}
-.senda-gdlg .g-next{background:#ff7756;color:#180904}.senda-gdlg .g-home{background:#242933;color:#fff}.senda-gdlg .g-close{background:transparent;color:#a4acb8}
+.senda-gdlg .g-next{background:#eef3f4;color:#05090c}.senda-gdlg .g-home{background:#242933;color:#fff}.senda-gdlg .g-close{background:transparent;color:#a4acb8}
 @media (prefers-reduced-motion:reduce){.senda-chrome,dialog.senda-gdlg{transition:none;animation:none}}`;
 
 const style = document.createElement('style');
@@ -74,14 +79,15 @@ async function openGuide() {
       <p class="g-k">${esc(pil?.title || 'SENDA')}</p>
       <h2>${esc(g.plainTitle)}</h2>
       <p class="g-sum">${esc(g.summary)}</p>
-      <strong style="font-size:13px;color:#a4acb8;text-transform:uppercase;letter-spacing:.04em">Qué probar aquí (30 s)</strong>
+      <strong class="g-try">Qué probar aquí</strong>
       <ol>${g.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
       <div class="g-truth">
         <span class="g-sq" style="background:${sqColor}"></span>
         <div><b>${esc(basis.label)}:</b> ${esc(g.limit)}</div>
       </div>
+      ${page === 'primera-vez' ? '' : '<a class="g-first" href="/senda/primera-vez">¿Primera vez? Qué es SENDA y una prueba sin riesgo, en 2 minutos →</a>'}
       <div class="g-acts">
-        <a class="g-home" href="/senda/app">‹ Todos los módulos</a>
+        <a class="g-home" href="/senda/app">‹ Inicio</a>
         <div style="display:flex;gap:8px;align-items:center">
           <button type="button" class="g-close" id="senda-gdlg-x">Cerrar</button>
           ${nextGuide ? `<a class="g-next" href="${esc(nextHref)}">Siguiente: ${esc(nextGuide.plainTitle)} →</a>` : ''}
@@ -115,9 +121,16 @@ if (!isEmbed && !isAppShell && (inApp || !isFullBleed)) {
   btn.type = 'button';
   btn.className = 'gbtn';
   btn.setAttribute('data-senda-guide', '1');
-  btn.textContent = '? Guía';
+  btn.setAttribute('aria-label', 'Ayuda: qué es esta pantalla y qué probar');
+  btn.textContent = 'Ayuda';
 
-  bar.append(back, name, btn);
-  const mount = () => document.body.prepend(bar);
+  const mount = () => {
+    // Si la página ya tiene su propio botón de ayuda visible (fuera de la cabecera antigua que se oculta en la app),
+    // la barra no añade un segundo: nunca dos «Ayuda» en la misma pantalla.
+    const own = [...document.querySelectorAll('[data-senda-guide]')].some((el) => !(inApp && el.closest('[data-legacy-nav]')));
+    const end = own ? Object.assign(document.createElement('span'), { className: 'gspace' }) : btn;
+    bar.append(back, name, end);
+    document.body.prepend(bar);
+  };
   if (document.body) mount(); else addEventListener('DOMContentLoaded', mount, { once: true });
 }

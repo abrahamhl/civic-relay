@@ -128,3 +128,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .opt-cam-wrap{margin:10px auto;max-width:320px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000}
 .opt-cam-wrap video{width:100%;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Cabecera de Campo: una sola fila en móvil (auditoría 01-12-2026: dos «Guía» + 4 píldoras saturaban 412 px). */
+@media (max-width:520px){#sw{display:none}.top .brand small{letter-spacing:.02em}}
+.first-link{margin:-2px 0 14px;font-size:15px}.first-link a{color:var(--ice);text-decoration:none;font-weight:600}
+/* Que el foco con teclado y los anclajes nunca queden bajo la barra de pestañas fija. */
+html{scroll-padding-bottom:calc(96px + var(--bot))}

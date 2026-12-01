@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04080b">
+<title>SENDA · Primera vez</title>
+<meta name="description" content="Qué es SENDA, para qué sirve y una prueba guiada sin riesgo: un ejercicio en el que no se envía nada ni se llama a nadie.">
+<link rel="icon" href="/senda/icon.svg">
+<link rel="stylesheet" href="/senda/fonts/fonts.css">
+<style>
+:root{--bg:#04080b;--ink:#eef3f4;--gris:#93a7b1;--linea:#1d2c36;--panel:#0b1319;--ascua:#ff7756;--menta:#34d399;--cielo:#91d7e8;--sol:#fbbf24;--rosa:#ff5b6e;
+  --bot:env(safe-area-inset-bottom,0px);--bar-h:72px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html{scroll-padding-bottom:calc(var(--bar-h) + 16px + var(--bot))}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+a{color:var(--cielo)}
+:focus-visible{outline:2px solid var(--cielo);outline-offset:2px}
+main{max-width:680px;margin:0 auto;padding:0 16px calc(var(--bar-h) + 28px + var(--bot))}
+.prog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 6px}
+.dots{display:flex;gap:6px}.dots i{width:22px;height:4px;border-radius:2px;background:var(--linea)}.dots i.on{background:var(--ink)}
+.prog small{color:var(--gris);font-size:14px}
+.skip{border:0;background:none;color:var(--gris);font:600 15px Inter,sans-serif;padding:10px 4px;cursor:pointer;min-height:44px}
+.step{animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.foto{position:relative;margin:8px -16px 0;min-height:38svh;background:#0b1217 url(/senda/fotos/dana-coches.jpg) center/cover no-repeat;animation:kb 24s ease-in-out infinite alternate}
+.foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,8,11,.1) 40%,var(--bg))}
+@keyframes kb{from{background-size:auto 100%;background-position:40% 50%}to{background-size:auto 112%;background-position:60% 50%}}
+.credito{position:absolute;right:16px;bottom:6px;z-index:1;font-size:11px;color:rgba(238,243,244,.6)}
+.ante{color:var(--gris);font-size:15px;margin:22px 0 4px}
+h1{font-size:clamp(30px,7.5vw,48px);line-height:1.08;font-weight:600;letter-spacing:-.035em;margin:0 0 12px}
+.apoyo{font-size:19px;line-height:1.5;color:#c9d4d9;margin:0 0 14px}
+p{margin:10px 0}.gris{color:var(--gris)}
+.truth{display:inline-flex;align-items:flex-start;gap:8px;font-size:14px;color:var(--gris);margin:8px 0}
+.truth::before{content:"";width:9px;height:9px;border-radius:2px;margin-top:6px;flex:none;background:var(--sol)}
+.truth.t-calc::before{background:var(--cielo)}.truth.t-real::before{background:var(--menta)}
+.cosas{list-style:none;padding:0;margin:18px 0;display:grid;gap:4px}
+.cosas a{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--linea);text-decoration:none;color:inherit}
+.cosas svg{width:28px;height:28px;flex:none;margin-top:2px}
+.cosas b{display:block;font-size:18px;font-weight:600}.cosas span{display:block;color:var(--gris);font-size:15px;line-height:1.45;margin-top:2px}
+.elige{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.elige button{flex:1 1 140px;min-height:56px;border-radius:8px;border:1px solid var(--linea);background:var(--panel);color:var(--ink);font:600 17px Inter,sans-serif;cursor:pointer}
+.elige button[aria-pressed="true"]{background:var(--ink);color:#05090c;border-color:var(--ink)}
+.elige button:disabled{opacity:.55;cursor:default}
+.moviles{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:18px 0 6px}
+.movil{border:1px solid var(--linea);border-radius:18px;padding:12px;min-height:118px;background:var(--panel)}
+.movil small{display:block;color:var(--gris);font-size:13px}.movil b{display:block;font-size:16px;margin-top:6px;overflow-wrap:anywhere}
+.via{width:44px;height:2px;background:var(--linea);position:relative;overflow:hidden}
+.via.on::after{content:"";position:absolute;inset:0;width:40%;background:var(--cielo);animation:viaje 1.1s linear infinite}
+@keyframes viaje{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+ol.pasos{padding-left:22px;margin:12px 0}ol.pasos li{margin:10px 0;color:#c9d4d9}
+ol.pasos code{display:block;margin-top:6px;font:13px/1.45 "IBM Plex Mono",ui-monospace,monospace;color:var(--cielo);overflow-wrap:anywhere;background:var(--panel);padding:8px 10px;border-radius:6px}
+.ok{color:var(--menta);font-weight:600}.no{color:var(--rosa);font-weight:600}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.sig{display:grid;gap:10px;margin:18px 0}
+.boton{display:flex;align-items:center;justify-content:center;min-height:56px;padding:14px 18px;border-radius:8px;background:var(--ink);color:#05090c;font-weight:600;font-size:17px;text-decoration:none;border:0;cursor:pointer}
+.boton.sec{background:transparent;color:var(--ink);border:1px solid var(--linea)}
+.aviso{margin-top:26px;padding-top:14px;border-top:1px solid var(--linea);font-size:14px;color:var(--gris)}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:20;min-height:calc(var(--bar-h) + var(--bot));padding:12px 16px calc(12px + var(--bot));display:flex;gap:10px;justify-content:center;background:rgba(4,8,11,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--linea)}
+.barra .in{display:flex;gap:10px;width:100%;max-width:680px}
+.barra button{min-height:48px;border-radius:8px;font:600 16px Inter,sans-serif;cursor:pointer;padding:0 18px}
+#atras{border:1px solid var(--linea);background:transparent;color:var(--ink)}
+#siguiente{flex:1;border:0;background:var(--ink);color:#05090c}
+@media (prefers-reduced-motion:reduce){.step,.foto,.via.on::after{animation:none}}
+</style>
+<script type="module" src="/senda/app-chrome.mjs"></script>
+</head>
+<body>
+<main id="main">
+  <div class="prog">
+    <div><div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="paso-n" aria-live="polite">Paso 1 de 4</small></div>
+    <button type="button" class="skip" id="saltar">Saltar</button>
+  </div>
+
+  <section class="step" data-step="1" aria-labelledby="h1">
+    <div class="foto" role="img" aria-label="Coches dañados tras las inundaciones de octubre de 2024 en España"><span class="credito">Foto: Ellywa · CC BY-SA 4.0 · Wikimedia Commons</span></div>
+    <p class="ante">Para qué existe</p>
+    <h1 id="h1" tabindex="-1">Cuando más falta hace avisar, el móvil se queda sin red.</h1>
+    <p class="apoyo">En una inundación, un incendio o un apagón, la cobertura se cae o se satura. Justo cuando quieres decir «estoy bien» o «necesito ayuda».</p>
+    <p>SENDA es una app que busca cualquier camino que siga vivo para que tu mensaje llegue a tu gente: de móvil a móvil por Bluetooth, por sonido, por SMS, como archivo o por Internet si vuelve. El mensaje va cifrado: solo lo lee quien tiene que leerlo.</p>
+    <p class="gris">También ayuda a quien coordina a ordenar los avisos hasta que llegan los servicios de emergencia. No los sustituye.</p>
+  </section>
+
+  <section class="step" data-step="2" aria-labelledby="h2" hidden>
+    <p class="ante">Qué puedes hacer ya</p>
+    <h1 id="h2" tabindex="-1">Tres cosas, sin cuenta y sin servidor.</h1>
+    <ul class="cosas">
+      <li><a href="/senda"><svg viewBox="0 0 24 24" fill="none" stroke="#ff5b6e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span><b>Avisar a los tuyos en un toque</b><span>«Estoy bien», «Necesito ayuda» o «Estoy atrapado», con tu posición, para tus contactos de confianza.</span></span></a></li>
+      <li><a href="/senda/reportar"><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>Reportar un peligro sin revelar quién eres</b><span>Foto y posición en segundos. La app borra los datos ocultos de la foto y difumina caras en tu móvil.</span></span></a></li>
+      <li><a href="/senda/ruta"><svg viewBox="0 0 24 24" fill="none" stroke="#91d7e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c4 0 3-7 7-7s3-7 7-7"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg><span><b>Buscar una ruta segura</b><span>Calles que evitan agua observada y cortes, para ir en coche, bici o a pie.</span></span></a></li>
+    </ul>
+    <p class="gris">Tu clave nace en este móvil y no sale de él. No hace falta dar teléfono ni correo.</p>
+  </section>
+
+  <section class="step" data-step="3" aria-labelledby="h3" hidden>
+    <p class="ante">Pruébalo sin riesgo</p>
+    <h1 id="h3" tabindex="-1">Un ejercicio: avisa a Lucía.</h1>
+    <p class="truth">Simulación. No se envía nada ni se llama a nadie: los dos móviles están dentro de esta pantalla. Lucía es un personaje del ejercicio.</p>
+    <p>Elige qué le dirías:</p>
+    <div class="elige" role="group" aria-label="Mensaje del ejercicio">
+      <button type="button" data-msg="Estoy bien. Sin cobertura en casa.">Estoy bien</button>
+      <button type="button" data-msg="Necesito ayuda. Estoy en casa, planta 2.">Necesito ayuda</button>
+    </div>
+    <div class="moviles" aria-hidden="true">
+      <div class="movil"><small>Tu móvil</small><b id="m-yo">—</b></div>
+      <div class="via" id="via"></div>
+      <div class="movil"><small>Móvil de Lucía (ejercicio)</small><b id="m-ella">—</b></div>
+    </div>
+    <ol class="pasos" id="pasos" aria-live="polite"></ol>
+  </section>
+
+  <section class="step" data-step="4" aria-labelledby="h4" hidden>
+    <p class="ante">Siguiente paso</p>
+    <h1 id="h4" tabindex="-1">Ya sabes lo esencial.</h1>
+    <p class="apoyo">Para usarlo de verdad, crea tu identidad en este móvil (unos segundos) y añade a una persona de confianza.</p>
+    <div class="sig">
+      <a class="boton" href="/senda" id="fin-identidad">Crear mi identidad</a>
+      <a class="boton sec" href="/senda/explica">Ver cómo funciona por dentro</a>
+      <a class="boton sec" href="/senda/descargas">Instalar la app Android</a>
+      <a class="boton sec" href="/senda/app" id="fin-inicio">Ir al inicio</a>
+    </div>
+    <p class="aviso"><b>Qué es y qué no.</b> SENDA es un prototipo de investigación en pruebas. No está certificado ni conectado al 112. Si hay peligro para la vida, llama al 112.</p>
+  </section>
+</main>
+
+<nav class="barra" aria-label="Pasos de la primera vez">
+  <div class="in"><button type="button" id="atras">Atrás</button><button type="button" id="siguiente">Siguiente</button></div>
+</nav>
+<script type="module" src="/senda/primera-vez.mjs"></script>
+</body>
+</html>
