@@ -1,0 +1,73 @@
+name: SENDA Escritorio (instaladores Windows y Linux)
+# Compila la consola de escritorio (apps/command-center, Tauri 2) y publica los instaladores en la Release fija
+# «senda-desktop-latest». Instaladores SIN firma de código (versión de pruebas de campo): Windows mostrará SmartScreen.
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['apps/command-center/**', '.github/workflows/senda-desktop-release.yml']
+permissions:
+  contents: write
+concurrency:
+  group: senda-desktop-release
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux
+          - os: windows-latest
+            name: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dependencias del sistema (Linux)
+        if: matrix.name == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: pnpm/action-setup@v4
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Iconos desde el logotipo de SENDA
+        working-directory: apps/command-center
+        run: npx --yes @tauri-apps/cli@2.1.0 icon ../../investor-next/public/senda/icon.svg
+      - name: Compilar instaladores
+        working-directory: apps/command-center
+        shell: bash
+        run: npx --yes @tauri-apps/cli@2.1.0 build --config '{"bundle":{"active":true,"targets":"all","icon":["icons/32x32.png","icons/128x128.png","icons/128x128@2x.png","icons/icon.icns","icons/icon.ico"]}}'
+      - name: Reunir instaladores
+        shell: bash
+        run: |
+          mkdir -p out
+          find apps/command-center/src-tauri/target/release/bundle -type f \( -name '*.msi' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) -exec cp {} out/ \;
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: senda-desktop-${{ matrix.name }}
+          path: out/
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dl }
+      - name: Publicar en la Release fija
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && find dl -type f -exec cp {} out/ \;
+          (cd out && sha256sum * | tee SHA256SUMS.txt)
+          {
+            echo "Consola de escritorio de SENDA (Tauri 2) · versión de pruebas, instaladores SIN firma de código. Código: \`$GITHUB_SHA\`"
+            echo; echo "Compilada: $(date -u +%Y-%m-%dT%H:%MZ)"; echo; echo "SHA-256:"; echo '```'; cat out/SHA256SUMS.txt; echo '```'
+            echo; echo "Windows: SmartScreen avisará porque no hay certificado de firma. Linux: AppImage (chmod +x) o .deb."
+          } > notes.md
+          gh release delete senda-desktop-latest --cleanup-tag --yes || true
+          gh release create senda-desktop-latest out/* --prerelease --target "$GITHUB_SHA" --title "SENDA Escritorio · última versión ($(git rev-parse --short HEAD))" --notes-file notes.md
