@@ -68,51 +68,21 @@ export const QUICK_CAR_SIGNALS = Object.freeze({
   }),
 });
 
-/** Traduce un nivel RSSI (dBm) a distancia orientativa y claridad de enlace en lenguaje cotidiano. */
+/**
+ * Traduce un nivel RSSI (dBm) a una franja de INTENSIDAD en lenguaje cotidiano.
+ * Auditoría 2026-12-01: antes devolvía distancias («~5–25 m») y una «calidad» en % sin fuente. Sin un modelo de
+ * propagación medido (rf-hud.mjs · locateJoint / rssiToRange) la intensidad NO da distancia: depende de paredes,
+ * carrocería, del aparato y de cómo se sujeta. Los cortes −60/−75/−88 dBm son franjas de presentación, no física.
+ */
+const NO_DIST = 'distancia no medida: la intensidad depende de obstáculos y del aparato';
 export function describeSignalProximity(rssiDbm) {
-  if (rssiDbm == null || !Number.isFinite(rssiDbm)) {
-    return Object.freeze({
-      band: 'SIN_SENAL',
-      label: 'Sin señal medida',
-      approxRangeM: null,
-      qualityPct: 0,
-      basis: 'NO_DATA',
-    });
-  }
-  if (rssiDbm >= -60) {
-    return Object.freeze({
-      band: 'MUY_CERCA',
-      label: 'Muy cerca (~5–25 m · señal fuerte)',
-      approxRangeM: '5–25 m',
-      qualityPct: 95,
-      basis: 'HEURISTIC_RSSI',
-    });
-  }
-  if (rssiDbm >= -75) {
-    return Object.freeze({
-      band: 'CERCA',
-      label: 'Cerca (~25–75 m · enlace estable)',
-      approxRangeM: '25–75 m',
-      qualityPct: 72,
-      basis: 'HEURISTIC_RSSI',
-    });
-  }
-  if (rssiDbm >= -88) {
-    return Object.freeze({
-      band: 'LIMITE',
-      label: 'Al límite (~75–150 m · señal débil)',
-      approxRangeM: '75–150 m',
-      qualityPct: 38,
-      basis: 'HEURISTIC_RSSI',
-    });
-  }
-  return Object.freeze({
-    band: 'MUY_LEJOS',
-    label: 'Muy débil (> 150 m o con obstáculos)',
-    approxRangeM: '> 150 m',
-    qualityPct: 14,
-    basis: 'HEURISTIC_RSSI',
-  });
+  const out = (band, label) => Object.freeze({ band, label, approxRangeM: null, qualityPct: null, distanceNote: NO_DIST, rssiDbm: Number.isFinite(rssiDbm) ? rssiDbm : null, basis: Number.isFinite(rssiDbm) ? 'RSSI_MEDIDO_SIN_MODELO' : 'NO_DATA' });
+  if (rssiDbm == null || !Number.isFinite(rssiDbm)) return out('SIN_SENAL', 'Intensidad no medida');
+  const r = Math.round(rssiDbm);
+  if (rssiDbm >= -60) return out('MUY_CERCA', `Señal muy fuerte (${r} dBm)`);
+  if (rssiDbm >= -75) return out('CERCA', `Señal buena (${r} dBm)`);
+  if (rssiDbm >= -88) return out('LIMITE', `Señal débil (${r} dBm)`);
+  return out('MUY_LEJOS', `Señal muy débil (${r} dBm)`);
 }
 
 /**
@@ -192,7 +162,7 @@ export function translateCopilotForHumans({
     radioScan?.sendaNear ?? 0,
     shadowConvoy?.convoyCount ?? 0,
   );
-  const bestSendaRssi = radioScan?.bleBestDbm ?? (shadowConvoy?.convoyCount > 0 ? -74 : null);
+  const bestSendaRssi = Number.isFinite(radioScan?.bleBestDbm) ? radioScan.bleBestDbm : null; // antes −74 dBm inventados con convoy sin medida
   const directProximity = describeSignalProximity(sendaPeers > 0 ? bestSendaRssi : null);
   const directChannel = Object.freeze({
     activePeers: sendaPeers,
@@ -244,10 +214,12 @@ export function translateCopilotForHumans({
   const gpsHuman = !ekfView
     ? { label: 'Sin señal GPS', detail: 'Esperando satélite o en demostración' }
     : String(ekfView.mode || '').includes('DEAD_RECKONING')
-      ? { label: 'Sin GPS · guiado por sensores', detail: `Margen estimado ±${Math.round(ekfView.sigmaM ?? 0)} m dentro de túnel/sombra` }
-      : ekfView.sigmaM != null && ekfView.sigmaM <= 10
-        ? { label: 'GPS muy fiable', detail: `Precisión ±${Number(ekfView.sigmaM).toFixed(1)} m en vía abierta` }
-        : { label: 'GPS con reflejos', detail: `Precisión ±${Math.round(ekfView.sigmaM ?? 15)} m (posible cañón urbano)` };
+      ? { label: 'Sin GPS · guiado por sensores', detail: Number.isFinite(ekfView.sigmaM) ? `Margen estimado ±${Math.round(ekfView.sigmaM)} m dentro de túnel/sombra` : 'Margen no estimado todavía dentro de túnel/sombra' }
+      : !Number.isFinite(ekfView.sigmaM)
+        ? { label: 'GPS sin precisión informada', detail: 'El móvil no da la precisión de esta posición: no se muestra un margen inventado' }
+        : ekfView.sigmaM <= 10 // corte de presentación (franja), no calibración
+          ? { label: 'GPS muy fiable', detail: `Precisión ±${Number(ekfView.sigmaM).toFixed(1)} m en vía abierta` }
+          : { label: 'GPS con reflejos', detail: `Precisión ±${Math.round(ekfView.sigmaM)} m (posible cañón urbano)` };
 
   const gripHuman = grip.gripReservePct <= 15
     ? { label: 'Agarre crítico', detail: `Solo ${Math.round(grip.gripReservePct)} % libre · riesgo de patinar` }

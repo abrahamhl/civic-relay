@@ -33,15 +33,24 @@ export function emptyProfile() {
   return { schema: AUTOCAL_SCHEMA, trips: 0, seconds: 0, audio: {}, imu: { still: emptyStat(), moving: emptyStat() }, gps: {}, det: emptyStat(), updatedIso: null };
 }
 
+/**
+ * Perfil guardado → perfil válido. Un perfil de otro esquema o dañado (localStorage) no debe romper la interfaz ni
+ * mezclarse: se empieza de cero (auditoría 2026-12-01: `describeProfile` lanzaba con un perfil incompleto).
+ */
+export function normalizeProfile(p) {
+  if (!p || p.schema !== AUTOCAL_SCHEMA || typeof p.audio !== 'object' || !p.imu?.still || !p.imu?.moving || !p.det || typeof p.gps !== 'object') return emptyProfile();
+  return p;
+}
+
 /** Pasa las filas de un viaje al perfil (devuelve un perfil nuevo; no muta el anterior). */
 export function learnTrip(profile, rows, { nowIso = new Date().toISOString() } = {}) {
-  const p = structuredClone(profile ?? emptyProfile());
+  const p = structuredClone(normalizeProfile(profile));
   if (!Array.isArray(rows) || rows.length < 2) return p;
   let v = null, tEnd = 0;
   for (const r of rows) {
     if (typeof r.t === 'number') tEnd = Math.max(tEnd, r.t);
     if (r.k === 'gps') {
-      if (typeof r.v === 'number' && Number.isFinite(r.v)) v = r.v;
+      if (typeof r.v === 'number' && Number.isFinite(r.v) && r.v >= 0) v = r.v; // velocidad negativa = «no disponible» en algunos GPS
       if (r.lat != null && r.lon != null && typeof r.acc === 'number') {
         const key = `${Math.round(r.lat / CELL_DEG)}:${Math.round(r.lon / CELL_DEG)}`;
         push(p.gps[key] ??= emptyStat(), r.acc);
@@ -59,21 +68,28 @@ export function learnTrip(profile, rows, { nowIso = new Date().toISOString() } =
   return p;
 }
 
-/** Resumen legible del perfil; `minN` (obligatorio) decide desde cuántas muestras un tramo cuenta. */
-export function describeProfile(p, { minN } = {}) {
+/**
+ * Resumen legible del perfil; `minN` (obligatorio) decide desde cuántas muestras un tramo cuenta.
+ * `poorAccM` (opcional) es el corte de presentación «GPS pobre»; sin él, `poorCells` = null (antes 20 m fijos sin fuente).
+ * `progress` dice cuánto falta en el tramo de velocidad con más muestras (guía para quien no es técnico).
+ */
+export function describeProfile(p, { minN, poorAccM = null } = {}) {
   if (!(minN > 0)) throw new Error('describeProfile: falta minN declarado');
+  p = normalizeProfile(p);
   const r1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
   const audio = Object.entries(p.audio).sort((a, b) => +a[0] - +b[0]).map(([k, a]) => ({
     kmh: `${k}–${+k + SPEED_BIN_KMH}`, n: a.n, enough: a.n >= minN,
     p50: a.n >= minN ? histPct(a.hist, 0.5) : null, p95: a.n >= minN ? histPct(a.hist, 0.95) : null,
   }));
   const cells = Object.values(p.gps).filter((s) => s.n >= minN);
-  const badCells = cells.filter((s) => s.mean > 20).length; // 20 m: corte de presentación («GPS pobre»), no calibración
+  const badCells = poorAccM > 0 ? cells.filter((s) => s.mean > poorAccM).length : null;
+  const top = audio.reduce((a, b) => (!a || b.n > a.n ? b : a), null);
   return {
     basis: 'MEDIDO_EN_TUS_VIAJES', trips: p.trips, minutes: r1(p.seconds / 60), minN,
     cabinNoise: audio,
+    progress: { audioBinsReady: audio.filter((b) => b.enough).length, bestBin: top ? top.kmh : null, bestBinN: top ? top.n : 0, needN: minN, missingN: top ? Math.max(0, minN - top.n) : minN },
     imu: { stillMean: p.imu.still.n >= minN ? r1(p.imu.still.mean) : null, stillSd: p.imu.still.n >= minN ? r1(sd(p.imu.still)) : null, movingSd: p.imu.moving.n >= minN ? r1(sd(p.imu.moving)) : null, n: p.imu.still.n + p.imu.moving.n },
-    gps: { cells: cells.length, poorCells: badCells },
+    gps: { cells: cells.length, poorCells: badCells, poorAccM },
     detector: { n: p.det.n, msMean: p.det.n >= minN ? r1(p.det.mean) : null, msSd: p.det.n >= minN ? r1(sd(p.det)) : null },
   };
 }
@@ -85,7 +101,8 @@ export function describeProfile(p, { minN } = {}) {
 export function audioAnomaly(p, { dbfs, speedMs }, { marginDb, minN } = {}) {
   if (!(marginDb >= 0) || !(minN > 0)) throw new Error('audioAnomaly: faltan marginDb y minN declarados');
   if (typeof dbfs !== 'number' || typeof speedMs !== 'number') return { state: 'SIN_DATOS', excessDb: null, refP95: null, n: 0, marginDb };
-  const bin = String(Math.floor((speedMs * 3.6) / SPEED_BIN_KMH) * SPEED_BIN_KMH), a = p?.audio?.[bin];
+  if (!Number.isFinite(dbfs) || !Number.isFinite(speedMs) || speedMs < 0) return { state: 'SIN_DATOS', excessDb: null, refP95: null, n: 0, marginDb };
+  const bin = String(Math.floor((speedMs * 3.6) / SPEED_BIN_KMH) * SPEED_BIN_KMH), a = normalizeProfile(p).audio[bin];
   if (!a || a.n < minN) return { state: 'SIN_DATOS', excessDb: null, refP95: null, n: a?.n ?? 0, marginDb };
   const ref = histPct(a.hist, 0.95), ex = Math.round((dbfs - ref) * 10) / 10;
   return { state: ex > marginDb ? 'ANOMALO' : 'NORMAL', excessDb: ex, refP95: ref, n: a.n, marginDb };
@@ -94,6 +111,7 @@ export function audioAnomaly(p, { dbfs, speedMs }, { marginDb, minN } = {}) {
 /** Cadencia de IA sostenible en este móvil: la que deja `budgetFrac` del tiempo al detector (declarado por quien llama). */
 export function sustainableAiHz(p, { budgetFrac, minN } = {}) {
   if (!(budgetFrac > 0 && budgetFrac <= 1) || !(minN > 0)) throw new Error('sustainableAiHz: faltan budgetFrac y minN declarados');
+  p = normalizeProfile(p);
   if (p.det.n < minN || !(p.det.mean > 0)) return null;
   return Math.round((budgetFrac * 1000) / (p.det.mean + (sd(p.det) ?? 0)) * 10) / 10;
 }
