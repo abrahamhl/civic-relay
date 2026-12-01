@@ -109,9 +109,10 @@ Guardar en `evidence/field/<fecha>/SE-NL-01.json`. Plantilla inicial (pendiente,
   "physicalValidation": "PENDING",
   "startedAt": "2026-11-29T10:00:00Z",
   "endedAt": "2026-11-29T10:00:00Z",
+  "source": { "commit": "0000000000000000000000000000000000000000", "worktreeDirty": false },
   "endpoints": [
-    { "name": "Jorge", "country": "SE", "device": "PENDIENTE", "android": "PENDIENTE", "network": "NONE" },
-    { "name": "Abraham", "country": "NL", "device": "PENDIENTE", "android": "PENDIENTE", "network": "NONE" }
+    { "name": "Jorge", "country": "SE", "device": "PENDIENTE", "android": "PENDIENTE", "deviceKind": "PHYSICAL", "network": "NONE" },
+    { "name": "Abraham", "country": "NL", "device": "PENDIENTE", "android": "PENDIENTE", "deviceKind": "PHYSICAL", "network": "NONE" }
   ],
   "transport": { "mode": "B_GATEWAY", "bearer": "BLE_GATT + HTTPS", "encrypted": true },
   "message": { "id": "PENDIENTE", "kind": "PHOTO", "bytes": 1, "encrypted": true },
@@ -124,7 +125,7 @@ Guardar en `evidence/field/<fecha>/SE-NL-01.json`. Plantilla inicial (pendiente,
 }
 ```
 
-Al completar la prueba, cambiar `status` a `FIELD_MEASURED`, `geographyBasis` a `REAL_FIELD`, `physicalValidation` a `MEASURED`, `delivery` a `true/true` con RTT real, rellenar modelos, pasarela, fotos y logs. Validar:
+Al completar la prueba, poner el SHA-40 real del build en `source.commit` (nunca `LOCAL`), cambiar `status` a `FIELD_MEASURED`, `geographyBasis` a `REAL_FIELD`, `physicalValidation` a `MEASURED`, `delivery` a `true/true` con RTT real, rellenar modelos, pasarela, fotos y logs. Validar:
 
 ```bash
 node scripts/validate-field-evidence.mjs evidence/field/2026-11-29/SE-NL-01.json

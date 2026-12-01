@@ -1,3 +1,15 @@
+# SENDA · handoff (2026-12-01 · rama `fix/aud-2026-12-01-guided-remediation`, commit `884f5ca`)
+
+## Remediación OpenCode 2026-12-01 (sobre `master` 43f2c0c)
+- **App guiada**: `/senda/112` y `/senda/europa` añadidas al catálogo, al rewrite de Vercel y a las fichas de guía; `redundancia` deja de estar duplicada; el catálogo público oculta `personas`, `sentidos`, `dron` y `barrido` salvo `?lab=1` (tiers `core/lab/frozen`).
+- **HazardNotice v1** (`packages/senda/src/hazard-notice.mjs`): 7 categorías de procedencia cerradas, fuente obligatoria, firma ECDSA P-256, caducidad ≤ 2 h, deduplicación y descripción de frescura. `delivery-state.mjs` mantiene 0/1/2 ticks sin fingir entrega.
+- **Evidencia**: `validate-field-evidence.mjs` exige `source.commit` SHA-40 y `deviceKind`; una prueba emulada no se certifica como `FIELD_MEASURED`. Kit SE/NL actualizado.
+- **Veracidad**: `claims-lint` añade entrega garantizada, «más rápido que WhatsApp», interoperabilidad DENM/112, Pixel 7 emulado y «100 % real».
+- **Privacidad y release**: DPIA v0 (sin revisión de DPO) y documento de firma Android; la clave de pruebas sigue siendo solo para `debug`.
+- **Arreglo de `master`**: conflictos de merge en `apps/senda-live` (`Globe4DStudio.tsx`, `orbital-kinematics.mjs`) que rompían build y type-check.
+- **Verificación local (Chromebook)**: type-check completo 0 errores; 36/36 pruebas dirigidas (catálogo, guía, HazardNotice, delivery, índice, validador); investor-next 165/166 (1 skip); `claims-lint` PASS. Las suites pesadas (`delivery-assurance` ~8 min, `fire-field` ~3,5 min) pasan aisladas pero no se repiten completas aquí: las ejecuta CI en runners más potentes.
+- **Pendiente**: CI/PR y despliegue Vercel; evidencia física SE/NL; secretos de firma Android; revisión de DPO.
+
 # SENDA · handoff (2026-11-26 13:15Z, commit `741166b` · cierre F8 / H0 y coordinación hardware H1–H2)
 
 ## Estado verificado en `master` (`fe696c6` / `0faf51e`)
