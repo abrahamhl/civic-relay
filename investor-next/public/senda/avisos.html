@@ -43,7 +43,7 @@ input,select{font:inherit;background:#071018;color:var(--t);border:1px solid var
 <section class="card">
   <h2>2 · Medir el nivel del agua con una foto</h2>
   <p class="m">Haz una foto donde se vean la línea del agua y dos marcas de altura conocida (escalones, una regla de aforo, juntas de un pilar). Toca en este orden: <b>marca alta</b>, <b>marca baja</b>, <b>línea del agua</b>. Repite cada pocos minutos desde el mismo sitio: sale la velocidad de subida.</p>
-  <div class="row"><input type="file" id="photo" accept="image/*" capture="environment"><label class="m">Altura marca alta (m) <input type="number" id="hTop" step="0.01" value="3" style="width:90px"></label><label class="m">Marca baja (m) <input type="number" id="hBot" step="0.01" value="1" style="width:90px"></label></div>
+  <div class="row"><input type="file" id="photo" aria-label="Foto con la línea del agua y dos marcas de altura" accept="image/*" capture="environment"><label class="m">Altura marca alta (m) <input type="number" id="hTop" step="0.01" value="3" style="width:90px"></label><label class="m">Marca baja (m) <input type="number" id="hBot" step="0.01" value="1" style="width:90px"></label></div>
   <canvas id="cv" width="640" height="420"></canvas>
   <div class="row"><span id="tapinfo" class="m">Carga una foto.</span></div>
   <div id="series" class="m"></div>

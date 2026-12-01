@@ -62,6 +62,7 @@ export function internalRefs(text) {
   while ((m = re.exec(text))) {
     const v = m[1];
     if (v.includes('${') || v.includes('{{')) continue; // plantilla: no es una ruta literal
+    if (/^\s*\+/.test(text.slice(re.lastIndex))) continue; // prefijo que se concatena en JS ('/senda/x/' + nombre)
     out.add(v);
   }
   return [...out];
@@ -119,7 +120,7 @@ H.extensions_map.update({'.mjs': 'text/javascript', '.webmanifest': 'application
 http.server.ThreadingHTTPServer(('127.0.0.1', port), H).serve_forever()
 `;
 
-async function startServer() {
+export async function startServer() {
   const port = await freePort();
   if (port === 8765) return startServer();
   const vercel = JSON.parse(fs.readFileSync(VERCEL, 'utf8'));
@@ -205,7 +206,14 @@ function inPageChecks() {
       if (v && /^\/senda(\/|$)/.test(v)) refs.add(v);
     }
   }
-  return { overflowPx, wide, smallCount, small, imgsNoAlt, btnNoName, refs: [...refs] };
+  // Texto visible roto: «undefined», «NaN» o «[object Object]» que se cuela en la interfaz.
+  const brokenText = [];
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n && brokenText.length < 6; n = tw.nextNode()) {
+    const t = n.textContent;
+    if (/\bundefined\b|\bNaN\b|\[object Object\]/.test(t) && n.parentElement && !n.parentElement.closest('script,style,code,pre') && vis(n.parentElement)) brokenText.push(t.trim().replace(/\s+/g, ' ').slice(0, 80));
+  }
+  return { overflowPx, wide, smallCount, small, imgsNoAlt, btnNoName, brokenText, refs: [...refs] };
 }
 
 // ---------------------------------------------------------------- barrido
@@ -309,7 +317,7 @@ async function main() {
           externalHostsBlocked: [...external],
           overflowPx: m ? m.overflowPx : null, overflowWide: m ? m.wide : [],
           smallTargets: m ? m.smallCount : null, smallExamples: m ? m.small : [],
-          imgsNoAlt: m ? m.imgsNoAlt : [], buttonsNoName: m ? m.btnNoName : [],
+          imgsNoAlt: m ? m.imgsNoAlt : [], buttonsNoName: m ? m.btnNoName : [], brokenText: m ? m.brokenText : [],
           axe: vp.name === 'movil' ? axe : undefined,
           axeSerious: vp.name === 'movil' ? axeSerious.reduce((s, v) => s + v.nodes, 0) : undefined,
         });
@@ -327,7 +335,7 @@ function severity(r) {
   let s = 0;
   if (r.navError || (r.status && r.status >= 400)) s += 1000;
   s += 100 * r.pageErrors.length + 50 * r.consoleErrors.length;
-  s += 60 * (r.badRequests.length + r.brokenRefs.length);
+  s += 60 * (r.badRequests.length + r.brokenRefs.length + (r.brokenText || []).length);
   if (r.overflowPx > 0) s += 40;
   s += 10 * (r.axeSerious || 0) + 5 * (r.imgsNoAlt.length + r.buttonsNoName.length) + (r.smallTargets || 0);
   return s;
@@ -350,6 +358,7 @@ function writeReport(results, opt) {
     objetivosPequenosMovil: results.filter((r) => r.viewport === 'movil').reduce((s, r) => s + (r.smallTargets || 0), 0),
     imagenesSinAlt: results.filter((r) => r.viewport === 'movil').reduce((s, r) => s + r.imgsNoAlt.length, 0),
     botonesSinNombre: results.filter((r) => r.viewport === 'movil').reduce((s, r) => s + r.buttonsNoName.length, 0),
+    textoRotoVisible: results.filter((r) => r.viewport === 'movil').reduce((s, r) => s + (r.brokenText || []).length, 0),
     axeSeriousCriticalNodos: results.reduce((s, r) => s + (r.axeSerious || 0), 0),
   };
   const meta = {
@@ -371,9 +380,9 @@ function writeReport(results, opt) {
   let md = `# Barrido de calidad /senda · ${opt.date}${opt.label ? ` · ${opt.label}` : ''}\n\n`;
   md += `Medido con ${meta.herramienta}. ${meta.notas.join(' ')}\n\n## Totales\n\n| Métrica | Valor |\n|---|---|\n`;
   for (const [k, v] of Object.entries(totals)) md += `| ${k} | ${v} |\n`;
-  md += `\n## Por página (ordenado por gravedad)\n\n| Página | Ventana | HTTP | pageerror | console.error | 4xx/5xx | Enlaces rotos | Desborde px | <40px | img sin alt | botón sin nombre | axe serious/critical |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n`;
+  md += `\n## Por página (ordenado por gravedad)\n\n| Página | Ventana | HTTP | pageerror | console.error | 4xx/5xx | Enlaces rotos | Desborde px | <40px | img sin alt | botón sin nombre | texto roto | axe serious/critical |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n`;
   for (const r of sorted) {
-    md += `| ${r.page} | ${r.viewport} | ${r.navError ? 'ERR' : r.status} | ${r.pageErrors.length} | ${r.consoleErrors.length} | ${r.badRequests.length} | ${r.brokenRefs.length} | ${r.overflowPx ?? '?'} | ${r.smallTargets ?? '?'} | ${r.imgsNoAlt.length} | ${r.buttonsNoName.length} | ${r.axeSerious ?? '—'} |\n`;
+    md += `| ${r.page} | ${r.viewport} | ${r.navError ? 'ERR' : r.status} | ${r.pageErrors.length} | ${r.consoleErrors.length} | ${r.badRequests.length} | ${r.brokenRefs.length} | ${r.overflowPx ?? '?'} | ${r.smallTargets ?? '?'} | ${r.imgsNoAlt.length} | ${r.buttonsNoName.length} | ${(r.brokenText || []).length} | ${r.axeSerious ?? '—'} |\n`;
   }
   md += `\n## Detalle de fallos\n\n`;
   for (const r of sorted) {
@@ -386,6 +395,7 @@ function writeReport(results, opt) {
     if (r.overflowPx > 0) lines.push(`desborde ${r.overflowPx}px: ${r.overflowWide.join('; ')}`);
     for (const e of r.imgsNoAlt) lines.push(`img sin alt: ${e}`);
     for (const e of r.buttonsNoName) lines.push(`botón sin nombre: ${e}`);
+    for (const e of r.brokenText || []) lines.push(`texto roto visible: ${e}`);
     if (Array.isArray(r.axe)) for (const v of r.axe.filter((x) => x.impact === 'serious' || x.impact === 'critical')) lines.push(`axe ${v.impact} ${v.id} (${v.nodes} nodos): ${v.targets.join(' , ')}`);
     if (r.smallTargets) lines.push(`objetivos <40px: ${r.smallTargets} (p. ej. ${r.smallExamples.slice(0, 4).join('; ')})`);
     if (lines.length) md += `### ${r.page} · ${r.viewport}\n\n${lines.map((l) => `- ${esc(l)}`).join('\n')}\n\n`;
