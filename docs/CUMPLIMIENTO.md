@@ -5,6 +5,7 @@ Regla de base: `CLAUDE.md` §1 (nada inventado; simulaciones declaradas).
 
 | # | Compromiso | Estado | Evidencia / siguiente paso |
 |---|---|---|---|
+| 15 | Remediación auditoría 2026-12-01: guías 112/Europa, HazardNotice v1, evidencia SHA/deviceKind, DPIA y firma | 🔧 | Commit `884f5ca`: type-check 0; 36/36 dirigidas; investor-next 165/166 (1 skip); `claims-lint` PASS. Falta CI/PR, campo y DPO |
 | 0 | Auditoría de veracidad: quitar valores inventados y etiquetar simulaciones | ✅ (seguir vigilando; revisada la portada pública) | courier: sin valores por defecto sin fuente, escenario de ejemplo etiquetado; película: «simulación», 198/200 con portadores disponibles en España, «recibos anónimos»; guía de hardware marcada como no verificada; evaluaciones con `basis` |
 | 1 | Mensaje al hermano sin red ES→NL (multivía, satélite, cola, pasarelas legales) | ✅ | `courier.mjs` + pruebas; pantalla `/senda/mensaje` probada en Chromium con dos móviles (emparejar, número de seguridad, 1 línea de 147 caracteres, repetición, alteración, mensaje largo con una línea perdida y desordenado) |
 | 2 | Red de avisos ciudadanos (zonas, ver y reportar peligros, medir el río) | ✅ (falta red automática) | `/senda/avisos`: medida por foto, reporte firmado Ed25519 en una línea de 160 caracteres que viaja por cualquier vía y se importa verificado (probado con 4 móviles: 3 nuevos, 1 repetido, 1 falsificado rechazado). Pendiente: difusión automática por malla/LoRa y conexión con organismo (convenio) |
