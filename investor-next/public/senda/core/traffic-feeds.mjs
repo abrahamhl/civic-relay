@@ -81,6 +81,22 @@ export function parseWazeFeed(json) {
   return out;
 }
 
+/**
+ * Fiabilidad de cada fuente (Código del Almirantazgo A–F). VALORACIÓN DEL ANALISTA, declarada y editable, no medida:
+ * organismo con obligación legal de publicar → A; proveedor comercial con flota y control de calidad → B;
+ * avisos de usuarios agregados por la plataforma → C; aviso suelto de otro móvil SENDA sin verificar → D.
+ * La credibilidad del dato (1–6) se decide por aviso con el gate de intel-core (corroboración independiente).
+ */
+export const SOURCE_ADMIRALTY = Object.freeze({
+  DGT: { r: 'A', why: 'Autoridad de tráfico; publicación oficial en el NAP' },
+  NDW: { r: 'A', why: 'Autoridad de tráfico de Países Bajos' },
+  TOMTOM: { r: 'B', why: 'Proveedor comercial: flota y sondeo de dispositivos con control de calidad propio' },
+  HERE: { r: 'B', why: 'Proveedor comercial: flota y sondeo de dispositivos con control de calidad propio' },
+  WAZE: { r: 'C', why: 'Avisos de usuarios agregados (fiabilidad propia de Waze en el campo reliability)' },
+  SENDA: { r: 'D', why: 'Aviso de otro móvil SENDA aún sin verificar' },
+  basis: 'VALORACION_DEL_ANALISTA',
+});
+
 function hav(a, b) {
   const R = 6371008.8, t = Math.PI / 180, dLat = (b.lat - a.lat) * t, dLon = (b.lon - a.lon) * t;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLon / 2) ** 2;
@@ -102,6 +118,10 @@ export function fuseIncidents(lists, { radiusM } = {}) {
     const hit = out.find((o) => (o.cause ?? null) === (i.cause ?? null) && hav(o, i) <= radiusM);
     if (hit) { if (!hit.sources.includes(src)) hit.sources.push(src); if (i.v16) hit.v16 = true; continue; }
     out.push({ ...i, sources: [src] });
+  }
+  for (const o of out) {
+    o.admiralty = o.sources.map((k) => ({ source: k, reliability: SOURCE_ADMIRALTY[k]?.r ?? 'F' }));
+    o.independentOfficial = o.sources.filter((k) => SOURCE_ADMIRALTY[k]?.r === 'A').length;
   }
   return out;
 }
