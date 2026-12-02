@@ -1,5 +1,20 @@
 # Changelog
 
+## SENDA · 02-12-2026 · Auditoría independiente `7c7f8a9`: residuos de P1-2, P1-3 y P1-4 cerrados sobre el PR #141
+
+**Entrada (fundador):** contrastar el estado real del repositorio con la auditoría de Manus del commit `7c7f8a9` y actuar solo sobre lo que siga abierto (seguridad, entrega/ACK, procedencia, firmas, evidencia de campo).
+
+**Estado comprobado:** `master` sigue en `7c7f8a9`; la remediación vive en el PR #141 (abierto, sin fusionar): P1-1…P1-5 y P2-1…P2-8 con pruebas. Suites re-ejecutadas en este contenedor, todas en verde (senda 1352, senda-live 144, core 31, relé 20, command center 54, API CAD 8, investor-next 187). El PR #141 no había anotado nada en este registro ni en `docs/CUMPLIMIENTO.md`.
+
+**Procesamiento (rama `claude/civic-relay-audit-refinement-m29azm`, apilada sobre el PR #141):**
+- **P1-2, entrega:** `outbox.ack` comparaba el verificador de forma síncrona, así que ningún recibo criptográfico real (WebCrypto, asíncrono) podía llegar a `ACKNOWLEDGED`. Nuevo recibo `senda-delivery-receipt/v1` firmado Ed25519 por el receptor, que solo lo emite tras verificar el sobre; clave del par fijada; `ack` asíncrono y a prueba de acuses concurrentes. Commit `50d2eb8`.
+- **P1-4, firmas:** la firma se verificaba sobre el `signedPayload` que trae la alerta, no sobre lo que se enseña: un relé podía cambiar título, gravedad, cuerpo o zona y seguía «verificando». La interfaz decía «Emisor verificado» sin comprobar nada. Ahora hay un verificador del receptor (`shared/alert-verify.mjs`, Node y navegador) atado a los campos mostrados, el CLI sin red `scripts/verify-alert.mjs` y una insignia en la app con anclaje TOFU declarado. Commit `2f520e9`.
+- **P1-3, procedencia:** `sourceId` e `institutionalAnchorVerified` los declaraba el propio elemento. Ahora hace falta atestación del llamante (`isProvenanceAttested`) y anclas verificadas aguas arriba (`trustedAnchorIds`); sin ellas el resultado nunca sale `OBSERVADO`. Commit `e6b810f`.
+
+**Validación:** command center 59/59; senda-live 154/154; senda 1355/1355; investor-next 187/187; `claims-lint` PASS. Contrapruebas: el código anterior falla 3/5 de las pruebas de recibos y 3/6 de las de procedencia. En Chromium real, la alerta íntegra sale `VERIFIED` y la alterada por un relé, `INVALID`.
+
+**Límites:** son pruebas de software. No hay validación de campo, ni hardware RF, ni un CAD o 112 reales. La evidencia de campo (`evidence/field/latest.json`) sigue en `SIMULATED_VALIDATED` / `PENDING_REAL_DEVICES`. El anclaje TOFU no protege si el servidor ya estaba comprometido en el primer uso. — Firma: Claude (Asistente de Orquestación Senior)
+
 ## SENDA RoadSafe · 18-11-2026 (VII) · Física de la conducción: visibilidad por trazado, DRAC y peligro oculto
 
 **Entrada (fundador):** seguir desarrollando capacidades para evitar accidentes, centradas en la conducción, con ingeniería real.

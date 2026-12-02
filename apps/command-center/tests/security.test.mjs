@@ -177,9 +177,9 @@ test('outbox rejects duplicates, replays and expired messages, and orders determ
   assert.equal((await outbox.enqueue(third)).status, TRANSPORT_STATUS.OUTBOX_FULL);
 
   // Auditoría P1-2: sin recibo del par no hay ACKNOWLEDGED; un acuse local es SIMULATED_ACK.
-  assert.equal(outbox.ack(pending[0].id).reason, 'RECEIPT_REQUIRED');
-  assert.equal(outbox.ack(pending[0].id, { receipt: { sig: 'x' } }).reason, 'RECEIPT_INVALID', 'sin verificador no se acepta');
-  const sim = outbox.ack(pending[0].id, { simulated: true, by: 'peer-demo' });
+  assert.equal((await outbox.ack(pending[0].id)).reason, 'RECEIPT_REQUIRED');
+  assert.equal((await outbox.ack(pending[0].id, { receipt: { sig: 'x' } })).reason, 'RECEIPT_INVALID', 'sin verificador no se acepta');
+  const sim = await outbox.ack(pending[0].id, { simulated: true, by: 'peer-demo' });
   assert.equal(sim.basis, 'SIMULATION_LOCAL');
   assert.equal(outbox.stats().ACKNOWLEDGED, 0, 'un acuse simulado no cuenta como recepción');
   assert.equal(outbox.stats().SIMULATED_ACK, 1);
@@ -187,8 +187,8 @@ test('outbox rejects duplicates, replays and expired messages, and orders determ
   const verified = createOutbox({ now: () => clock.t, maxItems: 4, verifyReceipt: (id, r) => r.forId === id && r.sig === 'ok' });
   await verified.enqueue(third);
   const vid = verified.pending()[0].id;
-  assert.equal(verified.ack(vid, { receipt: { forId: 'otro', sig: 'ok' } }).reason, 'RECEIPT_INVALID');
-  assert.equal(verified.ack(vid, { receipt: { forId: vid, sig: 'ok' } }).basis, 'PEER_RECEIPT_VERIFIED');
+  assert.equal((await verified.ack(vid, { receipt: { forId: 'otro', sig: 'ok' } })).reason, 'RECEIPT_INVALID');
+  assert.equal((await verified.ack(vid, { receipt: { forId: vid, sig: 'ok' } })).basis, 'PEER_RECEIPT_VERIFIED');
   assert.equal(verified.stats().ACKNOWLEDGED, 1);
 
   clock.t = new Date('2026-11-06T14:00:00.000Z');

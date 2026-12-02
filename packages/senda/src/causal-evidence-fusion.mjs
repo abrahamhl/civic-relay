@@ -118,7 +118,22 @@ export function fuseCausalEvidenceDag(items, {
   evaluationTimeMs,
   contradictionThreshold = 0.45,
   minIndependentClusters = 2,
+  // Continuación P1-3: `sourceId` e `institutionalAnchorVerified` los declara el propio elemento.
+  //  - isProvenanceAttested(item) → true solo si el LLAMANTE comprobó el origen (conector propio con
+  //    hash, firma verificada…). Sin él, la base de procedencia se declara SELF_DECLARED_SOURCE_ID y
+  //    el resultado nunca sale como OBSERVADO.
+  //  - trustedAnchorIds: ids de anclas institucionales verificadas aguas arriba (p. ej. alerta CAP con
+  //    firma comprobada). Un `institutionalAnchorVerified: true` sin id de esta lista no pesa.
+  isProvenanceAttested = null,
+  trustedAnchorIds = [],
 } = {}) {
+  const trustedAnchors = new Set([...(trustedAnchorIds ?? [])].map(String));
+  const attestationMode = typeof isProvenanceAttested === 'function';
+  const attested = (m) => {
+    if (!attestationMode) return true;
+    try { return isProvenanceAttested(m) === true; } catch { return false; }
+  };
+  const anchorVerified = (m) => m.institutionalAnchorVerified === true && m.institutionalAnchorId != null && trustedAnchors.has(String(m.institutionalAnchorId));
   const dag = buildCausalProvenanceDag(items, { evaluationTimeMs });
   if (!dag.clusters.length) {
     return Object.freeze({
@@ -141,11 +156,11 @@ export function fuseCausalEvidenceDag(items, {
 
   // Cluster representation: only verified/catalogued roots can shift institutional odds; unverified citizen/unknown capped at <= 0.65
   const clusterSummaries = dag.clusters.map((members, idx) => {
-    const hasInstitutionalAnchor = members.some((m) => m.institutionalAnchorVerified === true);
+    const hasInstitutionalAnchor = members.some((m) => anchorVerified(m) && attested(m));
     // Auditoría P1-3: «linaje primario» exige que el sourceId esté CATALOGADO en el grafo de
     // dependencias declarado. Un identificador arbitrario (no autenticado) ya no cuenta como fuente
     // primaria y no puede elevar el estado a CORROBORATED_RESEARCH_ONLY.
-    const hasPrimaryLineage = members.some((m) => isCataloguedSource(m.sourceId));
+    const hasPrimaryLineage = members.some((m) => isCataloguedSource(m.sourceId) && attested(m));
     // Representative probability within cluster = median (resists extreme duplicated copy amplification)
     const sortedP = members.map((m) => clampProb(m.pEvent)).sort((a, b) => a - b);
     const repProb = sortedP[Math.floor(sortedP.length / 2)];
@@ -159,6 +174,7 @@ export function fuseCausalEvidenceDag(items, {
       hasInstitutionalAnchor,
       hasPrimaryLineage,
       uncataloguedSources: [...new Set(members.map((m) => m.sourceId).filter((id) => !isCataloguedSource(id)))],
+      unverifiedAnchorClaims: members.filter((m) => m.institutionalAnchorVerified === true && !anchorVerified(m)).map((m) => m.id),
     };
   });
 
@@ -197,7 +213,8 @@ export function fuseCausalEvidenceDag(items, {
   return Object.freeze({
     schema: 'senda-causal-fusion/1',
     status,
-    epistemicStatus: abstained ? EPISTEMIC_STATUS.NO_VERIFICADO : EPISTEMIC_STATUS.OBSERVADO,
+    provenanceBasis: attestationMode ? 'ATTESTED_BY_CALLER' : 'SELF_DECLARED_SOURCE_ID',
+    epistemicStatus: abstained || !attestationMode ? EPISTEMIC_STATUS.NO_VERIFICADO : EPISTEMIC_STATUS.OBSERVADO,
     abstained,
     abstainReason: highContradiction
       ? 'HIGH_INTER_SOURCE_CONTRADICTION'

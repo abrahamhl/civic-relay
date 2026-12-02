@@ -21,6 +21,7 @@ import { unb64 } from '@senda/core/src/b64.mjs';
 import { bad, forbidden, notFound, newId, str, oneOf } from '../http.mjs';
 import { coarsen, parseBbox } from '../domain/geo.mjs';
 import { can, verifyAuthority } from '../rbac.mjs';
+import { canonicalAlertPayload } from '../../shared/alert-verify.mjs';
 
 export const SEVERITIES = Object.freeze(['MINOR', 'MODERATE', 'SEVERE', 'EXTREME']);
 export const URGENCIES = Object.freeze(['PAST', 'FUTURE', 'EXPECTED', 'IMMEDIATE']);
@@ -241,10 +242,8 @@ export function createEmergencyService(db, { rt, notifier, events, audit, alertS
   return { get events() { return eventsRef; }, set events(v) { eventsRef = v; }, issueAlert, retractAlert, getAlert, listAlerts, addZoneSubscription, listZoneSubscriptions, deleteZoneSubscription, storeEnvelope, submitReceipt, exportDtnBundle, importDtnBundle, dtnStats, serverPublicJwk, alertSigningKeys };
 }
 
-/** Contenido canónico firmado de una alerta (mismo orden que la firma original). */
-export function canonicalAlertPayload(a) {
-  return JSON.stringify([a.id, a.orgId, a.credentialId, a.severity, a.urgency, a.title, a.body, a.bbox ?? null, a.eventId ?? null, a.issuedAt, a.expiresAt]);
-}
+/** Contenido canónico firmado de una alerta: fuente única en shared/alert-verify.mjs (firma ≡ verificación). */
+export { canonicalAlertPayload };
 
 /** Huella RFC 7638 de una JWK EC pública. */
 export function jwkThumbprint(jwk) {
