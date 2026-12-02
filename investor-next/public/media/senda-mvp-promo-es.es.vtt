@@ -1,0 +1,475 @@
+WEBVTT
+
+1
+00:00:00.600 --> 00:00:04.952
+Abril de 2025. La península
+ibérica se queda sin luz.
+
+2
+00:00:05.302 --> 00:00:09.227
+Los móviles siguen mostrando
+cobertura, pero los mensajes no salen.
+
+3
+00:00:09.577 --> 00:00:13.311
+Las antenas aguantan con sus
+baterías, y se apagan una a una.
+
+4
+00:00:13.661 --> 00:00:16.669
+Las apps de siempre necesitan
+Internet para enviar.
+
+5
+00:00:17.019 --> 00:00:20.560
+Y justo cuando más falta hace,
+la comunicación se corta.
+
+6
+00:00:20.910 --> 00:00:22.873
+SENDA nace para ese momento.
+
+7
+00:00:24.473 --> 00:00:27.182
+Detrás de cada emergencia,
+el mismo patrón.
+
+8
+00:00:27.532 --> 00:00:30.177
+La red cae después del suceso, no durante.
+
+9
+00:00:30.527 --> 00:00:34.069
+La alerta oficial viaja por la
+red móvil: justo lo que falla.
+
+10
+00:00:34.419 --> 00:00:38.685
+Los datos públicos que podrían avisar
+existen, pero casi nunca se cruzan.
+
+11
+00:00:39.035 --> 00:00:43.089
+Y un móvil que no responde no es
+una víctima: es un móvil sin camino.
+
+12
+00:00:43.439 --> 00:00:48.260
+Cada móvil ya lleva radios, altavoz,
+micrófono y sensores. Falta el software.
+
+13
+00:00:49.860 --> 00:00:52.655
+SENDA es software. No es
+otra antena ni otra red.
+
+14
+00:00:53.005 --> 00:00:56.055
+Convierte lo que sigue vivo
+en un canal de emergencia.
+
+15
+00:00:56.405 --> 00:01:01.248
+Este mes queremos probarlo en móviles de
+España, Suecia, Alemania y Países Bajos.
+
+16
+00:01:02.848 --> 00:01:05.088
+Primer módulo: el mensaje cifrado.
+
+17
+00:01:05.438 --> 00:01:08.809
+Escribes y pulsas enviar.
+No espera a tener cobertura.
+
+18
+00:01:09.159 --> 00:01:12.380
+Se cifra en tu propio móvil,
+con claves que nacen en él.
+
+19
+00:01:12.730 --> 00:01:15.418
+Solo lo abre la persona
+a la que va dirigido.
+
+20
+00:01:15.768 --> 00:01:20.205
+Queda sellado y en cola, listo para
+salir por el primer camino que aparezca.
+
+21
+00:01:20.555 --> 00:01:24.246
+Para enviarlo no hace falta SIM,
+ni datos, ni redes guardadas.
+
+22
+00:01:24.596 --> 00:01:28.308
+La entrega sí necesita un camino.
+Y ahí empieza la ingeniería.
+
+23
+00:01:29.908 --> 00:01:32.703
+SENDA se hace eco de
+cualquier punto de rebote.
+
+24
+00:01:33.053 --> 00:01:37.149
+A un paso, sonido o un código QR.
+A decenas de metros, Bluetooth.
+
+25
+00:01:37.499 --> 00:01:41.680
+Un desconocido con datos puede
+prestar su salida sin poder leer nada.
+
+26
+00:01:42.030 --> 00:01:46.147
+Una Wi-Fi abierta o el móvil de un
+voluntario suben el sobre cifrado.
+
+27
+00:01:46.497 --> 00:01:49.527
+Una persona que viaja puede
+llevarlo de mano en mano.
+
+28
+00:01:49.877 --> 00:01:54.143
+Cuando llega, vuelve un recibo firmado
+que borra las copias en circulación.
+
+29
+00:01:54.493 --> 00:01:58.419
+Son cuatro anillos de alcance, del
+metro al planeta, en el mismo motor.
+
+30
+00:02:00.019 --> 00:02:04.136
+No apostamos por un solo canal:
+cada mensaje se corta en fragmentos.
+
+31
+00:02:04.486 --> 00:02:09.030
+Reed-Solomon añade repuestos: se
+envían diez y bastan seis cualesquiera.
+
+32
+00:02:09.380 --> 00:02:13.092
+Los fragmentos salen a la vez por
+todos los caminos disponibles.
+
+33
+00:02:13.442 --> 00:02:15.639
+Si un camino muere, los demás bastan.
+
+34
+00:02:15.989 --> 00:02:20.469
+El plan de reparto calcula su probabilidad
+de entrega y dice de dónde sale.
+
+35
+00:02:20.819 --> 00:02:25.001
+Mientras esa probabilidad no esté
+medida en campo, se declara simulación.
+
+36
+00:02:25.351 --> 00:02:28.828
+Las pruebas de este mes cambiarán
+los supuestos por medidas.
+
+37
+00:02:30.428 --> 00:02:34.140
+Esto es una grabación real de la
+app, con dos móviles lado a lado.
+
+38
+00:02:34.490 --> 00:02:38.778
+Se emparejan una vez, se cifra el
+mensaje y viaja como una línea de texto.
+
+39
+00:02:39.128 --> 00:02:42.392
+El otro móvil lo abre y comprueba
+que nadie lo ha cambiado.
+
+40
+00:02:42.742 --> 00:02:46.070
+Aquí la línea se pasó a mano:
+no es un ensayo de campo.
+
+41
+00:02:47.670 --> 00:02:51.958
+Entre países, la física manda: hace
+falta un puente en algún punto.
+
+42
+00:02:52.308 --> 00:02:56.767
+Basta con que cada extremo pase alguna
+vez por una pasarela, aunque no a la vez.
+
+43
+00:02:57.117 --> 00:03:00.679
+Los relés de cada país se pasan
+los sobres sin poder abrirlos.
+
+44
+00:03:01.029 --> 00:03:05.317
+Lo hemos comprobado en laboratorio,
+con relés reales en un mismo ordenador.
+
+45
+00:03:05.667 --> 00:03:09.251
+Y la auditoría encontró un fallo
+que lo habría roto en el móvil.
+
+46
+00:03:09.601 --> 00:03:14.999
+El filtro de red de Android bloqueaba
+el relé. Corregido: 39 comprobaciones.
+
+47
+00:03:15.349 --> 00:03:19.978
+Sin ningún puente, SENDA no finge: guarda
+el sobre y espera la primera ventana.
+
+48
+00:03:20.328 --> 00:03:24.189
+Esa es la prueba de campo prevista
+para este mes, en cuatro países.
+
+49
+00:03:25.789 --> 00:03:30.461
+Una montaña no bloquea la radio del
+todo. La onda se curva sobre la cresta.
+
+50
+00:03:30.811 --> 00:03:35.462
+Es la difracción, y SENDA la calcula
+sobre el relieve. Aquí, uno ilustrativo.
+
+51
+00:03:35.812 --> 00:03:40.164
+Una cresta sesenta metros sobre la
+línea entre dos puntos a diez kilómetros
+
+52
+00:03:40.514 --> 00:03:45.101
+cuesta unos 22 decibelios
+a 868 megahercios.
+
+53
+00:03:45.451 --> 00:03:49.504
+Saber la pérdida dice dónde un
+relé en lo alto recupera el enlace.
+
+54
+00:03:51.104 --> 00:03:55.584
+Segundo módulo, el SOS: estoy bien,
+necesito ayuda o estoy atrapado.
+
+55
+00:03:55.934 --> 00:04:00.585
+Quien presta su conexión puede aceptar
+solo SOS, y pedirle menos cálculo.
+
+56
+00:04:00.935 --> 00:04:05.073
+Tercer módulo, el aviso de peligro:
+un vecino ve una calle inundada.
+
+57
+00:04:05.423 --> 00:04:08.709
+Lo reporta con su posición,
+y el reporte va firmado.
+
+58
+00:04:09.059 --> 00:04:12.771
+Los reportes del mismo sitio se
+agrupan en un solo incidente.
+
+59
+00:04:13.121 --> 00:04:16.897
+Se contrastan con fuentes públicas
+y se priorizan por gravedad.
+
+60
+00:04:17.247 --> 00:04:21.940
+Y salen en CAP 1.2, el formato de
+alertas que ya usan los organismos.
+
+61
+00:04:22.290 --> 00:04:25.362
+Marcado como ejercicio hasta
+que exista un convenio.
+
+62
+00:04:25.712 --> 00:04:28.699
+SENDA prepara la decisión.
+Una persona la firma.
+
+63
+00:04:30.299 --> 00:04:34.928
+Grabación real: un vecino reporta una
+calle inundada, con posición y firma.
+
+64
+00:04:35.278 --> 00:04:39.054
+El Centro verifica las firmas
+y descarta repetidos y falsos.
+
+65
+00:04:39.404 --> 00:04:41.943
+Y prioriza primero a quien está atrapado.
+
+66
+00:04:42.293 --> 00:04:44.917
+Los reportes de esta
+grabación son de prueba.
+
+67
+00:04:46.517 --> 00:04:50.079
+Para un organismo, lo que convence
+es una pantalla de operador.
+
+68
+00:04:50.429 --> 00:04:55.101
+Esta es la sala de decisión, con
+capas públicas de la DANA de 2024.
+
+69
+00:04:55.451 --> 00:05:00.081
+Procedencia e integridad a la vista, y el
+CAP listo para que una persona lo firme.
+
+70
+00:05:01.681 --> 00:05:05.926
+Sin servidor único: entre países,
+relés federados aún por desplegar.
+
+71
+00:05:06.276 --> 00:05:09.348
+Cuanta más gente lo use,
+más densa será la malla.
+
+72
+00:05:09.698 --> 00:05:14.114
+Lee fuentes abiertas: sismos de
+USGS y EMSC, y desastres de GDACS,
+
+73
+00:05:14.464 --> 00:05:18.837
+avisos meteorológicos de MeteoAlarm
+y tráfico de la DGT en DATEX II.
+
+74
+00:05:19.187 --> 00:05:24.521
+Al volante, los avisos de delante se
+cruzan con la DGT y las balizas V16.
+
+75
+00:05:24.871 --> 00:05:29.521
+Las fuentes que se copian entre sí nunca
+cuentan como confirmación independiente.
+
+76
+00:05:29.871 --> 00:05:32.986
+Es la capa de arriba: no
+toca los sistemas de nadie.
+
+77
+00:05:34.586 --> 00:05:37.551
+Medir con un móvil exige
+honestidad matemática.
+
+78
+00:05:37.901 --> 00:05:42.061
+El escáner sitúa emisores de radio
+por intensidad, tiempo de vuelo y eco.
+
+79
+00:05:42.411 --> 00:05:46.955
+Cada posición lleva su región de
+confianza del noventa y cinco por ciento.
+
+80
+00:05:47.305 --> 00:05:51.743
+La auditoría vio que esa región usaba
+una aproximación de la F de Snedecor.
+
+81
+00:05:52.093 --> 00:05:58.663
+Con cinco puntos de medida, el umbral
+exacto es 199,5; la aproximación daba 15.
+
+82
+00:05:59.013 --> 00:06:04.155
+Las regiones salían demasiado pequeñas.
+Ahora la fórmula es exacta y está probada.
+
+83
+00:06:04.505 --> 00:06:10.521
+Los valores sin fuente, como unos
+−74 dBm supuestos, se borraron.
+
+84
+00:06:10.871 --> 00:06:13.601
+Donde no hay medida,
+la app dice: no medido.
+
+85
+00:06:15.201 --> 00:06:19.297
+En carretera, igual: un accidente
+y testigos cercanos que confirman.
+
+86
+00:06:19.647 --> 00:06:23.658
+Nadie decide por el conductor, y
+cada confirmación queda auditada.
+
+87
+00:06:24.008 --> 00:06:27.656
+El 112 recibe un caso
+contrastado, y es quien decide.
+
+88
+00:06:29.256 --> 00:06:35.059
+Cada cambio se comprueba por máquina:
+1349 pruebas del núcleo en verde.
+
+89
+00:06:35.409 --> 00:06:42.193
+El 1 de diciembre de 2026, varios agentes
+de IA auditaron la app en paralelo.
+
+90
+00:06:42.543 --> 00:06:47.236
+Primera vez guiada, mapas legibles,
+calibración exacta y páginas revisadas.
+
+91
+00:06:47.586 --> 00:06:50.765
+Y la bóveda de defensa quedó
+separada de la app civil.
+
+92
+00:06:51.115 --> 00:06:54.763
+Lo que falta, lo decimos: todavía
+no hay ni una medida de campo.
+
+93
+00:06:55.113 --> 00:06:59.486
+Ni convenio con el 112, ni auditoría
+de seguridad independiente.
+
+94
+00:06:59.836 --> 00:07:04.295
+Diciembre es para eso: móviles reales,
+cuatro países, evidencia firmada.
+
+95
+00:07:05.895 --> 00:07:08.284
+SENDA. Para que ningún mensaje se pierda.
+
+96
+00:07:08.634 --> 00:07:12.645
+Empieza por la guía de primera vez,
+en la dirección que ves en pantalla.

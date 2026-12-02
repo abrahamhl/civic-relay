@@ -4,6 +4,23 @@ import { assertSameMessage, isExpired, parseUntrustedMessage } from './envelope.
 import { get, set, createStore, UseStore } from 'idb-keyval';
 
 export type DeliveryState = 'QUEUED' | 'ACKNOWLEDGED' | 'DELIVERED' | 'EXPIRED';
+const DELIVERY_STATES: readonly DeliveryState[] = ['QUEUED', 'ACKNOWLEDGED', 'DELIVERED', 'EXPIRED'];
+
+/**
+ * Política de entrega efectiva (auditoría P1-2). `degraded` = se completó con menos rutas que el
+ * objetivo por prioridad porque no había más rutas: la UI debe mostrarlo, no ocultarlo.
+ */
+export interface DeliveryPolicy {
+  target: number;
+  required: number;
+  availableRoutes: number;
+  degraded: boolean;
+}
+
+/** Sustituto en memoria de IndexedDB, solo para pruebas en Node (sin `indexedDB`). */
+type KvForTests = { get: (key: string) => Promise<unknown> } | null;
+let kvForTests: KvForTests = null;
+export function setKvForTests(kv: KvForTests): void { kvForTests = kv; }
 
 /**
  * Message store with IndexedDB persistence for offline-first capabilities.
@@ -12,6 +29,7 @@ export class MessageStore {
   private readonly messages = new Map<string, MessageEnvelope>();
   private readonly states = new Map<string, DeliveryState>();
   private readonly acknowledgments = new Map<string, Set<string>>();
+  private readonly policies = new Map<string, DeliveryPolicy>();
   private readonly idbStore?: UseStore;
   private writeChain: Promise<void> = Promise.resolve();
   private persistenceError: unknown = null;
@@ -23,18 +41,22 @@ export class MessageStore {
   }
 
   async loadFromStorage(): Promise<void> {
-    if (!this.idbStore) return;
+    const idb = this.idbStore;
+    const kv = kvForTests;
+    if (!idb && !kv) return;
+    const read = <T>(key: string): Promise<T | undefined> =>
+      (kv ? kv.get(key) : get<T>(key, idb as UseStore)) as Promise<T | undefined>;
     try {
       // A single atomic snapshot avoids torn writes between the messages/states/acks keys.
       // Legacy keys are read only for migration from the first demo version.
-      const snapshot = await get<{
+      const snapshot = await read<{
         messages: MessageEnvelope[];
         states: [string, DeliveryState][];
         acks: [string, string[]][];
-      }>('snapshot', this.idbStore);
-      const storedMessages = snapshot?.messages ?? await get<MessageEnvelope[]>('messages', this.idbStore);
-      const storedStates = snapshot?.states ?? await get<[string, DeliveryState][]>('states', this.idbStore);
-      const storedAcks = snapshot?.acks ?? await get<[string, string[]][]>('acks', this.idbStore);
+      }>('snapshot');
+      const storedMessages = snapshot?.messages ?? await read<MessageEnvelope[]>('messages');
+      const storedStates = snapshot?.states ?? await read<[string, DeliveryState][]>('states');
+      const storedAcks = snapshot?.acks ?? await read<[string, string[]][]>('acks');
       
       if (storedMessages) {
         for (const m of storedMessages) {
@@ -47,11 +69,27 @@ export class MessageStore {
           }
         }
       }
-      if (storedStates) {
-        for (const [k, v] of storedStates) this.states.set(k, v);
+      // Auditoría P2-1: estados y ACKs se validan y se reconcilian con los mensajes cargados.
+      // Un estado sin mensaje, un estado desconocido o un «entregado» sin ningún ACK no se cree.
+      const ackEntries = new Map<string, Set<string>>();
+      for (const entry of Array.isArray(storedAcks) ? storedAcks : []) {
+        if (!Array.isArray(entry) || typeof entry[0] !== 'string' || !Array.isArray(entry[1])) continue;
+        if (!this.messages.has(entry[0])) continue;
+        ackEntries.set(entry[0], new Set(entry[1].filter((p): p is string => typeof p === 'string' && p.length > 0)));
       }
-      if (storedAcks) {
-        for (const [k, v] of storedAcks) this.acknowledgments.set(k, new Set(v));
+      const stateEntries = new Map<string, DeliveryState>();
+      for (const entry of Array.isArray(storedStates) ? storedStates : []) {
+        if (!Array.isArray(entry) || typeof entry[0] !== 'string') continue;
+        if (!this.messages.has(entry[0]) || !DELIVERY_STATES.includes(entry[1])) continue;
+        stateEntries.set(entry[0], entry[1]);
+      }
+      for (const [id, message] of this.messages) {
+        const acks = ackEntries.get(id) ?? new Set<string>();
+        let state = stateEntries.get(id) ?? 'QUEUED';
+        if ((state === 'DELIVERED' || state === 'ACKNOWLEDGED') && acks.size === 0) state = 'QUEUED';
+        if (state !== 'DELIVERED' && state !== 'EXPIRED' && isExpired(message, this.now())) state = 'EXPIRED';
+        this.acknowledgments.set(id, acks);
+        this.states.set(id, state);
       }
     } catch (e) {
       console.error('Failed to load MessageStore from IndexedDB', e);
@@ -124,6 +162,16 @@ export class MessageStore {
     });
   }
 
+  /**
+   * Entregados con política degradada y aún vigentes: no están «en cola» (el recibo ya está probado),
+   * pero se reintentan oportunistamente por rutas nuevas hasta cubrir el objetivo multipath.
+   */
+  getUpgradeable(): MessageEnvelope[] {
+    this.cleanupExpired();
+    return this.getAll().filter((message) =>
+      this.states.get(message.id) === 'DELIVERED' && this.policies.get(message.id)?.degraded === true && !isExpired(message, this.now()));
+  }
+
   getAll(): MessageEnvelope[] {
     return structuredClone(Array.from(this.messages.values()));
   }
@@ -174,10 +222,20 @@ export class MessageStore {
     if (changed) this.persist();
   }
 
+  setDeliveryPolicy(messageId: string, policy: DeliveryPolicy): void {
+    if (this.messages.has(messageId)) this.policies.set(messageId, { ...policy });
+  }
+
+  getDeliveryPolicy(messageId: string): DeliveryPolicy | undefined {
+    const p = this.policies.get(messageId);
+    return p ? { ...p } : undefined;
+  }
+
   /** Complete only after the receiver acknowledges at least the route count requested. */
   completeDelivery(messageId: string, requiredAcknowledgments: number): void {
     const id = this.messages.get(messageId)?.id;
     if (!id || this.states.get(id) === 'EXPIRED') return;
+    if (!Number.isInteger(requiredAcknowledgments) || requiredAcknowledgments < 1) return; // nunca «entregado» con 0 ACK
     if ((this.acknowledgments.get(id)?.size ?? 0) >= requiredAcknowledgments) {
       if (this.states.get(id) !== 'DELIVERED') {
         this.states.set(id, 'DELIVERED');

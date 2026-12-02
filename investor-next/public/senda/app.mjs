@@ -12,6 +12,8 @@ import { parseUsgs, SOURCES } from './core/feeds.mjs';
 import { zoneFromQuake, relayActivation, createConsentProfile } from './core/zones.mjs';
 import { detectCrash, crashResponsePolicy, buildIncidentReport, fuseIncidentReports, emergencyBrief, G } from './core/rail-incident.mjs';
 import * as kv from './db.mjs';
+import { safetyNumber } from './core/safety-number.mjs';
+import { createEfsSession, acceptBundleMessage, sealToContact, BUNDLE_PREFIX } from './core/efs-session.mjs';
 import { emit, listen, decodeSamples } from './audio.mjs';
 import { initCoordination } from './coord.mjs';
 import { initMultimodalNexus } from './nexus-ui.mjs';
@@ -35,6 +37,7 @@ function show(tab) {
 
 /* ---------------- persistencia ---------------- */
 async function persist() {
+  if (S.efs) await kv.set('efs', await S.efs.serialize(now())); // anillo de épocas ya purgado: nunca se guarda una clave caducada
   await kv.set('store', S.store.snapshot());
   await kv.set('contacts', S.contacts);
   await kv.set('inbox', S.inbox);
@@ -46,16 +49,19 @@ async function persist() {
 
 async function boot() {
   const saved = await kv.get('identity');
-  if (!saved) { $('#onboard').hidden = false; return; }
+  if (!saved) { $('#onboard').hidden = false; try { localStorage.removeItem('senda.hasIdentity'); } catch { /* */ } return; }
+  $('#onboard').hidden = true; try { localStorage.setItem('senda.hasIdentity', '1'); } catch { /* */ }
   S.me = await importIdentity(saved.keys); S.name = saved.name;
   S.contacts = (await kv.get('contacts')) ?? [];
+  // Secreto hacia delante por épocas (EFS): anillo de claves de época propio, restaurado y purgado.
+  S.efs = await createEfsSession({ identity: S.me, now: now(), saved: (await kv.get('efs')) ?? null });
   S.inbox = (await kv.get('inbox')) ?? [];
   S.sent = (await kv.get('sent')) ?? [];
   S.log = (await kv.get('msglog')) ?? [];
   S.consent = (await kv.get('consent')) ?? null;
   S.gatewayMode = (await kv.get('gatewayMode')) === true;
   S.zones = (await kv.get('zones')) ?? [];
-  S.store = createBundleStore({ owner: S.me.publicIdentity.fingerprint });
+  S.store = createBundleStore({ owner: S.me.publicIdentity.fingerprint, ownAliases: () => S.efs?.ring.tags() ?? [] }); // etiquetas de época EFS = direcciones propias
   const snap = await kv.get('store'); if (snap) S.store.restore(snap, { now: now() });
   S.store.purgeExpired(now());
   await CO.load();
@@ -65,6 +71,9 @@ async function boot() {
   S.echoAuto = (await kv.get('echoAuto')) !== false;
   if ($('#echo-auto')) $('#echo-auto').checked = S.echoAuto;
   if (S.echoAuto) ECHO.start();
+  // EFS: al arrancar y cada hora, purga claves caducadas y reparte el lote si cambió o un contacto no lo tiene.
+  const efsTick = async () => { try { const changed = await S.efs.tick(now()); const need = S.contacts.filter((c) => changed || !c.epochBundleSentAt); if (need.length) await shareEpochBundle(need); await persist(); } catch (e) { logEv({ ev: 'EFS_ERROR', msg: String(e?.message ?? e) }); } };
+  setTimeout(efsTick, 3000); setInterval(efsTick, 3_600_000);
   startNetLater(); // red SENDA: se carga después de pintar la pantalla (no retrasa el arranque en 4G)
   if (await kv.get('easyOnly')) { document.body.classList.add('easy-only'); $('#easy-only').checked = true; }
   $('#tabs').hidden = false; show('home');
@@ -85,7 +94,7 @@ async function receiveBytes(bytes, via) {
   if (bytes[0] === 0xc1) {
     const c = await unpackContact(bytes);
     if (c.fingerprint === S.me.publicIdentity.fingerprint) return toast('Es tu propia tarjeta');
-    if (!S.contacts.some((x) => x.fingerprint === c.fingerprint)) { S.contacts.push({ ...c, addedVia: via, addedAt: now() }); NOSTR.contactsChanged(); }
+    if (!S.contacts.some((x) => x.fingerprint === c.fingerprint)) { S.contacts.push({ ...c, addedVia: via, addedAt: now() }); NOSTR.contactsChanged(); await shareEpochBundle([S.contacts[S.contacts.length - 1]]); }
     await persist(); render(); return toast(`Contacto añadido: ${c.name}`);
   }
   if (bytes[0] === 0xe2) return receiveEnvelope(unpackEnvelope(bytes), via);
@@ -93,16 +102,17 @@ async function receiveBytes(bytes, via) {
 }
 
 async function receiveEnvelope(env, via) {
-  if (env.header.to === S.me.publicIdentity.fingerprint) {
+  if (S.efs ? S.efs.isForMe(env) : env.header.to === S.me.publicIdentity.fingerprint) {
     if (S.inbox.some((m) => m.id === env.header.id)) { logEv({ ev: 'DUPLICADO', id: env.header.id, via }); return toast('Ya lo tenías (duplicado descartado)'); }
-    const m = await openMessage({ recipient: S.me, envelope: env, now: now() });
+    const m = S.efs ? await S.efs.open(env, { now: now() }) : { ...(await openMessage({ recipient: S.me, envelope: env, now: now() })), forwardSecrecy: 'NONE' };
+    if (typeof m.body === 'string' && m.body.startsWith(BUNDLE_PREFIX)) return onEpochBundle(m, env, via);
     let rich = null; if (m.body instanceof Uint8Array && isRich(m.body)) { rich = unpackRich(m.body); m.body = rich.text; }
     const sender = S.contacts.find((c) => c.signPub.x === m.from.x && c.signPub.y === m.from.y);
     let incident = null;
     if (typeof m.body === 'string' && m.body.startsWith(INCIDENT_PREFIX)) { try { incident = JSON.parse(m.body.slice(INCIDENT_PREFIX.length).split('\n')[0]); } catch { /* texto libre */ } }
     const coordText = typeof m.body === 'string' && m.body.startsWith(CO.RESPONSE_PREFIX) ? CO.onResponseMessage(m.body, m.from) : null;
-    S.inbox.unshift({ id: env.header.id, fromFp: sender?.fingerprint ?? null, from: sender?.name ?? (coordText ? 'Residente (firma válida)' : 'Desconocido (firma válida)'), body: incident ? humanIncident(incident) : coordText ?? m.body, kind: env.header.kind, at: now(), via, incident, coordination: !!coordText, img: rich?.image ? await toDataUrl(rich.image) : null, createdAt: rich?.createdAt ?? null });
-    logEv({ ev: 'RECIBIDO', id: env.header.id, via, bytes: packEnvelope(env).length, createdAt: rich?.createdAt ?? null, receivedAt: now(), latencyMs: rich?.createdAt ? now() - rich.createdAt : null, withImage: !!rich?.image, from: sender?.name ?? null });
+    S.inbox.unshift({ id: env.header.id, fromFp: sender?.fingerprint ?? null, from: sender?.name ?? (coordText ? 'Residente (firma válida)' : 'Desconocido (firma válida)'), body: incident ? humanIncident(incident) : coordText ?? m.body, kind: env.header.kind, at: now(), via, incident, coordination: !!coordText, img: rich?.image ? await toDataUrl(rich.image) : null, createdAt: rich?.createdAt ?? null, forwardSecrecy: m.forwardSecrecy });
+    logEv({ ev: 'RECIBIDO', forwardSecrecy: m.forwardSecrecy, id: env.header.id, via, bytes: packEnvelope(env).length, createdAt: rich?.createdAt ?? null, receivedAt: now(), latencyMs: rich?.createdAt ? now() - rich.createdAt : null, withImage: !!rich?.image, from: sender?.name ?? null });
     let receiptWrap = null;
     if (sender) {
       try {
@@ -281,10 +291,11 @@ async function sendMessage() {
   if ([...body].length > MAX_TEXT_CHARS) return toast(`Máximo ${MAX_TEXT_CHARS} caracteres`);
   const prio = +$('#prio').value, createdAt = now();
   const rich = packRich({ text: body, createdAt, image: img ? { mime: img.mime, bytes: img.bytes } : null });
-  const env = await sealMessage({ sender: S.me, recipient: to, body: rich, priority: prio, ttlS: 7 * 86400, now: createdAt, kind: prio === 0 ? 'SOS' : 'PERSONAL' });
+  const sealed = await sealToContact({ sender: S.me, contact: to, body: rich, priority: prio, ttlS: 7 * 86400, now: createdAt, kind: prio === 0 ? 'SOS' : 'PERSONAL' });
+  const env = sealed.envelope;
   await putOwn(env, to, 8);
-  S.sent.unshift({ id: env.header.id, toFp: to.fingerprint, body, kind: prio === 0 ? 'SOS' : 'PERSONAL', at: createdAt, img: img?.url ?? null });
-  logEv({ ev: 'CIFRADO', id: env.header.id, to: to.name, createdAt, bytes: packEnvelope(env).length, textChars: [...body].length, imageBytes: img?.bytes.length ?? 0, cipher: 'ECDH P-256 efímero → HKDF-SHA-256 → AES-256-GCM · firma ECDSA P-256' });
+  S.sent.unshift({ id: env.header.id, toFp: to.fingerprint, body, kind: prio === 0 ? 'SOS' : 'PERSONAL', at: createdAt, img: img?.url ?? null, forwardSecrecy: sealed.forwardSecrecy });
+  logEv({ ev: 'CIFRADO', id: env.header.id, to: to.name, createdAt, bytes: packEnvelope(env).length, textChars: [...body].length, imageBytes: img?.bytes.length ?? 0, forwardSecrecy: sealed.forwardSecrecy, exposureEndsAt: sealed.exposureEndsAt ?? null, cipher: sealed.forwardSecrecy === 'EPOCH' ? 'EFS: ECDH P-256 contra clave de ÉPOCA del receptor (se borra al cerrar su ventana) → HKDF-SHA-256 → AES-256-GCM · firma ECDSA P-256' : 'v2: ECDH P-256 contra clave ESTÁTICA (sin secreto hacia delante: aún no hay lote de épocas de este contacto) → HKDF-SHA-256 → AES-256-GCM · firma ECDSA P-256' });
   CO.relayNow(); // con red y relé configurado, sale ya hacia el otro país
   setTimeout(() => NOSTR.flush(), 0); // y por la red descentralizada, si hay Internet
   S.pendingImg = null; $('#attach-preview').hidden = true;
@@ -300,7 +311,7 @@ async function quickStatus(status) {
   const where = S.pos ? `${S.pos.lat.toFixed(5)},${S.pos.lon.toFixed(5)}` : 'posición desconocida';
   const urgent = status !== 'OK';
   const body = `${QUICK[status]} · ${S.name} · ${where} · ${new Date().toLocaleString()}`;
-  for (const c of S.contacts) await putOwn(await sealMessage({ sender: S.me, recipient: c, body, priority: urgent ? 0 : 3, ttlS: 3 * 86400, now: now(), kind: urgent ? 'SOS' : 'HUMAN_STATUS' }), c, 16);
+  for (const c of S.contacts) await putOwn((await sealToContact({ sender: S.me, contact: c, body, priority: urgent ? 0 : 3, ttlS: 3 * 86400, now: now(), kind: urgent ? 'SOS' : 'HUMAN_STATUS' })).envelope, c, 16);
   S.lastQuick = { status, body, at: now() }; await persist(); render();
   ECHO.pulse('quick-status');
   toast(`«${QUICK[status]}» cifrado para ${S.contacts.length} contacto(s).${urgent ? ' Eco autónomo activo.' : ''}`, 5000);
@@ -323,7 +334,7 @@ async function sos() {
   let where = 'posición no disponible';
   try { const p = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }));
     S.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; where = `${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)} ±${Math.round(p.coords.accuracy)} m`; } catch { /* GPS no disponible */ }
-  for (const c of S.contacts) await putOwn(await sealMessage({ sender: S.me, recipient: c, body: `SOS · ${S.name} necesita ayuda · ${where} · ${new Date().toLocaleString()}`, priority: 0, ttlS: 3 * 86400, now: now(), kind: 'SOS' }), c, 16);
+  for (const c of S.contacts) await putOwn((await sealToContact({ sender: S.me, contact: c, body: `SOS · ${S.name} necesita ayuda · ${where} · ${new Date().toLocaleString()}`, priority: 0, ttlS: 3 * 86400, now: now(), kind: 'SOS' })).envelope, c, 16);
   await persist(); render(); ECHO.pulse('sos'); toast(`SOS cifrado para ${S.contacts.length} contacto(s). Eco autónomo activo.`, 5000); show('transfer');
 }
 
@@ -386,7 +397,7 @@ async function sendIncident(det, status) {
     trip: { train: S.trip.train, coach: S.trip.coach }, nearbyInjured: +$('#crash-near').value || 0 });
   const body = INCIDENT_PREFIX + JSON.stringify(report); // compacto: el receptor lo muestra legible
   const urgent = status !== 'OK' && status !== 'HELPING_OTHERS';
-  for (const c of S.contacts) await putOwn(await sealMessage({ sender: S.me, recipient: c, body, priority: urgent ? 0 : 3, ttlS: 3 * 86400, now: now(), kind: urgent ? 'SOS' : 'HUMAN_STATUS' }), c, 16);
+  for (const c of S.contacts) await putOwn((await sealToContact({ sender: S.me, contact: c, body, priority: urgent ? 0 : 3, ttlS: 3 * 86400, now: now(), kind: urgent ? 'SOS' : 'HUMAN_STATUS' })).envelope, c, 16);
   S.lastIncident = report; await persist(); render(); ECHO.pulse('incident');
   toast(urgent ? 'Aviso de accidente cifrado para tus contactos. Eco autónomo activo.' : 'Aviso «estoy bien» preparado para tu familia.', 6000);
   if (urgent) show('transfer');
@@ -409,7 +420,7 @@ function renderChats() {
   $('#thread-name').textContent = open.c.name; $('#to').value = open.c.fingerprint;
   const carried = new Set(S.store.list().map((i) => i.id));
   const delivered = new Set(S.store.summary().receipts); // recibos verificados criptográficamente (el destinatario abrió el sobre)
-  $('#bubbles').innerHTML = open.msgs.map((m) => `<li class="${m.dir}${m.kind === 'SOS' ? ' sos' : ''}">${m.img ? `<img class="bimg" src="${esc(m.img)}" alt="Foto adjunta">` : ''}${esc(m.body)}<span class="meta">${hhmm(m.at)}${m.dir === 'out' ? (delivered.has(m.id) ? ' · ✓✓ entregado' : carried.has(m.id) ? ' · ✓ en camino' : ' · salió de este móvil') : ` · vía ${esc(m.via ?? '')}`}</span></li>`).join('')
+  $('#bubbles').innerHTML = open.msgs.map((m) => `<li class="${m.dir}${m.kind === 'SOS' ? ' sos' : ''}">${m.img ? `<img class="bimg" src="${esc(m.img)}" alt="Foto adjunta">` : ''}${esc(m.body)}<span class="meta">${hhmm(m.at)}${m.dir === 'out' ? (delivered.has(m.id) ? ' · ✓✓ entregado' : carried.has(m.id) ? ' · ✓ en camino' : ' · salió de este móvil') : ` · vía ${esc(m.via ?? '')}`}${m.forwardSecrecy === 'EPOCH' ? ' · 🔒 reforzado' : m.forwardSecrecy === 'NONE' ? ' · 🔐 cifrado' : ''}</span></li>`).join('')
     || '<li class="in">Escribe el primer mensaje. Viaja cifrado: solo lo abre su destinatario.</li>';
 }
 
@@ -464,7 +475,7 @@ function render() {
   NEXUS?.renderNexus();
   $('#me-name').textContent = S.name; $('#me-fp').textContent = S.me.publicIdentity.fingerprint;
   $('#st-inbox').textContent = S.inbox.length; $('#st-carry').textContent = S.store.count(); $('#st-contacts').textContent = S.contacts.length;
-  $('#contact-list').innerHTML = S.contacts.map((c) => `<li><b>${esc(c.name)}</b><div class="meta">${c.fingerprint} · vía ${esc(c.addedVia ?? '')}</div></li>`).join('') || '<li class="fine">Sin contactos. Intercambiad tarjetas por sonido o código.</li>';
+  $('#contact-list').innerHTML = S.contacts.map((c) => `<li><b>${esc(c.name)}</b>${verifiedFor(c) ? ' <span class="ok">✔ verificado en persona</span>' : ''}<div class="meta">${c.epochBundle ? '🔒 protección reforzada activa' : 'protección reforzada: se activa sola al recibir su próximo mensaje'} · añadido por ${esc(c.addedVia ?? '')}</div><button type="button" data-verify="${esc(c.fingerprint)}">${verifiedFor(c) ? 'Ver número de seguridad' : 'Verificar'}</button><div class="safety" data-safety="${esc(c.fingerprint)}" hidden></div></li>`).join('') || '<li class="fine">Sin contactos. Intercambiad tarjetas por sonido o código.</li>';
   $('#to').innerHTML = S.contacts.map((c) => `<option value="${c.fingerprint}">${esc(c.name)}</option>`).join('');
   $('#inbox').innerHTML = S.inbox.map((m) => `<li class="${m.kind === 'SOS' ? 'is-sos' : ''}"><b>${esc(m.from)}</b> <span class="meta">${m.kind} · vía ${esc(m.via)} · ${new Date(m.at).toLocaleString()}</span><div>${esc(m.body)}</div></li>`).join('') || '<li class="fine">Nada todavía.</li>';
   $('#carry').innerHTML = S.store.list().map((i) => `<li><span class="meta">para ${esc(nameOf(i.to))} · prioridad ${i.priority} · ${i.kind} · copias ${i.copies} · caduca ${new Date(i.expiresAt).toLocaleDateString()}</span></li>`).join('') || '<li class="fine">Nada en tránsito.</li>';
@@ -568,6 +579,49 @@ Object.assign(window.SENDA_TEST, {
 
 /* ---------------- fotos y registro de pruebas ---------------- */
 /** Guarda un sobre propio con su evento exterior ya preparado (sin red): quien llegue antes a Internet lo publica tal cual. */
+/** «Verificado» solo vale para las claves con las que se comprobó: si cambian, deja de estarlo. */
+const keyStamp = (c) => `${c.signPub.x}.${c.boxPub.x}`;
+const verifiedFor = (c) => !!c.verified && c.verified.keys === keyStamp(c);
+
+/** Número de seguridad: se compara en persona o por voz; si coincide, nadie se puso en medio al intercambiar tarjetas. */
+document.addEventListener('click', async (e) => {
+  const fp = e.target.closest?.('[data-verify]')?.dataset.verify; if (!fp) return;
+  const c = S.contacts.find((x) => x.fingerprint === fp); const box = document.querySelector(`[data-safety="${CSS.escape(fp)}"]`); if (!c || !box) return;
+  box.hidden = !box.hidden; if (box.hidden) return;
+  box.innerHTML = '<p class="fine">Calculando…</p>';
+  const n = await safetyNumber(S.me.publicIdentity, c);
+  box.innerHTML = `<p class="fine">Comparad este número en persona o por llamada. Es el mismo en los dos móviles. Si coincide, nadie ha podido ponerse en medio.</p>
+    <p class="safety-num" aria-label="Número de seguridad: ${n.spoken}">${n.groups.map((g) => `<span>${g}</span>`).join(' ')}</p>
+    ${verifiedFor(c) ? `<p class="fine">Verificado el ${new Date(c.verified.at).toLocaleString()}.</p>` : '<div class="row"><button type="button" data-verify-ok>Coincide: marcar como verificado</button><button type="button" data-verify-bad>No coincide</button></div>'}`;
+  box.querySelector('[data-verify-ok]')?.addEventListener('click', async () => { c.verified = { at: now(), keys: keyStamp(c) }; logEv({ ev: 'CONTACTO_VERIFICADO', name: c.name }); await persist(); render(); toast(`${c.name} verificado en persona`); });
+  box.querySelector('[data-verify-bad]')?.addEventListener('click', () => { logEv({ ev: 'NUMERO_NO_COINCIDE', name: c.name }); toast('No envíes nada sensible: borra este contacto e intercambiad las tarjetas de nuevo, en persona.', 6000); });
+});
+
+/** Reparte mi lote de claves de época (cifrado, por la propia red) a los contactos indicados. */
+async function shareEpochBundle(contacts = S.contacts) {
+  if (!S.efs || !contacts.length) return;
+  const text = await S.efs.bundleMessage();
+  for (const c of contacts) {
+    const r = await sealToContact({ sender: S.me, contact: c, body: text, priority: 5, ttlS: 3 * 86400, now: now(), kind: 'COORDINATION' });
+    await putOwn(r.envelope, c, 8);
+    c.epochBundleSentAt = now();
+  }
+  logEv({ ev: 'LOTE_EPOCAS_ENVIADO', contacts: contacts.length, epochs: S.efs.ring.epochs().length });
+}
+
+/** Lote de épocas recibido: se verifica contra la identidad FIJADA del contacto antes de usarlo. */
+async function onEpochBundle(m, env, via) {
+  const sender = S.contacts.find((c) => c.signPub.x === m.from.x && c.signPub.y === m.from.y);
+  if (!sender) { logEv({ ev: 'LOTE_EPOCAS_RECHAZADO', reason: 'CONTACTO_DESCONOCIDO', via }); return toast('Lote de claves de un desconocido: ignorado'); }
+  const v = await acceptBundleMessage(m.body, sender);
+  if (!v.ok) { logEv({ ev: 'LOTE_EPOCAS_RECHAZADO', reason: v.reason, via }); return toast(`Lote de claves de ${sender.name} rechazado (${v.reason})`); }
+  sender.epochBundle = v.bundle;
+  await S.store.acceptReceipt({ ...m.receipt, own: true }, { now: now() });
+  logEv({ ev: 'LOTE_EPOCAS_RECIBIDO', from: sender.name, epochs: v.bundle.entries.length, via });
+  await persist(); render();
+  return toast(`Protección reforzada activada con ${sender.name}`);
+}
+
 async function putOwn(env, contact, copies) {
   let wrap = null; try { const { prewrap } = await import('./core/nostr-mailbox.mjs'); wrap = await prewrap({ identity: S.me, contact, envelope: env, nowMs: now() }); } catch { /* sin evento exterior: viaja igual por las demás vías */ }
   return S.store.put(env, { now: now(), copies, wrap });

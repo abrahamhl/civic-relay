@@ -94,7 +94,7 @@ const rows = (r) => r.map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}
     instruction: 'Suba a un piso alto. No use el coche. No baje a garajes ni sótanos. Responda a esta alerta con su estado.',
     area: { areaDesc: 'l\'Horta Sud (extensión de agua observada)', polygon: [[s, w], [s, e], [n, e], [n, w], [s, w]] } } });
   const log = createAuditLog();
-  step('#s5', 'Listo para firmar', `<pre class="cap" aria-label="Borrador CAP 1.2">${cap.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="pri" id="sign">Firmar como responsable</button><button id="verify">Verificar cadena</button></div><div id="sig" class="note"></div>`, false);
+  step('#s5', 'Listo para firmar', `<pre class="cap" tabindex="0" role="region" aria-label="Borrador CAP 1.2">${cap.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="pri" id="sign">Firmar como responsable</button><button id="verify">Verificar cadena</button></div><div id="sig" class="note"></div>`, false);
   let keys = null;
   $('#sign').addEventListener('click', async () => {
     keys ??= await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);

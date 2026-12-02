@@ -13,15 +13,6 @@ const enc = new TextEncoder();
 
 export const ORG_KINDS = Object.freeze(['POLICE', 'FIRE', 'CIVIL_PROTECTION', 'HEALTH', 'MILITARY_EMERGENCY_UNIT', 'NGO']);
 
-/**
- * Roles con mando operativo. Comparación exacta (no regex): un rol como «NO_COORDINATOR»
- * o «coordinator-trainee» no debe heredar permisos por contener una subcadena.
- */
-export const COORDINATOR_ROLES = Object.freeze([
-  'COORDINATOR', 'INCIDENT_COMMANDER', 'JEFE_INCIDENTE', 'JEFE_INTERVENCION', 'JEFE', 'MANDO', 'COORDINADOR', 'COORDINADOR_INCIDENTE',
-]);
-export const isCoordinatorRole = (role) => COORDINATOR_ROLES.includes(role);
-
 export async function createOrganization({ id, name, kind }) {
   if (!ORG_KINDS.includes(kind)) throw new Error(`Tipo de organización no válido: ${kind}`);
   const keys = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
@@ -48,6 +39,17 @@ export async function verifyCredential(cred, anchors, now, revoked = new Set()) 
   const ok = await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, unb64(cred.sig), credBytes(cred));
   return ok ? { valid: true, orgKind: a.kind, role: cred.role, unit: cred.unit } : { valid: false, reason: 'BAD_SIGNATURE' };
 }
+
+/**
+ * Roles que pueden coordinar (lista cerrada, comparación exacta). Antes se usaba la regex
+ * /COORD|JEFE|MANDO|INCIDENT/i, que aceptaba «NO_COORDINADOR» o «coordinador-en-prácticas»
+ * (auditoría 2026-11-30, SEC-03).
+ */
+export const COORDINATOR_ROLES = Object.freeze([
+  'COORDINADOR', 'COORDINADOR_INCIDENTE', 'COORDINATOR', 'INCIDENT_COMMANDER',
+  'JEFE_INCIDENTE', 'JEFE_INTERVENCION', 'MANDO',
+]);
+export const isCoordinatorRole = (role) => typeof role === 'string' && COORDINATOR_ROLES.includes(role);
 
 /** Actor dentro de una zona, con su nivel de confianza ya evaluado. */
 export async function resolveActor({ userId, credential, anchors, now, declaredCoordinator = false, revoked }) {

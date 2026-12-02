@@ -2,7 +2,7 @@
 
 ## Entrega sin cobertura: garantía condicional por flujo temporal y custodia firmada
 
-**Estado:** teorema demostrado bajo un plan de contactos declarado + criptografía real ejecutada en pruebas + escenario simulado. **No hay validación de campo, ni certificación, ni garantía absoluta sin contactos.**
+**Estado:** teorema demostrado bajo un plan de contactos declarado + criptografía real ejecutada en pruebas + escenario simulado. **No hay validación de campo, ni certificación, ni garantía sin contactos.**
 
 - Código: `packages/senda/src/temporal-flow.mjs`, `packages/senda/src/custody-receipt.mjs`
 - Pruebas: `packages/senda/tests/temporal-flow.test.mjs` (12/12), `packages/senda/tests/custody-receipt.test.mjs` (7/7)

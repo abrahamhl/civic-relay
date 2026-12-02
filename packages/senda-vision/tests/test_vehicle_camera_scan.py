@@ -46,10 +46,10 @@ class TestHeuristics(unittest.TestCase):
             z = 34 - 15 * (i * 0.5); h = 1000 * 1.45 / z; w = 1.2 * h
             return [(640 - w / 2, 500 - h / 2, 640 + w / 2, 500 + h / 2, 2, 0.8)]
         out = vcs.analyze_detections(frames_with(box, n=5), CFG, W, H)
-        self.assertIn("STOPPED_VEHICLE_IN_LANE", [o[0] for o in out])
+        self.assertIn("CLOSING_VEHICLE_IN_LANE", [o[0] for o in out])
         # Coche delante a distancia constante: la caja no crece ⇒ no hay aviso.
         out = vcs.analyze_detections(frames_with(lambda i: [(600, 470, 680, 540, 2, 0.8)]), CFG, W, H)
-        self.assertNotIn("STOPPED_VEHICLE_IN_LANE", [o[0] for o in out])
+        self.assertNotIn("CLOSING_VEHICLE_IN_LANE", [o[0] for o in out])
 
     def test_person_on_road_detected_without_identity(self):
         out = vcs.analyze_detections(frames_with(lambda i: [(620, 500, 650, 600, 0, 0.6)]), CFG, W, H)
@@ -102,3 +102,28 @@ class TestTeslaCam(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAuditP24(unittest.TestCase):
+    """Auditoría 7c7f8a9 · P2-4: modelo fijado por hash y salida sin consentimiento solo a fichero."""
+
+    def test_model_hash_required_and_checked(self):
+        with tempfile.NamedTemporaryFile("wb", suffix=".onnx", delete=False) as f:
+            f.write(b"modelo-de-prueba")
+        good = vcs.file_sha256(f.name)
+        self.assertEqual(vcs.verify_model(f.name, good), good)
+        with self.assertRaisesRegex(ValueError, "obligatorio"):
+            vcs.verify_model(f.name, None)
+        with self.assertRaisesRegex(ValueError, "no coincide"):
+            vcs.verify_model(f.name, "0" * 64)
+
+    def test_no_share_requires_local_file(self):
+        with tempfile.NamedTemporaryFile("wb", suffix=".onnx", delete=False) as f:
+            f.write(b"m")
+        h = vcs.file_sha256(f.name)
+        with self.assertRaises(SystemExit):
+            vcs.main(["--config", os.path.join(HERE, "example_scan_config.json"), "--model", f.name, "--model-sha256", h,
+                      "--device-label", "x", "--video", "v.mp4", "--lat", "1", "--lon", "1", "--start-epoch", "0"])
+
+    def test_closing_rule_name_does_not_claim_stopped(self):
+        self.assertNotIn("STOPPED_VEHICLE_IN_LANE", [o[0] for o in vcs.analyze_detections([], CFG, W, H)])

@@ -46,6 +46,8 @@ export function isWrapShape(w) {
 
 export function createBundleStore({
   owner,
+  /** Alias propios además de `owner` (p. ej. etiquetas de época EFS). Función → array de strings. */
+  ownAliases = null,
   quotaBytes = 8 * 1024 * 1024,
   initialCopies = 8,
   maxHops = 24,
@@ -58,6 +60,10 @@ export function createBundleStore({
   maxIngestReceipts = 5000,
 } = {}) {
   const items = new Map();        // id → {env, copies, hops, size, storedAt, wrap?}
+  // Direcciones propias: huella estática + alias vivos (EFS). Las etiquetas de época las conoce un par solo
+  // si sincroniza DIRECTAMENTE conmigo (igual que ya conoce `owner`); las mulas intermedias no las ven.
+  const aliasList = () => { try { const a = typeof ownAliases === 'function' ? ownAliases() : []; return Array.isArray(a) ? a.filter((x) => typeof x === 'string').slice(0, 200) : []; } catch { return []; } };
+  const isMine = (to) => to === owner || aliasList().includes(to);
   const receipts = new Map();     // id → ackSecret (verificado con el sobre)
   const pending = new Map();      // id → Map<ackSecret, expiresAt> (recibido sin sobre: cuarentena)
   const receiptWraps = new Map(); // id → {wrap, own} (evento Nostr kind 1059 de recibo para transporte ciego)
@@ -115,10 +121,24 @@ export function createBundleStore({
     return null;
   }
 
-  function evictFor(bytes) {
+  /**
+   * Hace sitio para `bytes`. Prioridad: 0 = más urgente. Solo se desalojan sobres ajenos de
+   * prioridad igual o menos urgente que el entrante (un aluvión de baja prioridad no puede
+   * expulsar un SOS) y no se toca nada si, aun desalojando, no cabría (auditoría 2026-11-30, SEC-05).
+   * @param {number} bytes
+   * @param {number} [incomingPriority] prioridad del sobre entrante; sin ella, se permite cualquier víctima.
+   * @param {string} [keepId] sobre que no puede ser víctima (p. ej. el que se está ampliando).
+   */
+  function evictFor(bytes, incomingPriority = Number.POSITIVE_INFINITY, keepId = null) {
     if (bytes > quotaBytes) return false;
-    const victims = [...items.values()].filter((i) => i.env.header.to !== owner)
+    if (used + bytes <= quotaBytes) return true;
+    const victims = [...items.values()]
+      .filter((i) => !isMine(i.env.header.to) && i.env.header.id !== keepId
+        && (incomingPriority === Number.POSITIVE_INFINITY || i.env.header.priority >= incomingPriority))
       .sort((a, b) => b.env.header.priority - a.env.header.priority || a.env.header.expiresAt - b.env.header.expiresAt);
+    let freeable = 0;
+    for (const v of victims) freeable += v.size;
+    if (used - freeable + bytes > quotaBytes) return false;
     while (used + bytes > quotaBytes && victims.length) { const v = victims.shift(); items.delete(v.env.header.id); used -= v.size; }
     return used + bytes <= quotaBytes;
   }
@@ -149,7 +169,8 @@ export function createBundleStore({
     }
     outReceipts.length = Math.min(outReceipts.length, maxIngestReceipts);
 
-    const isDirect = (to) => to === peerSummary.owner || (typeof recipientMatch === 'function' && !!recipientMatch(to));
+    const peerAliases = Array.isArray(peerSummary?.aliases) ? peerSummary.aliases.filter((x) => typeof x === 'string').slice(0, 200) : [];
+    const isDirect = (to) => to === peerSummary.owner || peerAliases.includes(to) || (typeof recipientMatch === 'function' && !!recipientMatch(to));
     const canEscape = (i) => firstHopEscape && i.copies === 1 && i.hops === 0;
 
     const cands = [...items.values()].filter((i) => !peerHas.has(i.env.header.id) && !peerReceipts.has(i.env.header.id) && now <= i.env.header.expiresAt)
@@ -231,12 +252,12 @@ export function createBundleStore({
       const okWrap = wrap && isWrapShape(wrap) ? wrap : null;
       if (items.has(id)) {
         const it = items.get(id); it.copies = Math.max(it.copies, copies);
-        if (!it.wrap && okWrap) { const extra = size(okWrap); if (evictFor(extra) && items.get(id) === it) { it.wrap = okWrap; it.size += extra; used += extra; } } // el primero que llega se queda
+        if (!it.wrap && okWrap) { const extra = size(okWrap); if (evictFor(extra, it.env.header.priority, id) && items.get(id) === it) { it.wrap = okWrap; it.size += extra; used += extra; } } // el primero que llega se queda
         return { stored: false, reason: 'DUPLICATE' };
       }
       const s = size(env) + (okWrap ? size(okWrap) : 0);
       if (s > maxEnvelopeBytes + 64 * 1024) return { stored: false, reason: 'ENVELOPE_TOO_LARGE' };
-      if (!evictFor(s)) return { stored: false, reason: 'QUOTA' };
+      if (!evictFor(s, env.header.priority)) return { stored: false, reason: 'QUOTA' };
       items.set(id, { env, copies, hops, size: s, storedAt: now, ...(okWrap ? { wrap: okWrap } : {}) }); used += s;
       return { stored: true };
     },
@@ -297,8 +318,10 @@ export function createBundleStore({
     },
 
     summary() {
+      const aliases = aliasList();
       return {
         owner,
+        ...(aliases.length ? { aliases } : {}),
         ids: [...items.keys()],
         receipts: [...receipts.keys()],
         pendingReceipts: [...pending.keys()],
@@ -393,7 +416,7 @@ export function createBundleStore({
         const shape = validateEnvelopeShape(env, { now, maxBytes: maxEnvelopeBytes, maxTtlS });
         if (!shape.ok) { rejected++; continue; }
         const id = env.header.id;
-        if (env.header.to === owner) {
+        if (isMine(env.header.to)) {
           if (receipts.has(id)) continue;
           if (pending.has(id)) {
             const secret = await matchingPending(id, env, now);
@@ -446,9 +469,18 @@ export function serializeBundlePacket(packet, { from = null, now = Date.now(), p
 }
 
 /** Archivo portátil `.senda` (para Quick Share / AirDrop / Bluetooth / USB / correo). */
+/**
+ * Auditoría P2-2: exportar a fichero NO descuenta copias (un fichero puede no llegar nunca a nadie).
+ * Quien sepa que el paquete fue entregado usa `reserveBundleFile` y llama a `commit()` tras el ACK.
+ */
 export function exportBundleFile(store, { now = Date.now(), peerSummary = { owner: null, ids: [], receipts: [] }, maxBytes = 4 * 1024 * 1024, firstHopEscape = false } = {}) {
-  const p = store.prepareFor(peerSummary, { now, maxBytes, firstHopEscape });
-  return serializeBundlePacket(p, { from: store.owner, now });
+  return reserveBundleFile(store, { now, peerSummary, maxBytes, firstHopEscape }).text;
+}
+
+/** Como `exportBundleFile`, pero devuelve la reserva: `commit()` solo cuando el par confirme. */
+export function reserveBundleFile(store, { now = Date.now(), peerSummary = { owner: null, ids: [], receipts: [] }, maxBytes = 4 * 1024 * 1024, firstHopEscape = false } = {}) {
+  const r = store.reserveFor(peerSummary, { now, maxBytes, firstHopEscape });
+  return { text: serializeBundlePacket(r, { from: store.owner, now }), commit: r.commit, rollback: r.rollback, committed: r.committed };
 }
 
 export async function importBundleFile(store, text, { now = Date.now() } = {}) {

@@ -9,7 +9,7 @@
  */
 import { sealMessage } from './core/envelope.mjs';
 import { verifyCredential, encodeCode, decodeCode, CODE } from './core/roles.mjs';
-import { signCommand, evaluateCommand, keyThumb, buildResidentResponse, aggregateResponses, RESPONSE_PREFIX, ACTIONS as CMD_ACTIONS } from './core/remote-command.mjs';
+import { signCommand, evaluateCommand, keyThumb, buildResidentResponse, aggregateResponses, RESPONSE_PREFIX, ACTIONS as CMD_ACTIONS, remoteCommandsEnabled, REMOTE_COMMANDS_DISABLED_TEXT } from './core/remote-command.mjs';
 import { prepareBuilding, locateAccessPoints, FLOOR_HEIGHT_M } from './core/building-twin.mjs';
 import { relayActivation } from './core/zones.mjs';
 import { packContact } from './core/envelope.mjs';
@@ -18,11 +18,6 @@ import { emit } from './audio.mjs';
 import { beaconIdOf, nativeActionLink, parseSurvey } from './core/beacon.mjs';
 
 const NATIVE_ONLY = new Set(['BLE_BEACON', 'WIFI_SCAN', 'LOW_POWER_BEACON']);
-// SEC-02/T1.7: las órdenes remotas a teléfonos ciudadanos quedan desactivadas en la superficie pública
-// hasta que exista una PKI institucional con anclas incluidas en la compilación. En /senda/lab (o ?lab=1)
-// se pueden probar con datos de ejercicio, siempre con consentimiento explícito y zona declarada.
-const LAB_MODE = new URLSearchParams(location.search).has('lab') || location.pathname.startsWith('/senda/lab');
-const PUBLIC_REMOTE_COMMANDS_ENABLED = LAB_MODE;
 const STATUS_ES = { SAFE: 'Estoy bien', NEED_HELP: 'Necesito ayuda', TRAPPED: 'Estoy atrapado', AWAY: 'No estoy en el edificio' };
 
 export function initCoordination(app) {
@@ -46,17 +41,14 @@ export function initCoordination(app) {
   /* ---------- residente: recibir una alerta/orden firmada ---------- */
   async function handleBroadcast(cmd, via) {
     if (S.seenCmds.has(cmd.id)) return;
-    const battery = await navigator.getBattery?.().then((b) => Math.round(b.level * 100)).catch(() => null) ?? null;
-    const zone = relayActivation({ zones: S.zones, position: S.pos ?? { lat: 0, lon: 0 }, consent: S.consent, now: now() });
-    if (!PUBLIC_REMOTE_COMMANDS_ENABLED) {
-      S.cmdLog.unshift({ id: cmd.id, at: now(), via, accepted: false, reason: 'LAB_ONLY', message: cmd.message, issuer: null });
-      S.cmdLog = S.cmdLog.slice(0, 50); S.seenCmds.add(cmd.id); await save();
-      toast('Órdenes remotas desactivadas en la versión pública: solo laboratorio (/senda/lab).');
-      render();
+    if (!remoteCommandsEnabled()) {
+      S.cmdLog.unshift({ id: cmd.id, at: now(), via, accepted: false, reason: 'DISABLED_PUBLIC', message: cmd.message, issuer: null });
+      S.cmdLog = S.cmdLog.slice(0, 50); S.seenCmds.add(cmd.id); await save(); render();
       return;
     }
-    // SEC-04: una orden dirigida a un edificio NO sustituye la zona de emergencia declarada.
-    const ev = await evaluateCommand(cmd, { anchors: S.anchors, consent: { remoteCommands: S.profile.consentRemote }, inDeclaredZone: zone.relayActive,
+    const battery = await navigator.getBattery?.().then((b) => Math.round(b.level * 100)).catch(() => null) ?? null;
+    const zone = relayActivation({ zones: S.zones, position: S.pos ?? { lat: 0, lon: 0 }, consent: S.consent, now: now() });
+    const ev = await evaluateCommand(cmd, { anchors: S.anchors, consent: { remoteCommands: S.profile.consentRemote }, inDeclaredZone: zone.relayActive, // SEC-04: apuntar a mi edificio NO sustituye a una zona declarada
       battery: battery ?? 100, radios: {}, me: { buildingId: S.profile.buildingId, floor: S.profile.floor }, seen: S.seenCmds, now: now() });
     S.cmdLog.unshift({ id: cmd.id, at: now(), via, accepted: ev.accepted, reason: ev.reason ?? null, message: cmd.message, issuer: ev.issuer ?? null });
     S.cmdLog = S.cmdLog.slice(0, 50); S.seenCmds.add(cmd.id); await save(); render();
@@ -127,6 +119,7 @@ export function initCoordination(app) {
   const parseFloors = (t) => { const out = new Set(); for (const part of String(t).split(',').map((x) => x.trim()).filter(Boolean)) { const [a, b] = part.split('-').map(Number); if (Number.isFinite(a)) for (let f = a; f <= (Number.isFinite(b) ? b : a); f++) out.add(f); } return out.size ? [...out].sort((x, y) => x - y) : null; };
 
   async function sendAlert() {
+    if (!remoteCommandsEnabled()) return toast(REMOTE_COMMANDS_DISABLED_TEXT, 6000);
     const st = await coordStatus(); if (!st.ok) return toast(st.text, 5000);
     const actions = [...document.querySelectorAll('#co-actions input:checked')].map((i) => i.value);
     const target = { buildingId: $('#co-building').value.trim() || null, floors: parseFloors($('#co-floors').value) };
@@ -228,7 +221,7 @@ export function initCoordination(app) {
   document.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-co]'); if (!a) return;
     try {
-      if (a.dataset.co === 'anchor-add') { const t = await app.ask('Pega el código de ancla del organismo (SENDA-ANCLA:…)'); if (!t) return; const anc = decodeCode(CODE.ANCHOR, t); if (!anc.publicJwk || !anc.id) throw new Error('Ancla incompleta'); S.anchors = [...S.anchors.filter((x) => x.id !== anc.id), anc]; await save(); render(); toast(`Organismo de confianza añadido: ${anc.name}`); }
+      if (a.dataset.co === 'anchor-add') { if (!remoteCommandsEnabled()) return toast(REMOTE_COMMANDS_DISABLED_TEXT, 6000); const t = await app.ask('Pega el código de ancla del organismo (SENDA-ANCLA:…)'); if (!t) return; const anc = decodeCode(CODE.ANCHOR, t); if (!anc.publicJwk || !anc.id) throw new Error('Ancla incompleta'); S.anchors = [...S.anchors.filter((x) => x.id !== anc.id), anc]; await save(); render(); toast(`Organismo de confianza añadido: ${anc.name}`); }
       if (a.dataset.co === 'request') { await app.copy(encodeCode(CODE.REQUEST, { name: S.name, thumb: await keyThumb(S.me.publicIdentity.signPub) })); }
       if (a.dataset.co === 'cred-import') { const t = await app.ask('Pega la credencial firmada por el organismo (SENDA-CREDENCIAL:…)'); if (!t) return; S.coord.credential = decodeCode(CODE.CREDENTIAL, t); await save(); render(); toast((await coordStatus()).text, 5000); }
       if (a.dataset.co === 'send-alert') await sendAlert();
@@ -237,7 +230,7 @@ export function initCoordination(app) {
   });
 
   // Ganchos de prueba equivalentes a los botones (pegar código / guardar perfil).
-  const importAnchorCode = async (t) => { const anc = decodeCode(CODE.ANCHOR, t); S.anchors = [...S.anchors.filter((x) => x.id !== anc.id), anc]; await save(); render(); };
+  const importAnchorCode = async (t) => { if (!remoteCommandsEnabled()) { toast(REMOTE_COMMANDS_DISABLED_TEXT, 6000); return; } const anc = decodeCode(CODE.ANCHOR, t); S.anchors = [...S.anchors.filter((x) => x.id !== anc.id), anc]; await save(); render(); };
   const importCredentialCode = async (t) => { S.coord.credential = decodeCode(CODE.CREDENTIAL, t); await save(); render(); return coordStatus(); };
   const setProfile = async (p) => { S.profile = { ...S.profile, ...p }; await save(); render(); };
   const requestCode = async () => encodeCode(CODE.REQUEST, { name: S.name, thumb: await keyThumb(S.me.publicIdentity.signPub) });

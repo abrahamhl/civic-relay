@@ -42,15 +42,15 @@ export function sendaPageCsp(html) {
   return CSP.replace("script-src 'self'", `script-src 'self' ${hashes.join(' ')}`).replace("media-src 'self'", "media-src 'self' blob:");
 }
 
-export function createServer({ dbFile = DB_PATH, ipSalt = 'senda-ip-salt-default', usgsFeed, eonetFeed, weatherGridFeed, terrainGridFeed, gdacsFeed, effisFeed, aemetFeed, mobilityFeed } = {}) {
+export function createServer({ dbFile = DB_PATH, ipSalt = 'senda-ip-salt-default', usgsFeed, eonetFeed, weatherGridFeed, terrainGridFeed, gdacsFeed, effisFeed, aemetFeed, mobilityFeed, realtimeLimits, alertSigningKeyPem } = {}) {
   const db = openDatabase(dbFile);
   migrate(db);
 
   const audit = createAuditor(db, { ipSalt });
-  const rt = createRealtimeHub(db);
+  const rt = createRealtimeHub(db, realtimeLimits);
   const notifier = createNotifier(db, rt);
   const auth = createAuthService(db, audit);
-  const emergency = createEmergencyService(db, { rt, notifier, events: null, audit });
+  const emergency = createEmergencyService(db, { rt, notifier, events: null, audit, ...(alertSigningKeyPem ? { alertSigningKeyPem } : {}) });
   const events = createEventService(db, { rt, notifier, audit });
   // Interlinking circular reference resolution
   emergency.events = events;

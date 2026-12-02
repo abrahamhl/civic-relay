@@ -1,0 +1,131 @@
+{
+  "basis": "SIMULATION",
+  "scenario": {
+    "trials": 1000,
+    "segments": 8,
+    "pDownTrue": 0.15,
+    "msgs": 30,
+    "maxPath": 3,
+    "lossNoiseTrue": 0.05,
+    "assumed": {
+      "priorDown": 0.1,
+      "lossNoise": 0.05,
+      "downThreshold": 0.9
+    },
+    "label": "ESCENARIO_DECLARADO_SIN_FUENTE_DE_CAMPO"
+  },
+  "runs": {
+    "calibrated": {
+      "assumed": {
+        "priorDown": 0.1,
+        "lossNoise": 0.05,
+        "downThreshold": 0.9
+      },
+      "metrics": {
+        "trueDown": 1242,
+        "bayesTP": 1207,
+        "bayesFP": 0,
+        "naiveTP": 1242,
+        "naiveFP": 679,
+        "falseUp": 0,
+        "ambiguous": 0,
+        "provenUp": 6694,
+        "trueUp": 6758
+      },
+      "bayes": {
+        "precision": 1,
+        "recall": 0.972
+      },
+      "naiveMajority": {
+        "precision": 0.647,
+        "recall": 1
+      },
+      "falseUpRate": 0,
+      "provenUpCoverageOfTrulyUp": 0.991
+    },
+    "lossNoiseUnderestimated": {
+      "assumed": {
+        "priorDown": 0.1,
+        "lossNoise": 0.01,
+        "downThreshold": 0.9
+      },
+      "metrics": {
+        "trueDown": 1242,
+        "bayesTP": 1231,
+        "bayesFP": 12,
+        "naiveTP": 1242,
+        "naiveFP": 679,
+        "falseUp": 0,
+        "ambiguous": 0,
+        "provenUp": 6694,
+        "trueUp": 6758
+      },
+      "bayes": {
+        "precision": 0.99,
+        "recall": 0.991
+      },
+      "naiveMajority": {
+        "precision": 0.647,
+        "recall": 1
+      },
+      "falseUpRate": 0,
+      "provenUpCoverageOfTrulyUp": 0.991
+    },
+    "lossNoiseOverestimated": {
+      "assumed": {
+        "priorDown": 0.1,
+        "lossNoise": 0.2,
+        "downThreshold": 0.9
+      },
+      "metrics": {
+        "trueDown": 1242,
+        "bayesTP": 1178,
+        "bayesFP": 0,
+        "naiveTP": 1242,
+        "naiveFP": 679,
+        "falseUp": 0,
+        "ambiguous": 0,
+        "provenUp": 6694,
+        "trueUp": 6758
+      },
+      "bayes": {
+        "precision": 1,
+        "recall": 0.948
+      },
+      "naiveMajority": {
+        "precision": 0.647,
+        "recall": 1
+      },
+      "falseUpRate": 0,
+      "provenUpCoverageOfTrulyUp": 0.991
+    },
+    "priorTooHigh": {
+      "assumed": {
+        "priorDown": 0.4,
+        "lossNoise": 0.05,
+        "downThreshold": 0.9
+      },
+      "metrics": {
+        "trueDown": 1242,
+        "bayesTP": 1231,
+        "bayesFP": 12,
+        "naiveTP": 1242,
+        "naiveFP": 679,
+        "falseUp": 0,
+        "ambiguous": 0,
+        "provenUp": 6694,
+        "trueUp": 6758
+      },
+      "bayes": {
+        "precision": 0.99,
+        "recall": 0.991
+      },
+      "naiveMajority": {
+        "precision": 0.647,
+        "recall": 1
+      },
+      "falseUpRate": 0,
+      "provenUpCoverageOfTrulyUp": 0.991
+    }
+  }
+}

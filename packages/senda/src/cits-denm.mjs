@@ -1,16 +1,19 @@
 /**
- * SENDA · Interoperabilidad ETSI C-ITS DENM (EN 302 637-3 V1.3.1 / TS 102 894-2 CDD, 0 €, sin red).
+ * SENDA · Códec compacto inspirado en DENM (ETSI EN 302 637-3 / TS 102 894-2), 0 €, sin red.
  *
- * Códec compacto propio, inspirado en los códigos de causa DENM. NO es una implementación ETSI ASN.1 UPER
- * ni una trama firmada con la PKI C-ITS: no se presenta como interoperable con DGT 3.0, NDW o vehículos
- * C-ITS reales sin una validación independiente. Los códigos de causa sí siguen TS 102 894-2:
- *  - Códigos oficiales de causa ETSI TS 102 894-2 (accident=2, roadworks=3, adverseWeatherAdhesion=6,
- *    animal=11, wrongWay=14, visibility=18, endOfQueue=27, vehicleBreakdown/V-16=91, stationary=94,
- *    collisionRisk=97, dangerousSituation=99).
- *  - Marca temporal oficial `TimestampIts` (ms desde 2004-01-01T00:00:00Z en escala TAI, +5 s intercalares
+ * ⚠️ NO es un DENM ETSI interoperable. Un DENM real va codificado en ASN.1 UPER y firmado con
+ * certificados de la PKI C-ITS europea (ETSI TS 103 097); este módulo NO hace ninguna de las dos
+ * cosas. Ni DGT 3.0 ni NDW/Talking Traffic leen estas tramas (auditoría 2026-11-30, TRUTH-04).
+ *
+ * Lo que sí hace:
+ *  - Reutiliza los códigos de causa ETSI TS 102 894-2 (accident=2, roadworks=3, adverseWeatherAdhesion=6,
+ *    animal=11, wrongWay=14, visibility=18, endOfQueue=27, vehicleBreakdown=91, stationary=94,
+ *    collisionRisk=97, dangerousSituation=99) para que la semántica sea reconocible.
+ *  - Marca temporal `TimestampIts` (ms desde 2004-01-01T00:00:00Z en escala TAI, +5 s intercalares
  *    desde 2004 hasta 2026) y coordenadas WGS84 en décimas de microgrado (1e7).
- *  - Códec binario compacto de 36 bytes con CRC-16-CCITT (`MAGIC = 0xD3`) apto para una sola trama
- *    BLE 5 Extended Advertising, LoRa SF12 o SMS sin red, además de JSON canónico ETSI DENM.
+ *  - Códec binario propio de 36 bytes con CRC-16-CCITT (`MAGIC = 0xD3`) para una trama BLE 5
+ *    Extended Advertising, LoRa SF12 o SMS sin red. El CRC detecta errores de transmisión;
+ *    NO autentica ni detecta manipulación.
  */
 import { haversineM } from './route-planner.mjs';
 

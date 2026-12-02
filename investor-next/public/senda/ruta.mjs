@@ -61,7 +61,7 @@ function dot(p, color, r, label) { const [x, y] = toPx(p); ctx.fillStyle = color
 
 // ── Herramientas ──
 const HINT = { from: 'Toca el mapa para poner el origen.', to: 'Toca el mapa para poner el destino.', via: 'Toca una calle por la que quieras pasar. Puedes poner varias.', avoid: 'Dibuja con el dedo la zona que quieres evitar.', report: 'Elige el tipo de aviso y toca dónde está.', pan: 'Arrastra para mover el mapa.' };
-function setTool(t) { st.tool = t; document.querySelectorAll('#tool button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); $('#hint').textContent = HINT[t]; $('#kinds').hidden = t !== 'report'; }
+function setTool(t) { st.tool = t; document.querySelectorAll('#tool button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-pressed', String(b.dataset.t === t)); }); $('#hint').textContent = HINT[t]; $('#kinds').hidden = t !== 'report'; }
 document.querySelectorAll('#tool button').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.t)));
 $('#kinds').innerHTML = Object.entries(REPORT_KINDS).map(([k, v]) => `<button data-k="${esc(k)}"${k === st.kind ? ' class="on"' : ''}>${esc(v.label)}</button>`).join('');
 $('#kinds').addEventListener('click', (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; st.kind = k; document.querySelectorAll('#kinds button').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); });

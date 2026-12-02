@@ -169,8 +169,8 @@ export const GUIDES = Object.freeze({
     'Los candados de acceso ordenan la interfaz por rol y no sustituyen el cifrado.', 'index'),
 
   index: g('comunicar', 'core', 'REAL', 'SENDA Campo · Mensajes y SOS sin red',
-    'Aplicación principal para crear tu identidad cifrada local, pulsar «Estoy bien / Necesito ayuda» en un toque y mover mensajes sin cobertura.',
-    ['Crea tu identidad local con tu nombre (la clave privada nunca sale de aquí).', 'Añade un contacto en «Contactos» o prueba los botones rápidos de «Inicio».', 'En «Transferir», elige enviar por Bluetooth, sonido, paquete .senda, SMS o red SENDA.'],
+    'Aplicación principal para crear tu identidad cifrada local, pulsar «Estoy bien / Necesito ayuda» en un toque y mover mensajes sin cobertura. «🔐 cifrado»: solo lo abre tu contacto. «🔒 reforzado»: además, aunque un día te roben el móvil, los mensajes de días anteriores que guardaron otros teléfonos ya no se pueden abrir (se activa solo tras el primer intercambio).',
+    ['Crea tu identidad local con tu nombre (la clave privada nunca sale de aquí).', 'Añade un contacto en «Contactos» y pulsa «Verificar»: comparad en persona o por llamada el número de 60 cifras; si coincide, nadie se ha puesto en medio.', 'En «Transferir», elige enviar por Bluetooth, sonido, paquete .senda, SMS o red SENDA.'],
     'El envío entre países sin Internet necesita un enlace real (relé, satélite o pasarela); la app no sustituye al 112.', 'mensaje'),
 
   mensaje: g('comunicar', 'core', 'REAL', 'Mensaje corto cifrado (≤ 160 caracteres)',
@@ -207,6 +207,11 @@ export const GUIDES = Object.freeze({
     'Navegación de conducción con avisos de corredor DGT/NDW, radares oficiales, cámara asistida con IA, dashcam, caja negra y radar de señales.',
     ['Busca un destino o mueve el mapa y activa las capas en el botón lateral.', 'Abre «Herramientas» para probar Cámara con IA, Caja negra o Radar de señales.', 'Usa el botón naranja «+» para reportar un peligro en la vía o simular la alarma de choque.'],
     'Las distancias de cámara y el detector de choque usan valores de referencia sin calibración de tu coche concreto.', 'alrededor'),
+
+  escaner: g('moverse', 'core', 'CALCULO', 'Escáner 3D · radio a través de la cámara',
+    'Sitúa en 3D los routers Wi-Fi y aparatos Bluetooth a tu alrededor midiendo desde varios sitios (intensidad, y tiempo de vuelo Wi-Fi RTT cuando el router lo admite), con las paredes del edificio y una ficha por aparato.',
+    ['Calibra tu paso y el campo de visión de la cámara en «Calibración».', 'Camina despacio 3–4 m en forma de L y usa «Medir aquí» en cada parada.', 'Toca un aparato para ver tipo, distancia medida, método, movimiento y su región de incertidumbre.'],
+    'El móvil mide intensidad o tiempo de vuelo, no dirección: con un solo punto de medida no hay posición; la altura no se mide y las paredes interiores no se conocen.', 'edificios'),
 
   alrededor: g('moverse', 'core', 'REAL', 'Alrededor · Cámara aumentada del entorno',
     'Superpone sobre la cámara del móvil incidencias DGT/NDW, radares, cámaras públicas y avisos SENDA según tu GPS y brújula.',
@@ -433,6 +438,21 @@ export const GUIDES = Object.freeze({
     ['Pulsa «Ejecutar la demostración» para correr WebCrypto paso a paso en tu navegador.', 'Mira los tres vídeos cortos reales de Mensaje, Avisos→Centro y Atlas.', 'Revisa la lista honesta de lo que todavía falta validar en campo.'],
     'Demuestra el software real en el navegador; las pruebas de campo físicas siguen pendientes.', 'explica'),
 
+  medir: g('mando', 'core', 'CALCULO', 'Cómo mide SENDA',
+    'Explica con piezas vivas cómo SENDA avisa antes (DGT y balizas V16 medidas) y cómo sitúa aparatos por intensidad, tiempo de vuelo y eco acústico, con el mismo código que la app.',
+    ['Mira las barras del capítulo 01: avisos del feed real antes y después de la corrección.', 'En 02 toca el plano o pulsa «Recorrido en L» y cambia a tiempo de vuelo para comparar.', 'En 03 mueve la distancia y pulsa «Emitir»; quita el termómetro para ver el intervalo.'],
+    'Los capítulos 02 y 03 son simulaciones con el cálculo real; solo el 01 son datos medidos.', 'escaner'),
+
+  sinred: g('mando', 'core', 'CALCULO', 'Sin red: el móvil sigue sirviendo',
+    'Qué hace un móvil sin Internet, cobertura ni SIM: recibir y comprobar alertas oficiales firmadas (y su retirada), pedir ayuda, hacer de relé y portador, esperar días a la familia con citas secretas y dibujar el mapa del apagón con los acuses.',
+    ['En 01 mira qué puede hacer este móvil y qué le falta.', 'En 02 pulsa Emitir, A se cruza con B, Retirarla, Retirada falsa y Pasan 3 h.', 'En 03 sube los puntos de siembra y compara el tiempo con la predicción; en 06 pulsa Comprobar.'],
+    'Criptografía real; las redes de móviles, apagones y vías son simulaciones declaradas. Falta medir alcance Bluetooth y sonido y la batería en móviles concretos.', 'mensaje'),
+
+  'primera-vez': g('mando', 'core', 'SIMULACION', 'Primera vez con SENDA',
+    'Recorrido de 4 pasos para quien no conoce SENDA: para qué existe, tres cosas que puedes hacer ya y un ejercicio seguro de mensaje sin red.',
+    ['Lee el paso 1: el problema que resuelve SENDA cuando falla la red.', 'Haz el ejercicio «avisa a Lucía»: el cifrado y el rechazo de un mensaje alterado son reales.', 'En el último paso crea tu identidad o abre «SENDA explicado».'],
+    'El transporte del ejercicio es una simulación declarada: no se envía nada ni se llama a nadie, y no está conectado al 112.', 'explica'),
+
   explica: g('mando', 'core', 'REAL', 'SENDA explicado en 8 capítulos',
     'Experiencia visual de referencia («El ojo, El camino, El mando, Los sentidos, Drones, Sinestesia, Plataforma, Europa») con conmutador Guía / Ciencia.',
     ['Recorre los capítulos de arriba a abajo pulsando cada pieza interactiva.', 'Usa el botón «Guía / Ciencia» arriba para alternar entre explicación llana y ecuaciones MathML.', 'Prueba el módem por sonido y el paso real de la ISS en el capítulo de Sinestesia.'],
@@ -483,10 +503,10 @@ export const GUIDES = Object.freeze({
     ['Elige un caso y lee el problema, el estado del arte y la brecha declarada.', 'Comprueba qué parte está implementada y probada en el repositorio.', 'Anota los requisitos humanos o institucionales que faltan (piloto, convenio, hardware).'],
     'Documento de investigación y encaje; no acredita contratos, pilotos ni financiación concedida.', 'redundancia'),
 
-  redundancia: g('comunicar', 'core', 'CALCULO', 'Redundancia con plazo · Fragmentos y portadores',
-    'Calcula en vivo cuántos fragmentos Reed-Solomon y qué portadores hacen falta para reconstruir un mensaje antes de un plazo, con el corte mínimo visible.',
-    ['Elige tamaño del mensaje, plazo y portadores disponibles.', 'Observa la probabilidad exacta y el plan de fragmentos recomendado.', 'Prueba un escenario imposible y comprueba que la página lo declara en lugar de inventar una entrega.'],
-    'Modelo matemático con parámetros declarados; las tasas reales de cada portador siguen sin medirse en campo.', 'estado'),
+  redundancia: g('mando', 'lab', 'SIMULACION', 'Redundancia con plazo (laboratorio)',
+    'Calcula cómo repartir fragmentos k-de-n de un mensaje entre satélite, LTE, Bluetooth y sonido para maximizar la probabilidad de reconstruirlo antes de un plazo.',
+    ['Ajusta k, el presupuesto de fragmentos y el plazo.', 'Compara el reparto exacto con el voraz y el uniforme.', 'Simula una llegada y comprueba si el mensaje se reconstruye.'],
+    'Las probabilidades de cada portador son un escenario declarado, no medidas de una red real.', 'descargas'),
 
   descargas: g('comunicar', 'core', 'REAL', 'Descargar SENDA Android (APK)',
     'Página oficial para instalar la app Android (versión Base sin permiso de Internet y versión Play con Android Auto) verificando su SHA-256.',

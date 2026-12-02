@@ -17,7 +17,8 @@
  *    de barrido Wi-Fi/BLE se pasa por hash FNV-1a con sal efímera de sesión y solo salen
  *    estadísticos agregados.
  *  - Auditoría estrictamente pasiva/cooperativa (0 escaneo ofensivo, 0 interferencia RF).
- *  - Toda métrica declara `basis: 'MEDIDO' | 'AUTOPRUEBA' | 'MODELO' | 'HÍBRIDO'` y `NO_SENSOR` si falta hardware.
+ *  - Toda métrica declara `basis: 'MEDIDO' | 'MODELO' | 'HÍBRIDO' | 'AUTOPRUEBA'` y `NO_SENSOR` si falta hardware.
+ *    AUTOPRUEBA = el software se comprueba a sí mismo en memoria; no es una medida del mundo (auditoría 2026-11-30).
  */
 
 import { sendaToDenm, encodeDenmCompact, decodeDenmCompact } from './cits-denm.mjs';
@@ -497,8 +498,9 @@ export function runFieldLabBattery({
           : `Fusión GNSS+IMU nominal; puerta χ² protegiendo frente a rebotes de fachadas.`,
   });
 
-  // 2. Cripto / Integridad ETSI EN 302 637-3 DENM 36 B + prueba de corrupción CRC-16
-  let denmOk = false, denmCorruptionDetected = false, denmUs = null, denmBytes = null;
+  // 2. Autoprueba del códec compacto SENDA (36 B, inspirado en códigos DENM) + detección de errores CRC-16.
+  //    El CRC detecta errores de transmisión, NO manipulación: cualquiera puede recalcularlo.
+  let denmOk = false, denmCrcBitErrorRejected = false, denmUs = null, denmBytes = null;
   try {
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const refPos = pos ?? [-3.7038, 40.4168];
@@ -508,21 +510,21 @@ export function runFieldLabBattery({
     const dec = decodeDenmCompact(wire);
     denmOk = dec.denm.situation.eventType.causeCode === msg.denm.situation.eventType.causeCode && wire.length === 36;
     const corrupt = new Uint8Array(wire);
-    corrupt[14] ^= 0x01; // 1 bit alterado → debe fallar CRC-16-CCITT
-    try { decodeDenmCompact(corrupt); denmCorruptionDetected = false; } catch { denmCorruptionDetected = true; }
+    corrupt[14] ^= 0x01; // 1 bit alterado → debe fallar CRC-16-CCITT (error de transmisión)
+    try { decodeDenmCompact(corrupt); denmCrcBitErrorRejected = false; } catch { denmCrcBitErrorRejected = true; }
     denmUs = Math.round(((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) * 1000);
   } catch { denmOk = false; }
   tests.push({
     id: 'CRYPTO_DENM_WIRE',
-    name: 'Códec compacto DENM 36 B · CRC-16',
-    status: denmOk && denmCorruptionDetected ? 'OK' : 'CRIT',
+    name: 'Códec compacto SENDA 36 B · CRC-16',
+    status: denmOk && denmCrcBitErrorRejected ? 'OK' : 'CRIT',
     basis: 'AUTOPRUEBA',
-    headline: denmOk && denmCorruptionDetected
-      ? `${denmBytes} B OK · corrupción de 1 bit detectada por CRC-16 (${denmUs} µs)`
-      : 'Fallo en autoprueba DENM / CRC-16',
-    metrics: { denmBytes, denmOk, denmCorruptionDetected, latencyUs: denmUs, usedLivePos: !!pos },
-    interpretation: denmOk && denmCorruptionDetected
-      ? 'Códec compacto SENDA inspirado en DENM, con detección de errores de transmisión (CRC-16), no una implementación ETSI ASN.1 interoperable.'
+    headline: denmOk && denmCrcBitErrorRejected
+      ? `${denmBytes} B OK · error de 1 bit detectado (${denmUs} µs)`
+      : 'Fallo en autoprueba del códec / CRC-16',
+    metrics: { denmBytes, denmOk, denmCrcBitErrorRejected, latencyUs: denmUs, usedLivePos: !!pos },
+    interpretation: denmOk && denmCrcBitErrorRejected
+      ? 'Autoprueba en memoria superada: el códec propio codifica y decodifica y el CRC detecta un error de 1 bit. No es DENM ETSI interoperable ni protege frente a manipulación (eso exige firma).'
       : 'Revisar integridad del módulo cits-denm.mjs antes de emitir tramas.',
   });
 
@@ -540,7 +542,7 @@ export function runFieldLabBattery({
       : `Modo web (sin radio nativa) · Two-Ray 40 m: −${twoRay.pathLossEnvelopeDb} dB · ventana ${twoRay.contactWindowS} s`,
     metrics: { radioCaps, probeStats, twoRay40m: twoRay },
     interpretation: hasNativeRadios
-      ? `Hardware real detectado (${radioCaps.model ?? 'Android'}). A ${vRelKmh} km/h relativos, ventana BLE 40 m = ${twoRay.contactWindowS} s (Doppler ${twoRay.dopplerHz} Hz).`
+      ? `Radio Bluetooth del dispositivo disponible (${radioCaps.model ?? 'Android'}). Cálculo del modelo Two-Ray, no medida: a ${vRelKmh} km/h relativos, ventana BLE 40 m = ${twoRay.contactWindowS} s (Doppler ${twoRay.dopplerHz} Hz).`
       : `Sin puente Android nativo en navegador; modelo Two-Ray declara pérdida ${twoRay.pathLossEnvelopeDb} dB a 40 m y ${twoRay.dopplerHz} Hz Doppler.`,
   });
 
@@ -619,7 +621,7 @@ export function runFieldLabBattery({
   const cyberStatus = p2pRej > 0 || rf.securityStatus === 'ANOMALY_FLAGGED' ? 'WARN' : 'OK';
   tests.push({
     id: 'CYBER_INTEGRITY_AUDIT',
-    name: 'Privacidad · Integridad y minimización',
+    name: 'Privacidad local · 0 identificadores guardados',
     status: cyberStatus,
     basis: 'AUTOPRUEBA',
     headline: `0 MACs/PII · P2P rechazos: ${p2pRej} · BB ${blackbox?.active ? `ACTIVA (${blackbox.count})` : 'en espera'} · Red ${online === false ? 'OFFLINE' : 'OK'}`,
@@ -633,8 +635,8 @@ export function runFieldLabBattery({
       online,
     },
     interpretation: cyberStatus === 'OK'
-      ? 'Postura limpia: 0 identificadores personales almacenados, CRC/tramas íntegras y operación local verificada.'
-      : `Atención: ${p2pRej} tramas P2P rechazadas por corrupción/manipulación${rf.anomalies.length ? ` y anomalías RF: ${rf.anomalies.join(', ')}` : ''}.`,
+      ? 'Comprobación local: 0 MAC/SSID guardadas y tramas sin errores de CRC. No es una evaluación de cumplimiento del RGPD.'
+      : `Atención: ${p2pRej} tramas P2P rechazadas (error de CRC o firma inválida)${rf.anomalies.length ? ` y anomalías RF: ${rf.anomalies.join(', ')}` : ''}.`,
   });
 
   const counts = { OK: 0, WARN: 0, CRIT: 0, NO_SENSOR: 0 };

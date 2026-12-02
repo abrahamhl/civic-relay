@@ -6,39 +6,32 @@ android {
         applicationId = "eu.senda.field"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("SENDA_VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("SENDA_VERSION_NAME") ?: "0.1-campo"
+        // T5.1: en CI el número de ejecución sube versionCode para que cada APK instale como actualización.
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionName = "0.1-campo"
     }
-    // Firma de PRUEBAS DE CAMPO: clave fija (no secreta, declarada) para que cada APK nuevo se instale
-    // encima del anterior sin desinstalar. NO sirve para tiendas: la clave de publicación irá como secreto.
+    // Firma de PRUEBAS (debug): clave fija y PÚBLICA. Cualquiera puede firmar con ella, así que un APK
+    // de depuración NO se distribuye a terceros (auditoría 2026-11-30, SEC-01).
+    // Firma de PUBLICACIÓN (release): solo desde variables de entorno/secretos de CI; nunca en el repo.
+    val releaseKeystore = System.getenv("SENDA_KEYSTORE_FILE")
     signingConfigs {
         create("fieldtest") {
             storeFile = rootProject.file("senda-test.keystore")
             storePassword = "senda-test"; keyAlias = "senda-test"; keyPassword = "senda-test"
         }
-        // Firma de publicación: SOLO desde secretos de CI. Si faltan, `release` queda sin firmar
-        // y el workflow no debe publicarlo como si fuera una versión de producción.
-        val uploadStore = System.getenv("SENDA_UPLOAD_KEYSTORE")
-        val uploadStorePassword = System.getenv("SENDA_UPLOAD_KEYSTORE_PASSWORD")
-        val uploadKeyAlias = System.getenv("SENDA_UPLOAD_KEY_ALIAS")
-        val uploadKeyPassword = System.getenv("SENDA_UPLOAD_KEY_PASSWORD")
-        if (uploadStore != null && uploadStorePassword != null && uploadKeyAlias != null && uploadKeyPassword != null) {
+        if (releaseKeystore != null) {
             create("release") {
-                storeFile = file(uploadStore)
-                storePassword = uploadStorePassword
-                keyAlias = uploadKeyAlias
-                keyPassword = uploadKeyPassword
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("SENDA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SENDA_KEY_ALIAS")
+                keyPassword = System.getenv("SENDA_KEY_PASSWORD")
             }
         }
     }
-    buildFeatures { buildConfig = true }
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("fieldtest") }
-        getByName("release") {
-            isMinifyEnabled = false
-            // Sin secretos no se firma: mejor un artefacto no distribuible que una clave pública.
-            if (System.getenv("SENDA_UPLOAD_KEYSTORE") != null) signingConfig = signingConfigs.getByName("release")
-        }
+        // Sin SENDA_KEYSTORE_FILE el APK release sale SIN firmar (no instalable): nunca con la clave pública.
+        getByName("release") { if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release") }
     }
     // Dos versiones (decisión del fundador, 2026-11-18):
     //  · base: SIN dependencias externas, solo el SDK de Android. Arranque automático por el Bluetooth del coche.
@@ -67,6 +60,8 @@ val webAssets = layout.buildDirectory.dir("generated/webassets")
 val syncWebAssets = tasks.register<Sync>("syncWebAssets") {
     from(rootProject.file("../../investor-next/public")) {
         include("senda/**", "geo/land-110m.json")
+        // La bóveda de defensa nunca entra en el APK civil (CLAUDE.md, separación de superficies).
+        exclude("senda/core/defense/**")
     }
     into(webAssets)
 }

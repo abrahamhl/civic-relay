@@ -1,4 +1,5 @@
 import type { SourceRecord } from '../types';
+import { snapshotFreshness } from '../data/freshness.mjs';
 
 interface ManifestFile {
   id: string;
@@ -33,6 +34,7 @@ export function EvidenceView({
     generatedAtUTC: string | null;
   };
 }) {
+  const freshness = snapshotFreshness(manifest.generatedAtUTC);
   return (
     <div className="view">
       <div>
@@ -82,6 +84,9 @@ export function EvidenceView({
         <strong>{manifest.note}</strong>
         <div className="muted" style={{ marginTop: 4 }}>
           Generado: {manifest.generatedAtUTC} · esquema {manifest.schema}
+        </div>
+        <div role="status" style={{ marginTop: 6, color: freshness.state === 'SNAPSHOT' ? '#93a7b1' : '#fbbf24' }}>
+          {freshness.label}
         </div>
       </div>
 

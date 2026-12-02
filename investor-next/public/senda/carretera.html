@@ -44,7 +44,7 @@
       <div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><b id="c-no">—</b><span>coches que chocan sin SENDA</span></div><div><b id="c-si">—</b><span>coches que chocan con SENDA</span></div><div><b id="c-gain">—</b><span>antes empieza a frenar el quinto coche</span></div><div><b id="c-cl">—</b><span>de hueco real entre coches</span></div></div>
       <p class="m" style="font-size:14px">Con niebla, una curva o un camión delante, cada conductor solo ve las luces de freno del coche que lleva delante, y su reacción (~1,25 s) <b>se suma</b> coche a coche: el quinto empieza a frenar más de 6 s después que el primero. El móvil del primero detecta la frenada por la velocidad del GPS y emite una <b>trama de 24 bytes</b> por Bluetooth; cada móvil decide si le afecta (mismo sentido, delante, su carril) y calcula la deceleración que necesitaría para parar. Por encima de 3,4 m/s² dice «¡Frena!».</p>
       <div class="note"><b>Lo que no hace:</b> al coche de justo delante lo ves antes que cualquier radio, así que quien va pegado detrás no gana nada; eso solo lo arregla la distancia de seguridad. Con 2 s de separación nadie choca, con o sin SENDA. Su valor está en los coches que <b>no ves</b>, y crece con la proporción de coches que lo llevan: por eso tiene sentido empezar por flotas (camiones, autobuses, furgonetas).</div>
-      <div class="tw"><table><thead><tr><th>Coche</th><th>Empieza a frenar</th><th>Por</th><th>Resultado</th></tr></thead><tbody id="c-tb"></tbody></table></div>
+      <div class="tw" tabindex="0"><table><thead><tr><th>Coche</th><th>Empieza a frenar</th><th>Por</th><th>Resultado</th></tr></thead><tbody id="c-tb"></tbody></table></div>
     </div>
   </div>
 </section>
@@ -59,7 +59,7 @@
       <div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><b id="s-sos">—</b><span>hasta que el SOS sale de la zona sin cobertura</span></div><div><b id="s-w">—</b><span>de los que se acercan con SENDA, avisados antes de verlo</span></div><div><b id="s-m">—</b><span>de antelación (mediana)</span></div><div><b id="s-c">—</b><span>probabilidad de oírse al cruzarse</span></div></div>
       <p class="m" style="font-size:14px">De noche, en una carretera de un carril por sentido, sin cobertura en 18 km: el móvil del coche accidentado anuncia el SOS. Al cruzarse a 160 km/h relativos, dos móviles están 2,7 s a menos de 60 m: con un anuncio cada 0,1 s se oyen casi siempre. Quien lo recoge lo entrega en cuanto tiene cobertura, y los coches que vienen de frente, que ya han pasado el accidente, <b>avisan a los que van hacia él</b>: el tráfico contrario es el mensajero.</p>
       <div class="note">El 112 funciona con la red de <b>cualquier operador</b>, no solo con la tuya: «sin cobertura» aquí significa sin ninguna red. Quien lleva el SOS no lo reenvía al 112 por su cuenta: su móvil le avisa al recuperar señal («llevas un SOS de un accidente en la N-000, PK 127») y llama él. La entrega directa a los centros 112 requiere <span class="chip todo">convenio</span>. Simulación determinista con llegadas de Poisson; parámetros de radio <b>pendientes de medir</b> entre coches reales.</div>
-      <div class="tw"><table><thead><tr><th>Minuto</th><th>Qué pasa</th></tr></thead><tbody id="s-tb"></tbody></table></div>
+      <div class="tw" tabindex="0"><table><thead><tr><th>Minuto</th><th>Qué pasa</th></tr></thead><tbody id="s-tb"></tbody></table></div>
     </div>
   </div>
 </section>
@@ -86,7 +86,7 @@
     <div><p class="m" style="margin-top:0">Ayudar en un accidente es un deber (art. 195 del Código Penal) y, además, merece reconocimiento. Cada acción confirmada suma puntos en un <b>libro encadenado por huellas SHA-256</b>: si alguien cambia un asiento, la cadena se rompe y se nota.</p>
       <ul class="m" id="p-rules" style="font-size:14px"></ul>
       <div class="note"><b>Decisión tuya, pendiente:</b> qué reconocen los puntos (diploma municipal, descuento en el seguro con convenio, prioridad en formación de primeros auxilios…) y si habrá clasificación pública. Por defecto no la hay, para no premiar la prisa.</div></div>
-    <div class="tw"><table><thead><tr><th>Quién</th><th>Acción</th><th>Puntos</th><th>Huella</th></tr></thead><tbody id="p-tb"></tbody></table><p class="m" id="p-ok" style="font-size:13px"></p></div>
+    <div class="tw" tabindex="0"><table><thead><tr><th>Quién</th><th>Acción</th><th>Puntos</th><th>Huella</th></tr></thead><tbody id="p-tb"></tbody></table><p class="m" id="p-ok" style="font-size:13px"></p></div>
   </div>
 </section>
 
@@ -105,7 +105,7 @@
       <p class="m" style="margin-top:0">Ni Waze ni Google Maps tienen una forma pública de que otra app lea tu ruta o sus alertas. Lo honesto es: <b>abrir la ruta en tu navegador favorito</b> con sus enlaces oficiales, mientras SENDA vigila en paralelo; y hacer llegar los avisos confirmados de SENDA a <b>todos</b> los navegadores por el canal oficial: la plataforma <b>DGT 3.0</b>, que ya les envía las balizas V16, o el programa de socios de Waze a través de un organismo público.</p>
       <div class="row"><a class="btn p" id="w-waze" target="_blank" rel="noopener">Abrir en Waze</a><a class="btn" id="w-gm" target="_blank" rel="noopener">Abrir en Google Maps</a></div>
       <p class="m" style="font-size:12px">Destino de ejemplo: Puerta del Sol, Madrid. En la app, el destino es el tuyo.</p>
-      <div class="tw"><table><thead><tr><th>Integración</th><th>Acceso</th></tr></thead><tbody id="w-tb"></tbody></table></div>
+      <div class="tw" tabindex="0"><table><thead><tr><th>Integración</th><th>Acceso</th></tr></thead><tbody id="w-tb"></tbody></table></div>
     </div>
     <div>
       <h3 style="margin-top:0">Mapas de la ruta: un pasillo, no un rectángulo</h3>
@@ -132,7 +132,7 @@
     <div><p class="m" style="margin-top:0">Desde el 1-1-2026, cada coche detenido en la vía lleva una V16 conectada: con su propia tarjeta SIM envía su posición a DGT 3.0 (cada 100 s, según los fabricantes) y la DGT la pasa a los paneles y a los navegadores. Es una red de balizas que <b>siempre</b> marca dónde hay un vehículo parado. Pero solo dice eso: no sabe si es una avería o un choque, si hay heridos, si alguien está atrapado ni quién coordina.</p>
       <p class="m">SENDA lo completa cruzando cada baliza con los informes de SENDA cercanos en espacio (250 m) y tiempo (15 min). Una baliza con un choque detectado y un atrapado sube a <b>prioridad máxima</b>. Un choque sin baliza recibe el aviso «enciéndela». Sin cobertura, la V16 es solo una luz; el aviso de SENDA, con «V16 encendida aquí», viaja con los coches que pasan.</p>
       <div class="note">SENDA <b>nunca</b> usa la SIM ni la radio de la baliza: es un dispositivo homologado y cerrado. Recibir las balizas de DGT 3.0 y enviarle a la DGT el «qué pasa» requiere <span class="chip todo">convenio</span>. Frecuencia de envío y conectividad según fabricantes y prensa, pendientes de confirmar en la norma.</div></div>
-    <div class="tw"><table><thead><tr><th>Baliza o informe</th><th>Qué es</th><th>Fuentes</th><th>Prioridad</th></tr></thead><tbody id="v-tb"></tbody></table><p class="src">Datos de ejemplo, inventados para la demostración. Código: <code>v16Fusion</code> en <code>drive-cases.mjs</code>.</p></div>
+    <div class="tw" tabindex="0"><table><thead><tr><th>Baliza o informe</th><th>Qué es</th><th>Fuentes</th><th>Prioridad</th></tr></thead><tbody id="v-tb"></tbody></table><p class="src">Datos de ejemplo, inventados para la demostración. Código: <code>v16Fusion</code> en <code>drive-cases.mjs</code>.</p></div>
   </div>
 </section>
 
@@ -156,7 +156,7 @@
     <div><h3>Firme</h3><label class="m">Estado <select id="z-mu" aria-label="Estado del firme"><option value="seco">Seco</option><option value="mojado">Mojado</option><option value="nieve">Nieve</option><option value="hielo">Hielo</option></select></label> <label class="m">a <b id="z-sv">100</b> km/h <input type="range" id="z-s" min="30" max="130" step="5" value="100" aria-label="Velocidad en km/h"></label><p class="m" id="z-so"></p></div>
     <div><h3>Agua en la calzada</h3><label class="m">Profundidad <b id="z-dv">20</b> cm <input type="range" id="z-d" min="0" max="80" step="5" value="20" aria-label="Profundidad del agua en centímetros"></label><p class="m" id="z-do"></p></div>
   </div>
-  <div class="tw"><table><thead><tr><th>Situación</th><th>Qué la detecta</th><th>Qué hace SENDA</th><th>Datos</th><th>Estado</th><th>Acceso</th></tr></thead><tbody id="z-tb"></tbody></table></div>
+  <div class="tw" tabindex="0"><table><thead><tr><th>Situación</th><th>Qué la detecta</th><th>Qué hace SENDA</th><th>Datos</th><th>Estado</th><th>Acceso</th></tr></thead><tbody id="z-tb"></tbody></table></div>
   <p class="src">Rozamiento: valores típicos de manual (seco 0,7, mojado 0,4, nieve 0,2, hielo 0,1). Curvas: modelo de masa puntual de AASHTO, v² = g·R·(e + f). Agua: campaña «Turn Around, Don't Drown» del servicio meteorológico de EE. UU. (15 cm: pérdida de control; 30 cm en movimiento: arrastra la mayoría de coches; 60 cm: todoterrenos). Código: <code>drive-cases.mjs</code>.</p>
 </section>
 

@@ -29,6 +29,10 @@ import { fromCamera, fromMmwave, coverage, summarize, SECTORS } from './core/sur
 import { createFrameParser, cleanTargets, CMD as RADAR_CMD, SERIAL as RADAR_SERIAL } from './core/mmwave-radar.mjs';
 import { CATEGORIES, FROM_REPORT, fromDatex, markerSvg } from './core/report-style.mjs';
 import { saveBlob } from './save-file.mjs';
+import { createSegmentRecorder } from './dashcam-rec.mjs';
+import { compareWithWaze, WAZE_TYPES } from './core/waze-compare.mjs';
+import { parseTomTom, parseHere, parseWazeFeed, fuseIncidents } from './core/traffic-feeds.mjs';
+import { emptyProfile, learnTrip, describeProfile, audioAnomaly, sustainableAiHz } from './core/drive-autocal.mjs';
 import { compassHeading, createHeadingFusion } from './core/heading-fusion.mjs';
 import { packReports, unpackReports, mergeReports, isReportPack, SHARE_RULES } from './core/hazard-share.mjs';
 import { b64, unb64 } from './core/b64.mjs';
@@ -38,6 +42,7 @@ import { summarizeScan, radarPoints, drawSignalRadarPro, drawHistory, blipKey } 
 import { MAP_STYLES, styleFor, orthoCovers, circlePolygon, TERRAIN_SOURCE, legendCss } from './core/map-style.mjs';
 import { analyzeRouteCurvesAhead, PUBLISHED_SURFACE_PRESETS, PUBLISHED_VEHICLE_PROFILES } from './core/drive-copilot-physics.mjs';
 import { composeProximityMessage } from './core/drive-community-calibration.mjs';
+import { markerZIndex, declutter, toFeatureCollection, clusterSource, clusterLayers, resolveLayers, storeLayers, legendEntries, gpsHelp, BASIS, sortForDrawing } from './core/map-cluster.mjs';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,9 +69,10 @@ const st = {
   osintEvents: [], osintState: null, pmArchives: new Map(), lastVision: null,
 };
 const setHtml = (el, html) => { if (el && el.__lastHtml !== html) { el.__lastHtml = html; el.innerHTML = html; } };
-const say = (t) => {
+const say = (t, { ui = false } = {}) => {
   if (!t) return;
   st.spokenLog.push({ t: Date.now(), text: String(t) });
+  try { bbLog('say', ui ? { text: String(t).slice(0, 200), ui: true } : { text: String(t).slice(0, 200) }); } catch { /* la caja negra aún no existe al arrancar */ }
   if (st.spokenLog.length > 200) st.spokenLog.shift();
   try {
     if (typeof speechSynthesis !== 'undefined') {
@@ -120,17 +126,24 @@ async function initMap() {
   if (!window.maplibregl) return offline('No se pudo cargar el mapa.');
   maplibregl.setWorkerUrl('/senda/vendor/maplibre-gl-4.7.1/maplibre-gl-csp-worker.js');
   registerPmTilesProtocol();
-  const map = new maplibregl.Map({ container: 'map', style: styleFor(LS.get('senda.map.style', 'mapa')), center: [-3.7038, 40.4168], zoom: 12, attributionControl: { compact: true } });
+  // Sin WebGL (móviles antiguos, WebView sin GPU) MapLibre lanza al construir: se cae al radar sin mapa.
+  let map;
+  try {
+    map = new maplibregl.Map({ container: 'map', style: styleFor(LS.get('senda.map.style', 'mapa')), center: [-3.7038, 40.4168], zoom: 12, attributionControl: { compact: true } });
+  } catch {
+    return offline('Este dispositivo no puede dibujar el mapa (sin WebGL): se muestra el radar.');
+  }
   st.map = map;
   const t = setTimeout(() => { if (!st.mapOk) offline('Sin conexión al mapa: se muestra el radar. Puedes cargar un mapa offline (.pmtiles) desde el botón «+».'); }, 10000);
   map.on('load', () => {
     st.mapOk = true; clearTimeout(t);
     $('#map')?.classList.add('ready');
-    ensureRouteLayers(map);
+    ensureRouteLayers(map); ensurePoiLayers(map);
     if (st.lastFix) onPos(st.lastFix);
     drawMarkers(true);
   });
-  map.on('style.load', () => { if (st.mapOk) { ensureRouteLayers(map); drawMarkers(true); } ensureMeLayers(map); applyMapDetails(); });
+  map.on('style.load', () => { if (st.mapOk) { ensureRouteLayers(map); ensurePoiLayers(map); drawMarkers(true); } ensureMeLayers(map); applyMapDetails(); });
+  bindPoiEvents(map);
   map.addControl(new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }), 'top-right'); // brújula: toca para volver al norte
   map.on('dragstart', () => { st.follow = false; });
   let mv; map.on('moveend', () => { clearTimeout(mv); mv = setTimeout(() => drawMarkers(false), 300); });
@@ -186,15 +199,62 @@ async function loadPmTilesFile(file) {
 }
 
 // ── Marcadores: incidencias DGT, cámaras DGT y avisos de SENDA (cada tipo con su color e icono) ──
+// Orden de lectura (map-cluster.mjs): lo peligroso SIEMPRE encima. Cámaras y radares (miles de puntos) van como
+// capas WebGL agrupadas por MapLibre, por debajo de la ruta; avisos e incidencias van como marcadores DOM encima,
+// despejados en pantalla (en cada celda queda el más grave, con «+N» si tapa otros).
 let markers = [], lastMarkerCenter = null, lastMarkerZoom = null;
-function marker(lon, lat, cat, popupHtml) {
-  const el = document.createElement('div'); el.innerHTML = markerSvg(cat, cat === 'CAMARA' ? 26 : 34); el.style.cursor = 'pointer'; el.dataset.cat = cat;
+const RADAR_COLOR = '#5856d6';
+function marker(lon, lat, cat, popupHtml, hidden = 0) {
+  const el = document.createElement('div'); el.innerHTML = markerSvg(cat, 34); el.style.cursor = 'pointer'; el.dataset.cat = cat; el.className = 'hz-mk';
+  el.style.zIndex = String(markerZIndex(cat));
+  if (hidden > 0) { const b = document.createElement('em'); b.textContent = `+${hidden}`; el.appendChild(b); }
   const m = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]);
-  if (popupHtml) m.setPopup(new maplibregl.Popup({ offset: 18, maxWidth: '260px' }).setHTML(popupHtml));
+  el.setAttribute('role', 'img'); // MapLibre pone aria-label: con rol de imagen es válido (axe aria-prohibited-attr)
+  if (popupHtml) m.setPopup(new maplibregl.Popup({ offset: 18, maxWidth: '260px' }).setHTML(popupHtml + (hidden > 0 ? `<br><small>Hay ${hidden} aviso(s) más justo aquí: acerca el mapa para verlos.</small>` : '')));
   return m.addTo(st.map);
+}
+const camPopup = (c) => {
+  const srcInfo = st.camSources?.[c.src] ?? { name: c.src, license: '' }, img = c.img ? `${c.img}${c.img.includes('?') ? '&' : '?'}t=${Math.floor(Date.now() / 60000)}` : null;
+  const body = img ? `<img src="${esc(img)}" alt="Imagen de la cámara" style="width:100%;border-radius:8px;margin-top:6px"><small>${esc(srcInfo.name)} · ${esc(srcInfo.license)} · imagen del momento si hay red</small>`
+    : `<small>${esc(srcInfo.name)} publica solo la ubicación${c.page ? ` · <a href="${esc(c.page)}" target="_blank" rel="noopener">ver la emisión oficial</a>` : ''}<br>${esc(srcInfo.license)}</small>`;
+  return `<b>Cámara · ${esc(c.cc)}</b>${c.name ? ` · ${esc(c.name)}` : ''}${c.road && !String(c.name ?? '').includes(c.road) ? ` · ${esc(c.road)}` : ''}<br>${body}`;
+};
+const radarPopup = (rd) => `<b>${rd.kind === 'section' ? 'Radar de tramo' : 'Radar fijo'} oficial</b>${rd.road ? ` · ${esc(rd.road)}` : ''}${rd.maxspeed ? ` · ${rd.maxspeed} km/h` : ''}<br><small>${esc(String(rd.src ?? '').toUpperCase())} · publicado oficialmente (solo fijos y tramo)</small>`;
+// Capas agrupadas (cámaras y radares): se crean en cada estilo y se actualizan sus datos sin rehacer nada más.
+const POI = { cams: { color: CATEGORIES.CAMARA.color, data: () => toFeatureCollection(st.cams) }, radars: { color: RADAR_COLOR, data: () => toFeatureCollection(st.radars) } };
+function ensurePoiLayers(map) {
+  if (!map?.getSource) return;
+  const withCounts = !!map.getStyle()?.glyphs; // sin tipografías (mapa .pmtiles offline) no hay número: solo el círculo
+  const before = map.getLayer('route-casing') ? 'route-casing' : undefined; // por debajo de la ruta y de los avisos
+  for (const [id, p] of Object.entries(POI)) {
+    if (map.getSource(id)) continue;
+    map.addSource(id, clusterSource(p.data(), { radius: 52, clusterMaxZoom: 14 }));
+    for (const l of clusterLayers(id, { color: p.color, minzoom: 9, withCounts })) map.addLayer(l, before);
+  }
+  applyPoiVisibility();
+}
+function applyPoiVisibility() {
+  const m = st.map; if (!m?.getLayer) return; const L = mapDetails();
+  const vis = { cams: L.cams, radars: L.radar && st.mode === 'car' };
+  for (const id of Object.keys(POI)) for (const suf of ['groups', 'one', 'count']) { try { if (m.getLayer(`${id}-${suf}`)) m.setLayoutProperty(`${id}-${suf}`, 'visibility', vis[id] ? 'visible' : 'none'); } catch { /* */ } }
+}
+function refreshPoiData(id) { try { st.map?.getSource?.(id)?.setData(POI[id].data()); } catch { /* estilo aún cargando */ } }
+function bindPoiEvents(map) {
+  for (const id of Object.keys(POI)) {
+    map.on('click', `${id}-groups`, async (e) => { // tocar un grupo acerca el mapa hasta separarlo
+      const f = e.features?.[0]; if (!f) return;
+      try { const z = await map.getSource(id).getClusterExpansionZoom(f.properties.cluster_id); map.easeTo({ center: f.geometry.coordinates, zoom: z + 0.2 }); st.follow = false; } catch { /* */ }
+    });
+    map.on('click', `${id}-one`, (e) => {
+      const f = e.features?.[0]; if (!f) return; const item = (id === 'cams' ? st.cams : st.radars)[f.properties.i]; if (!item) return;
+      new maplibregl.Popup({ offset: 10, maxWidth: '270px' }).setLngLat(f.geometry.coordinates).setHTML(id === 'cams' ? camPopup(item) : radarPopup(item)).addTo(map);
+    });
+    for (const suf of ['groups', 'one']) { map.on('mouseenter', `${id}-${suf}`, () => { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', `${id}-${suf}`, () => { map.getCanvas().style.cursor = ''; }); }
+  }
 }
 function drawMarkers(force = true) {
   if (!st.mapOk) return drawRadar();
+  applyPoiVisibility();
   const c = st.map.getCenter(), z = st.map.getZoom(), curCenter = [c.lng, c.lat];
   if (!force && lastMarkerCenter && haversineM(lastMarkerCenter, curCenter) < 250 && Math.abs(z - (lastMarkerZoom ?? z)) < 0.4) return;
   lastMarkerCenter = curCenter; lastMarkerZoom = z;
@@ -203,22 +263,20 @@ function drawMarkers(force = true) {
   const L = mapDetails();
   // Con el mapa alejado solo lo grave (como las apps de mapas): evita cientos de iconos amontonados
   const SEV = { ACCIDENTE: 4, CORTE: 4, PARADO: 3, ANIMAL: 3, PELIGRO: 3, TRAFICO: 2, OBRAS: 1, CLIMA: 1 };
-  const minSev = z >= 10 ? 0 : z >= 8 ? 3 : z >= 6 ? 4 : 99, maxInc = z >= 10 ? 400 : 60;
-  const incs = L.inc ? activeIncidents().filter((i) => i.lat != null && inView(i.lon, i.lat)).map((i) => ({ i, cat: i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i) })).filter((x) => (SEV[x.cat] ?? 1) >= minSev).sort((a, b) => (SEV[b.cat] ?? 1) - (SEV[a.cat] ?? 1)).slice(0, maxInc) : [];
-  for (const { i } of incs) {
+  const minSev = z >= 10 ? 0 : z >= 8 ? 3 : z >= 6 ? 4 : 99;
+  const items = [];
+  if (L.inc) for (const i of activeIncidents()) {
+    if (i.lat == null || !inView(i.lon, i.lat)) continue;
     const cat = i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i);
-    markers.push(marker(i.lon, i.lat, cat, `<b>${esc(i.type === 'BridgeOpening' ? 'Puente levadizo' : CATEGORIES[cat].label)}</b> · ${esc(i.road ?? '')}<br><small>${esc(i.type)} / ${esc(i.cause ?? '')}<br>${esc(activeIncSource())}</small>`));
+    if ((SEV[cat] ?? 1) < minSev) continue;
+    items.push({ cat, lon: i.lon, lat: i.lat, html: `<b>${esc(i.type === 'BridgeOpening' ? 'Puente levadizo' : CATEGORIES[cat].label)}</b> · ${esc(i.road ?? '')}<br><small>${esc(i.type)} / ${esc(i.cause ?? '')}<br>${i.v16 ? 'Señalizado con baliza V16 · ' : ''}${esc(activeIncSource())}${(st.region === 'NL' ? st.nlIncMeta : st.incMeta)?.live ? '' : ' · copia guardada: puede que ya no esté'}</small>` });
   }
-  if (st.map.getZoom() >= 10) {
-    if (L.cams) { let nCam = 0; for (const c of st.cams) if (inView(c.lon, c.lat) && nCam++ < 150) { // como mucho 150 en pantalla: el mapa sigue fluido
-      const srcInfo = st.camSources?.[c.src] ?? { name: c.src, license: '' }, img = c.img ? `${c.img}${c.img.includes('?') ? '&' : '?'}t=${Math.floor(Date.now() / 60000)}` : null;
-      const body = img ? `<img src="${esc(img)}" alt="Imagen de la cámara" style="width:100%;border-radius:8px;margin-top:6px"><small>${esc(srcInfo.name)} · ${esc(srcInfo.license)} · imagen en vivo si hay red</small>`
-        : `<small>${esc(srcInfo.name)} publica solo la ubicación${c.page ? ` · <a href="${esc(c.page)}" target="_blank" rel="noopener">ver la emisión oficial</a>` : ''}<br>${esc(srcInfo.license)}</small>`;
-      markers.push(marker(c.lon, c.lat, 'CAMARA', `<b>Cámara · ${esc(c.cc)}</b>${c.name ? ` · ${esc(c.name)}` : ''}${c.road && !String(c.name ?? '').includes(c.road) ? ` · ${esc(c.road)}` : ''}<br>${body}`));
-    } }
-    if (L.radar && st.mode === 'car') for (const rd of st.radars) if (inView(rd.lon, rd.lat))
-      markers.push(marker(rd.lon, rd.lat, 'CAMARA', `<b>${rd.kind === 'section' ? 'Radar de tramo' : 'Radar fijo'} oficial</b>${rd.road ? ` · ${esc(rd.road)}` : ''}${rd.maxspeed ? ` · ${rd.maxspeed} km/h` : ''}<br><small>${esc(String(rd.src).toUpperCase())} · publicado oficialmente (solo fijos y tramo)</small>`));
+  if (L.senda) for (const r of reports()) if (r.kind !== 'accidente' && inView(r.lon, r.lat)) {
+    const cat = FROM_REPORT[r.kind] ?? 'PELIGRO';
+    items.push({ cat, lon: r.lon, lat: r.lat, html: `<b>${esc(REPORT_KINDS[r.kind]?.label ?? r.kind)}</b><br><small>Aviso de SENDA · ${new Date(r.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${r.verified ? 'visto con cámara' : 'sin verificar'}</small>` });
   }
+  const { shown } = declutter(items, (it) => st.map.project([it.lon, it.lat]), { cellPx: 40 });
+  for (const s of shown) markers.push(marker(s.item.lon, s.item.lat, s.item.cat, s.item.html, s.hidden));
   if (L.senda) {
     // Accidentes: un solo icono por accidente con «×N» móviles (no N iconos). Agrupación = las mismas reglas que ya fusionan avisos compartidos.
     const dets = [];
@@ -231,31 +289,29 @@ function drawMarkers(force = true) {
       const how = c.state === 'CORROBORATED' ? `confirmado por ${c.devices} móviles SENDA distintos` : 'un solo móvil: probable, sin confirmar';
       const pos = c.sigmaM != null ? `posición combinada de ${c.devices} GPS ± ${c.sigmaM} m` : 'posición media (algún aviso llegó sin su precisión GPS)';
       const html = `<b>Accidente · ×${c.devices}</b><br><small>${how}<br>${pos}${c.lane ? `<br>Vehículo ${esc(LANE_SAY[c.lane] ?? c.lane)} (declarado)` : ''}${c.needHelp ? `<br><b>${c.needHelp} piden ayuda</b>` : ''}${c.ok ? `<br>${c.ok} dicen estar bien` : ''}<br>Satélite: no se usa para confirmar; las imágenes públicas (Sentinel-2, 10 m por píxel) no distinguen coches ni se piden al momento.</small>`;
-      markers.push(new maplibregl.Marker({ element: el }).setLngLat([c.lon, c.lat]).setPopup(new maplibregl.Popup({ offset: 20, maxWidth: '270px' }).setHTML(html)).addTo(st.map));
+      el.setAttribute('role', 'img');
+      const mk = new maplibregl.Marker({ element: el }).setLngLat([c.lon, c.lat]).setPopup(new maplibregl.Popup({ offset: 20, maxWidth: '270px' }).setHTML(html)).addTo(st.map);
+      mk.getElement().style.zIndex = String(markerZIndex('ACCIDENTE') + 1); markers.push(mk);
     }
   }
-  if (L.senda) for (const r of reports()) if (r.kind !== 'accidente' && inView(r.lon, r.lat)) {
-    const cat = FROM_REPORT[r.kind] ?? 'PELIGRO';
-    markers.push(marker(r.lon, r.lat, cat, `<b>${esc(REPORT_KINDS[r.kind]?.label ?? r.kind)}</b><br><small>Aviso de SENDA · ${new Date(r.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${r.verified ? 'visto con cámara' : 'sin verificar'}</small>`));
-  }
+  st.markerStats = { domMarkers: markers.length, candidates: items.length };
 }
-
 // ── Incidencias ES (DGT) + NL (NDW DATEX II v3 CC0: SRTI, brugopeningen, afsluitingen) ──
 async function loadIncidents() {
   if (window.SendaNative) {
-    try { const r = await fetch('/senda/live/dgt-incidencias.xml', { cache: 'no-store' }); if (r.ok) { st.incidents = parseDatex2(await r.text()); st.incSource = `DGT en vivo ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; drawMarkers(true); return updateCorridor(); } } catch { /* copia */ }
+    try { const r = await fetch('/senda/live/dgt-incidencias.xml', { cache: 'no-store' }); if (r.ok) { st.incidents = parseDatex2(await r.text()); st.incSource = `DGT en vivo ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; st.incMeta = { live: true, atUtc: new Date().toISOString() }; drawMarkers(true); return updateCorridor(); } } catch { /* copia */ }
   }
-  try { const d = await (await fetch('/senda/data/referencias/dgt_incidencias.json')).json(); st.incidents = Object.values(d).find(Array.isArray) ?? []; st.incSource = `DGT, copia del ${new Date(d.descargadoUTC).toLocaleDateString('es-ES')}`; } catch { st.incSource = 'sin incidencias'; }
+  try { const d = await (await fetch('/senda/data/referencias/dgt_incidencias.json')).json(); st.incidents = Object.values(d).find(Array.isArray) ?? []; st.incSource = `DGT, copia del ${new Date(d.descargadoUTC).toLocaleDateString('es-ES')}`; st.incMeta = { live: false, atUtc: d.descargadoUTC }; } catch { st.incSource = 'sin incidencias'; }
   drawMarkers(true); updateCorridor();
 }
 fetch('/senda/data/referencias/nl_ndw_incidencias.json').then((r) => r.json()).then((d) => {
   st.nlIncidents = Array.isArray(d.incidencias) ? d.incidencias.map(ndwToIncident) : [];
-  st.nlIncSource = `NDW NL (CC0), ${new Date(d.descargadoUTC).toLocaleDateString('es-ES')}`;
+  st.nlIncSource = `NDW NL (CC0), ${new Date(d.descargadoUTC).toLocaleDateString('es-ES')}`; st.nlIncMeta = { live: false, atUtc: d.descargadoUTC };
   drawMarkers(); updateCorridor();
 }).catch(() => {});
 // Cámaras públicas de fuentes oficiales (DGT, Madrid, Euskadi, Rijkswaterstaat, Bruselas…), cada una con su licencia; si falta el archivo, solo la DGT.
-fetch('/senda/data/referencias/camaras_publicas.json').then((r) => r.json()).then((d) => { st.cams = d.cameras; st.camSources = Object.fromEntries(d.sources.map((x) => [x.id, x])); drawMarkers(); })
-  .catch(() => fetch('/senda/data/referencias/dgt_camaras.json').then((r) => r.json()).then((d) => { st.cams = d.camaras.map((c) => ({ id: c.id, src: 'DGT', cc: 'ES', lat: c.lat, lon: c.lon, name: `${c.carretera} ${c.destino ?? ''}`.trim(), img: c.url })); drawMarkers(); }).catch(() => {}));
+fetch('/senda/data/referencias/camaras_publicas.json').then((r) => r.json()).then((d) => { st.cams = d.cameras; st.camSources = Object.fromEntries(d.sources.map((x) => [x.id, x])); st.camMeta = { atUtc: d.generatedAtUtc, sources: d.sources.filter((x) => x.ok !== false).map((x) => x.name.split(' · ')[0]).join(', ') }; refreshPoiData('cams'); drawMarkers(); })
+  .catch(() => fetch('/senda/data/referencias/dgt_camaras.json').then((r) => r.json()).then((d) => { st.cams = d.camaras.map((c) => ({ id: c.id, src: 'DGT', cc: 'ES', lat: c.lat, lon: c.lon, name: `${c.carretera} ${c.destino ?? ''}`.trim(), img: c.url })); st.camMeta = { atUtc: d.descargadoUTC ?? null, sources: 'DGT' }; refreshPoiData('cams'); drawMarkers(); }).catch(() => {}));
 Promise.allSettled([
   fetch('/senda/data/referencias/dgt_radares_oficiales.json').then((r) => r.json()),
   fetch('/senda/data/referencias/nl_radares_oficiales.json').then((r) => r.json()),
@@ -265,11 +321,55 @@ Promise.allSettled([
   st.radars = [...(Array.isArray(es.puntos) ? es.puntos : []), ...(Array.isArray(nl.puntos) ? nl.puntos : [])];
   st.stretches = [...(Array.isArray(es.tramos) ? es.tramos : []), ...(Array.isArray(nl.tramos) ? nl.tramos : [])];
   st.sectionTracker = createSectionTracker(st.stretches);
-  drawMarkers(); updateRadars();
+  st.radarMeta = { es: es.descargadoUTC ?? null, nl: nl.descargadoUTC ?? null };
+  refreshPoiData('radars'); drawMarkers(); updateRadars();
 });
 
-const activeIncidents = () => (st.region === 'NL' ? st.nlIncidents : st.incidents);
-const activeIncSource = () => (st.region === 'NL' ? (st.nlIncSource || 'NDW NL') : (st.incSource || 'DGT'));
+// ── Fuentes en vivo de terceros (clave o URL del propio usuario, guardadas solo en este móvil) ──
+// Radio de fusión 150 m: elegido por la app (declarado, no calibrado): dos avisos de la misma causa más cerca se cuentan como uno.
+const FEEDS = { cfg: LS.get('senda.feeds', { tomtom: { key: '', on: false }, here: { key: '', on: false }, waze: { url: '', on: false } }), data: { TOMTOM: [], HERE: [], WAZE: [] }, status: {}, fusedKey: '', fused: [] };
+const FUSE_RADIUS_M = 150;
+function feedBbox() { const [lon, lat] = st.pos ?? [null, null]; if (lon == null) return null; const d = 0.25; return { w: lon - d, s: lat - d, e: lon + d, n: lat + d }; }
+async function pullFeed(name, url, parse) {
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const list = parse(await r.json()); FEEDS.data[name] = list;
+    FEEDS.status[name] = { ok: true, n: list.length, at: Date.now(), ms: Math.round(performance.now() - t0) };
+  } catch (e) { FEEDS.status[name] = { ok: false, err: String(e.message || e).slice(0, 80), at: Date.now(), n: FEEDS.data[name].length }; }
+}
+async function loadFeeds() {
+  const b = feedBbox(), c = FEEDS.cfg; if (!b || !navigator.onLine) return;
+  const jobs = [];
+  if (c.tomtom.on && c.tomtom.key) jobs.push(pullFeed('TOMTOM', `https://api.tomtom.com/traffic/services/5/incidentDetails?key=${encodeURIComponent(c.tomtom.key)}&bbox=${b.w},${b.s},${b.e},${b.n}&language=es-ES&timeValidityFilter=present&fields=${encodeURIComponent('{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description},startTime,endTime,from,to,roadNumbers}}}')}`, parseTomTom));
+  if (c.here.on && c.here.key) jobs.push(pullFeed('HERE', `https://data.traffic.hereapi.com/v7/incidents?in=bbox:${b.w},${b.s},${b.e},${b.n}&locationReferencing=shape&lang=es-ES&apiKey=${encodeURIComponent(c.here.key)}`, parseHere));
+  if (c.waze.on && /^https:\/\/www\.waze\.com\//.test(c.waze.url)) jobs.push(pullFeed('WAZE', c.waze.url, parseWazeFeed));
+  if (!jobs.length) return;
+  await Promise.all(jobs); FEEDS.fusedKey = ''; drawMarkers(true); updateCorridor(); renderFeeds();
+}
+const activeIncidents = () => {
+  const own = st.region === 'NL' ? st.nlIncidents : st.incidents;
+  const extra = [FEEDS.data.TOMTOM, FEEDS.data.HERE, FEEDS.data.WAZE];
+  if (!extra.some((x) => x.length)) return own;
+  const key = `${own?.length}|${extra.map((x) => x.length).join(',')}|${st.incLoadedAt}|${FEEDS.status.TOMTOM?.at}|${FEEDS.status.HERE?.at}|${FEEDS.status.WAZE?.at}`;
+  if (key !== FEEDS.fusedKey) { FEEDS.fusedKey = key; FEEDS.fused = fuseIncidents([own ?? [], ...extra], { radiusM: FUSE_RADIUS_M }); }
+  return FEEDS.fused;
+};
+const activeIncSource = () => {
+  const base = st.region === 'NL' ? (st.nlIncSource || 'NDW NL') : (st.incSource || 'DGT');
+  const live = Object.entries(FEEDS.status).filter(([, v]) => v.ok).map(([k]) => ({ TOMTOM: 'TomTom', HERE: 'HERE', WAZE: 'Waze' }[k]));
+  return live.length ? `${base} + ${live.join(' + ')}` : base;
+};
+function renderFeeds() {
+  const box = $('#feedsBox'); if (!box) return;
+  const ago = (t) => (t ? `${Math.max(0, Math.round((Date.now() - t) / 1000))} s` : '–');
+  const row = (name, label, src) => { const v = FEEDS.status[name]; return `<li><span><b>${label}</b><small>${src}</small></span><em class="${v ? (v.ok ? 'ok' : 'bad') : ''}">${v ? (v.ok ? `${v.n} avisos · hace ${ago(v.at)} · ${v.ms} ms` : `error: ${v.err}`) : 'apagada'}</em></li>`; };
+  const dgtAge = st.incLoadedAt ? ago(st.incLoadedAt) : '–';
+  box.querySelector('ul').innerHTML = `<li><span><b>DGT · NAP</b><small>oficial, incluye balizas V16</small></span><em class="ok">${(st.incidents ?? []).length} avisos · ${(st.incidents ?? []).filter((i) => i.v16).length} V16 · hace ${dgtAge}</em></li>`
+    + row('TOMTOM', 'TomTom', 'clave propia') + row('HERE', 'HERE', 'clave propia') + row('WAZE', 'Waze for Cities', 'URL del feed de un organismo socio');
+}
+setInterval(() => { if (!document.hidden && ((st.speed ?? 0) > 2 || dash.on)) loadFeeds(); }, 90_000);
+setTimeout(loadFeeds, 4000);
 
 // ── Avisos por delante en el corredor (100 % en el móvil, con o sin red, auto ES / NL) ──
 function updateCorridor() {
@@ -322,7 +422,7 @@ function setMode(m, announce = true) {
   st.mode = m; LS.set('senda.drive.mode', m);
   document.querySelectorAll('#favs .mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   document.documentElement.dataset.mode = m;
-  bbLog('note', { text: `modo ${m}` }); updateRadars(); updateCorridor();
+  bbLog('note', { text: `modo ${m}` }); updateRadars(); updateCorridor(); applyPoiVisibility(); // radares solo en coche
   if (announce) { hint(`Modo ${MODE_ES[m]}: rutas ${MODE_ES[m]}${m === 'car' ? ' y radares fijos oficiales' : ', sin radares de velocidad'}.`); say(`Modo ${MODE_ES[m]}`); }
   if (st.dest && st.route) goTo(st.dest, true);
 }
@@ -378,7 +478,7 @@ $('#sigScan')?.addEventListener('click', sigScan);
 setInterval(() => { if (bb && st.mode !== 'car' && !sig.open && Date.now() - sig.last > 29_000) { if (typeof window.SendaNative?.radioScan === 'function') { sig.last = Date.now(); window.SendaNative.radioScan(); } } }, 5000);
 
 // ── Capas y vistas del mapa (como en las apps de mapas conocidas): tipo, detalles y 3D ──
-function mapDetails() { return { inc: true, radar: true, cams: true, senda: true, b3d: true, ...(LS.get('senda.map.details', {}) ?? {}) }; }
+function mapDetails() { return resolveLayers(LS.get('senda.map.details', {})); } // cámaras apagadas por defecto (map-cluster.mjs)
 function ensureMeLayers(map) {
   if (!map?.getSource || map.getSource('me-acc')) return;
   map.addSource('me-acc', { type: 'geojson', data: st.pos && st.lastFix ? circlePolygon(st.pos, Math.max(3, st.lastFix.coords.accuracy ?? 10)) : { type: 'FeatureCollection', features: [] } });
@@ -421,8 +521,85 @@ function renderLayers() {
   $('#layDetails').innerHTML = DETAILS.map(([k, ic, lb]) => `<button class="lay-det${d[k] ? ' on' : ''}" data-det="${k}"><i>${ic}</i><span>${lb}</span></button>`).join('');
   $('#lay3d').classList.toggle('on', st.view3d); $('#layBw')?.classList.toggle('on', !!LS.get('senda.map.bw', false));
   const n = MAP_STYLES[cur]?.note; if ($('#layNote')) $('#layNote').textContent = n ?? 'Mapa de OpenStreetMap (OpenFreeMap).';
+  renderLegend();
 }
 $('#layersBtn')?.addEventListener('click', () => { renderLayers(); $('#layers').hidden = false; });
+// ── Leyenda «qué ves en el mapa»: cada capa con qué es, de dónde sale, cuándo y si es en vivo, copia o simulación ──
+function legendMeta() {
+  const nl = st.region === 'NL', rep = reports();
+  const incMeta = nl ? st.nlIncMeta : st.incMeta;
+  return {
+    incidents: { label: activeIncSource(), atUtc: incMeta?.atUtc ?? null, live: !!incMeta?.live, count: incMeta ? activeIncidents().length : null },
+    cams: { atUtc: st.camMeta?.atUtc ?? null, count: st.cams.length || null, sources: st.camMeta?.sources },
+    radars: { atUtc: (nl ? st.radarMeta?.nl : st.radarMeta?.es) ?? null, count: st.radars.length || null },
+    reports: { count: rep.length, verified: rep.filter((r) => r.verified).length },
+    demo: !!st.demo,
+  };
+}
+const legendIcon = (cat) => (cat === 'RADAR' ? `<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="${RADAR_COLOR}" stroke="#fff" stroke-width="2"/></svg>`
+  : cat === 'CAMARA' ? `<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="${CATEGORIES.CAMARA.color}" stroke="#fff" stroke-width="2"/></svg>` : markerSvg(cat, 22));
+function renderLegend() {
+  const box = $('#layLegend'); if (!box) return;
+  const d = mapDetails();
+  box.innerHTML = legendEntries(legendMeta()).map((e) => {
+    const b = BASIS[e.basis], off = e.id in d && !d[e.id];
+    return `<div class="lg-row${off ? ' off' : ''}"><div class="lg-ico">${e.cats.length ? e.cats.slice(0, 3).map(legendIcon).join('') : '<span class="lg-demo">EJ</span>'}</div>
+      <div class="lg-txt"><b>${esc(e.title)}${off ? ' <small>(oculta)</small>' : ''}</b><span>${esc(e.what)}</span>
+      <small>${esc(e.origin)} · ${esc(e.freshness)}</small>
+      <small class="lg-basis"><i style="background:${b.color}"></i>${esc(b.label)}</small>${e.caution ? `<small class="lg-warn">${esc(e.caution)}</small>` : ''}</div></div>`;
+  }).join('') + '<p class="lay-note">Lo grave va siempre encima: accidentes y cortes tapan a obras y cámaras. Si un icono lleva «+N», hay N avisos más en ese punto: acerca el mapa.</p>';
+}
+
+// ── Sin ubicación: qué significa y qué hacer (activar permiso o ver una demostración rotulada) ──
+const DEMO_POS = [-3.7038, 40.4168]; // Puerta del Sol (Madrid): solo el centro del mapa de ejemplo, no es una medida
+// La ayuda completa se abre al tocar la pastilla «sin GPS · toca» (no sola): un bloque grande que aparece a los
+// ~3 s se convertía en el LCP de la página y rompía el presupuesto 4G (CI: 2680 ms frente a 340 ms en master).
+let gpsCode = navigator.geolocation ? null : 'NO_API', gpsCardClosed = true, demoMk = null;
+function renderGpsCard() {
+  const el = $('#gpsCard'); if (!el) return;
+  if (st.demo) {
+    el.hidden = false; el.className = 'card demo';
+    el.innerHTML = '<div class="gc-txt"><b><i class="sq"></i>Demostración · posición simulada</b><span>El punto morado «Ejemplo» está en Madrid, no tu posición. Los avisos y cámaras del mapa sí son datos reales (mira «Capas» para ver de qué fecha). No se guarda ni se envía nada.</span></div><div class="gc-acts"><button class="pri" id="gcGps">Usar mi ubicación</button><button id="gcExit">Salir de la demostración</button></div>';
+    return;
+  }
+  if (st.pos || gpsCardClosed || gpsCode == null) { el.hidden = true; return; }
+  const h = gpsHelp(gpsCode);
+  el.hidden = false; el.className = 'card';
+  el.innerHTML = `<button class="gc-x" id="gcClose" aria-label="Cerrar">✕</button><div class="gc-txt"><b>${esc(h.title)}</b><span>${esc(h.body)}</span>${h.how ? `<small>${esc(h.how)}</small>` : ''}</div>
+    <div class="gc-acts">${h.retry ? '<button class="pri" id="gcGps">Activar ubicación</button>' : ''}<button id="gcDemo">Ver una demostración</button></div>`;
+}
+function onGpsError(e) {
+  gpsCode = e?.code ?? 2;
+  if (!st.pos) setHtml($('#speed'), '<div>–<small>sin GPS · toca</small></div>');
+  renderGpsCard();
+}
+function askGps() {
+  if (!navigator.geolocation) { gpsCode = 'NO_API'; return renderGpsCard(); }
+  hint('Pidiendo tu ubicación… Si el navegador pregunta, pulsa «Permitir».');
+  navigator.geolocation.getCurrentPosition((p) => { exitDemo(); onPos(p); }, onGpsError, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+function enterDemo() {
+  st.demo = true; st.pos = DEMO_POS.slice(); st.heading = 0;
+  if (st.mapOk) {
+    if (!demoMk) { const el = document.createElement('div'); el.className = 'me-puck demo-puck'; el.innerHTML = '<b></b><span>Ejemplo</span>'; demoMk = new maplibregl.Marker({ element: el }).setLngLat(st.pos).addTo(st.map); }
+    st.map.jumpTo({ center: st.pos, zoom: 14 });
+  } else drawRadar();
+  renderGpsCard(); updateCorridor(); drawMarkers(true);
+}
+function exitDemo() {
+  if (!st.demo) return;
+  st.demo = false; if (!st.lastFix) st.pos = null; demoMk?.remove(); demoMk = null;
+  renderGpsCard(); updateCorridor(); drawMarkers(true);
+}
+$('#gpsCard')?.addEventListener('click', (e) => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'gcGps') askGps(); else if (id === 'gcDemo') enterDemo(); else if (id === 'gcExit') exitDemo();
+  else if (id === 'gcClose') { gpsCardClosed = true; renderGpsCard(); }
+});
+$('#speed')?.addEventListener('click', () => { if (!st.lastFix) { gpsCardClosed = false; if (gpsCode == null) gpsCode = 3; renderGpsCard(); } });
+// Si en 12 s no ha llegado ninguna posición ni error, se explica igualmente (algunos navegadores no responden nunca).
+setTimeout(() => { if (!st.lastFix && gpsCode == null) { gpsCode = 3; renderGpsCard(); } }, 12000);
+
 const openTools = (on) => { $('#tools').hidden = !on; $('#moreBtn')?.classList.toggle('on', on); };
 $('#moreBtn')?.addEventListener('click', () => openTools($('#tools').hidden));
 $('#toolsClose')?.addEventListener('click', () => openTools(false));
@@ -431,7 +608,7 @@ $('#layClose')?.addEventListener('click', () => { $('#layers').hidden = true; })
 for (const box of ['#layStyles', '#layStyles2']) $(box)?.addEventListener('click', (e) => { const b = e.target.closest('[data-style]'); if (b) setMapStyle(b.dataset.style); });
 $('#layDetails')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-det]'); if (!b) return;
-  const d = mapDetails(); d[b.dataset.det] = !d[b.dataset.det]; LS.set('senda.map.details', d); renderLayers(); applyMapDetails(); drawMarkers();
+  const d = mapDetails(); d[b.dataset.det] = !d[b.dataset.det]; LS.set('senda.map.details', storeLayers(d)); renderLayers(); applyMapDetails(); drawMarkers();
 });
 $('#lay3d')?.addEventListener('click', () => setView3d(!st.view3d));
 $('#layBw')?.addEventListener('click', () => { LS.set('senda.map.bw', !LS.get('senda.map.bw', false)); applyMapDetails(); renderLayers(); }); // los avisos siguen en color
@@ -686,6 +863,8 @@ function easeCameraFollowing(driving, vMs) {
 }
 
 function onPos(p) {
+  if (st.demo) exitDemo(); // una posición real manda sobre la demostración
+  if (gpsCode != null) { gpsCode = null; if ($('#gpsCard')) $('#gpsCard').hidden = true; }
   const fixMs = Number.isFinite(p.timestamp) && p.timestamp > 0 ? p.timestamp : Date.now();
   st.lastFix = p;
   st.lastFixWallMs = Date.now();
@@ -758,7 +937,7 @@ function onPos(p) {
   if (st.gnssHistory.length > 120) st.gnssHistory.shift();
   if (st.activeListen) ingestSurfaceNow(fixMs);
 }
-navigator.geolocation?.watchPosition(onPos, () => { setHtml($('#speed'), '<div>–<small>sin GPS</small></div>'); }, { enableHighAccuracy: true, maximumAge: 0 }); // máxima precisión: sin reutilizar posiciones antiguas
+navigator.geolocation?.watchPosition(onPos, onGpsError, { enableHighAccuracy: true, maximumAge: 0 }); // máxima precisión: sin reutilizar posiciones antiguas
 
 function currentNavClockS() {
   return st.lastFixTraceMs > 0 ? st.lastFixTraceMs / 1000 : performance.now() / 1000;
@@ -895,6 +1074,7 @@ $('#reportBtn').addEventListener('click', () => openSheet(true));
 $('#veil').addEventListener('click', () => openSheet(false));
 $('#grid').addEventListener('click', (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { openSheet(false); saveReport(k); } });
 function saveReport(kind, side = 'SIN_INDICAR', extra = {}) {
+  if (st.demo) return hint('Demostración: con una posición simulada no se guardan avisos. Activa tu ubicación para avisar.');
   if (!st.pos) return hint('Sin GPS: no se puede situar el aviso.');
   const id = crypto.getRandomValues(new Uint32Array(1))[0];
   const list = reports(); list.push({ kind, side, lon: st.pos[0], lat: st.pos[1], t: Date.now(), own: true, id, dev: DEVICE_ID, acc: st.lastFix?.coords?.accuracy ?? null, ...extra }); LS.set('senda.ruta.reports', list);
@@ -1150,6 +1330,7 @@ async function dashCamera() {
 async function dashOpen() {
   if (camOn) camStop();
   document.documentElement.classList.add('dashmode'); $('#dash').hidden = false; dash.on = true;
+  { const at = document.querySelector('.maplibregl-ctrl-attrib'); at?.classList.add('maplibregl-compact'); at?.classList.remove('maplibregl-compact-show'); } // la atribución sigue a un toque (ⓘ)
   $('#dashInfo').textContent = 'Cargando cámara…';
   try {
     await Promise.all([getDetector(), dashCamera()]); tracker = createTracker(FULL_RULES);
@@ -1160,7 +1341,7 @@ async function dashOpen() {
 function dashClose() {
   if (dash.rec) dashRecord();
   dash.on = false; st.lastVision = null; dash.stream?.getTracks().forEach((t) => t.stop()); dash.stream = null;
-  document.documentElement.classList.remove('dashmode', 'nomini', 'dashmini'); $('#dash').hidden = true; st.map?.resize();
+  document.documentElement.classList.remove('dashmode', 'nomini', 'dashmini', 'dashpanel'); $('#dash').hidden = true; $('#wazeGrid').hidden = true; $('#dashMore').hidden = true; st.map?.resize();
 }
 /** Minimizar: la cámara sigue grabando en una ventana pequeña y la app queda libre; tocarla la vuelve a ampliar. */
 function dashMini(on) { const h = document.documentElement.classList; h.toggle('dashmini', on); h.toggle('dashmode', !on); st.map?.resize(); if (on) hint(dash.rec ? 'Sigue grabando en la ventana pequeña. Tócala para ampliar.' : 'Cámara en ventana pequeña. Tócala para ampliar.'); }
@@ -1180,6 +1361,8 @@ function dashFrame(now) {
       const top = topAlert(dash.objs); if (top) warnDash(top); }
     drawDashData(x, W, H, iv);
     $('#dashInfo').textContent = `${dash.objs.length} obj · ${st.region} · ${W}×${H} · ${(1000 / iv).toFixed(0)} Hz`;
+    const kmh = VC.cal.gate(st.speed) == null ? '–' : String(Math.round(st.speed * 3.6)); if ($('#dashSpeed').textContent !== kmh) $('#dashSpeed').textContent = kmh;
+    if (now - (dash.aheadT ?? 0) > 500) { dash.aheadT = now; renderAhead(); }
   }
   requestAnimationFrame(dashFrame);
 }
@@ -1196,31 +1379,156 @@ function pickMime() {
   for (const m of ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) if (window.MediaRecorder?.isTypeSupported?.(m)) return m;
   return '';
 }
+// Grabación por segmentos escritos en disco mientras se graba (ver dashcam-rec.mjs). Duración elegida por la persona.
+const SEG_MIN = () => { const m = +LS.get('senda.dash.segMin', 5); return [3, 5, 10].includes(m) ? m : 5; };
+const mic = { ctx: null, an: null, buf: null, timer: null, lastLog: 0 };
+// Autocalibración por uso propio (core/drive-autocal.mjs). Umbrales DECLARADOS por la app, no calibrados:
+// margen de 12 dB sobre el p95 de tu cabina a esa velocidad y 60 s de muestras por tramo antes de decidir nada.
+const AUTOCAL = { profile: LS.get('senda.drive.autocal', null) ?? emptyProfile(), audio: { marginDb: 12, minN: 60 }, lastAuto: 0 };
+function autocalLearn(rows) {
+  try { AUTOCAL.profile = learnTrip(AUTOCAL.profile, rows); LS.set('senda.drive.autocal', AUTOCAL.profile); renderAutocal(); } catch (e) { console.warn('autocal', e); }
+}
+function renderAutocal() {
+  const box = $('#autocal'); if (!box) return;
+  const d = describeProfile(AUTOCAL.profile, { minN: AUTOCAL.audio.minN });
+  if (!d.trips) { box.innerHTML = '<p class="ac-empty">Aún no ha aprendido nada. Cada viaje grabado con la caja negra le enseña cómo suena tu coche, cómo vibra tu soporte y dónde falla tu GPS.</p>'; return; }
+  const bins = d.cabinNoise.filter((b) => b.enough);
+  // budgetFrac 0.4: regla DECLARADA de la app (dedicar como mucho el 40 % del tiempo de CPU medido a la IA), no calibrada.
+  const hz = sustainableAiHz(AUTOCAL.profile, { budgetFrac: 0.4, minN: AUTOCAL.audio.minN });
+  box.innerHTML = `<div class="ac-kpis"><div><b>${d.trips}</b><span>viajes</span></div><div><b>${Math.round(d.minutes)}</b><span>minutos</span></div><div><b>${bins.length}</b><span>tramos de ruido</span></div><div><b>${hz ?? '–'}</b><span>Hz de IA sostenibles</span></div></div>`
+    + (bins.length ? `<div class="ac-bars">${bins.map((b) => `<i style="--h:${Math.max(6, Math.min(100, (b.p50 + 80) * 1.4))}%" title="${b.kmh} km/h · p50 ${b.p50} dBFS · n ${b.n}"><em>${b.kmh.split('–')[0]}</em></i>`).join('')}</div><p class="ac-note">Ruido de cabina medido por velocidad (dBFS sin calibrar). Con él marca solo el vídeo si algo suena ${AUTOCAL.audio.marginDb} dB por encima de lo normal.</p>`
+      : (d.progress ? `<p class="ac-note">Aprendiendo: ${d.progress.bestBinN} de ${d.progress.needN} s de micro a ${d.progress.bestBin ?? '–'} km/h (faltan ${d.progress.missingN} s). Sigue grabando viajes con la caja negra.</p>` : `<p class="ac-note">Hacen falta ${AUTOCAL.audio.minN} s de micro en un mismo tramo de velocidad para empezar a decidir.</p>`))
+    + '<p class="ac-note">Solo en este móvil: guarda contadores, no tu recorrido.</p>';
+}
+function micMeterStart(stream) {
+  try {
+    mic.ctx = new AudioContext(); mic.ctx.resume?.().catch(() => {});
+    mic.clone = new MediaStream(stream.getAudioTracks().map((t) => t.clone())); // copia: la pista original la consume el grabador
+    const src = mic.ctx.createMediaStreamSource(mic.clone);
+    mic.an = mic.ctx.createAnalyser(); mic.an.fftSize = 2048; mic.buf = new Float32Array(mic.an.fftSize); src.connect(mic.an);
+    // Chromium solo «tira» del analizador si llega a la salida: ganancia 0, no se oye nada.
+    const mute = mic.ctx.createGain(); mute.gain.value = 0; mic.an.connect(mute); mute.connect(mic.ctx.destination);
+    $("#micMeter").hidden = false; mic.acc = { e: 0, n: 0, pk: 0 }; mic.lastLog = Date.now();
+    const dB = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
+    mic.timer = setInterval(() => { // ~every 40 ms ≈ ventana de 2048 muestras: se cubre todo el segundo, no un trozo
+      mic.an.getFloatTimeDomainData(mic.buf); let sum = 0, peak = 0;
+      for (const v of mic.buf) { sum += v * v; peak = Math.max(peak, Math.abs(v)); }
+      mic.acc.e += sum / mic.buf.length; mic.acc.n++; mic.acc.pk = Math.max(mic.acc.pk, peak);
+      if (Date.now() - mic.lastLog >= 1000) {
+        mic.lastLog = Date.now(); const dbfs = dB(Math.sqrt(mic.acc.e / Math.max(1, mic.acc.n))), pk = dB(mic.acc.pk); mic.acc = { e: 0, n: 0, pk: 0 };
+        $('#micBar').style.width = `${Math.max(0, Math.min(100, (dbfs + 70) / 70 * 100))}%`; $('#micDb').textContent = `${Math.round(dbfs)} dBFS`;
+        bbLog('audio', { dbfs: +dbfs.toFixed(1), peak: +pk.toFixed(1), basis: 'dBFS sin calibrar · media de 1 s' });
+        const an = audioAnomaly(AUTOCAL.profile, { dbfs, speedMs: st.speed }, AUTOCAL.audio);
+        $('#micMeter').classList.toggle('hot', an.state === 'ANOMALO');
+        if (an.state === 'ANOMALO' && Date.now() - AUTOCAL.lastAuto > 8000) { AUTOCAL.lastAuto = Date.now(); dashMarkNow('SONIDO_ANOMALO', { excessDb: an.excessDb, refP95: an.refP95, n: an.n }); }
+      }
+    }, 40);
+  } catch (e) { hint('Sin medidor de micro: ' + (e.message || e.name)); }
+}
+function micMeterStop() { clearInterval(mic.timer); mic.clone?.getTracks().forEach((t) => t.stop()); mic.timer = null; try { mic.ctx?.close(); } catch { /* */ } mic.ctx = null; $('#micMeter').hidden = true; }
+const tripStamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 async function dashRecord() {
-  if (dash.rec) { // parar y guardar
+  if (dash.rec) { // parar: cierra el segmento abierto y guarda el índice del viaje
     const r = dash.rec; dash.rec = null; clearInterval(dash.timer); $('#recBtn').classList.remove('on'); $('#recDot').hidden = true;
-    dash.mic?.getTracks().forEach((tr) => tr.stop()); dash.mic = null;
-    await new Promise((ok) => { r.onstop = ok; r.stop(); });
-    const mime = r.mimeType || 'video/webm', ext = mime.includes('mp4') ? 'mp4' : 'webm';
-    const blob = new Blob(dash.chunks, { type: mime }); dash.chunks = [];
-    $('#dashInfo').textContent = `Guardando ${(blob.size / 1e6).toFixed(1)} MB…`;
-    const res = await saveBlob(blob, `senda-dashcam-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${QUALITY[dash.q].label}.${ext}`, (f) => { $('#dashInfo').textContent = `Guardando… ${Math.round(f * 100)} %`; });
-    say(res.ok ? 'Vídeo guardado' : 'No se pudo guardar el vídeo');
-    $('#dashInfo').textContent = res.ok ? `Vídeo guardado en ${res.where} (${(blob.size / 1e6).toFixed(1)} MB)` : 'No se pudo guardar';
+    $('#dashInfo').textContent = 'Cerrando el último archivo…';
+    const segs = await r.stop();
+    dash.mic?.getTracks().forEach((tr) => tr.stop()); dash.mic = null; micMeterStop();
+    const idx = r.index({ quality: QUALITY[dash.q].label, withData: $('#withData').checked, withMic: $('#withVoice').checked, wazeMarks: r.marks.filter((m) => m.reason.startsWith('WAZE')).length });
+    await saveBlob(new Blob([JSON.stringify(idx, null, 2)], { type: 'application/json' }), `${dash.base}-indice.json`);
+    const okN = segs.filter((g) => g.ok).length, mb = segs.reduce((a, g) => a + g.bytes, 0) / 1e6;
+    say(okN === segs.length ? 'Vídeo guardado' : 'Algún archivo de vídeo no se pudo guardar');
+    hint(`Vídeo: ${okN}/${segs.length} archivos · ${mb.toFixed(0)} MB · ${r.marks.length} marcas · ${segs[0]?.where || ''}. El índice dice en qué archivo y segundo está cada marca.`);
     return;
   }
   if (!dash.stream) return;
   const q = QUALITY[dash.q], mime = pickMime();
-  const src = $('#withData').checked ? $('#dashCanvas').captureStream(30) : dash.stream; // con datos = lo que ves; sin datos = cámara tal cual
+  const src = $('#withData').checked ? $('#dashCanvas').captureStream(30) : new MediaStream(dash.stream.getVideoTracks());
   if ($('#withVoice').checked) { // la voz va en una petición aparte (la app solo concede micrófono o cámara por separado)
-    try { dash.mic = await navigator.mediaDevices.getUserMedia({ audio: true }); dash.mic.getAudioTracks().forEach((tr) => src.addTrack(tr)); if (VC.on) hint('Con la voz en el vídeo, algunos móviles pausan el micrófono de apoyo: las notas seguirán en el audio del vídeo.'); }
+    try { dash.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); dash.mic.getAudioTracks().forEach((tr) => src.addTrack(tr)); micMeterStart(dash.mic); if (VC.on) hint('Con el micro en el vídeo, algunos móviles pausan el reconocimiento de voz: las notas quedarán en el audio del vídeo.'); }
     catch (e) { hint('Sin micrófono para el vídeo: ' + (e.message || e.name)); }
   }
-  dash.chunks = []; dash.rec = new MediaRecorder(src, { mimeType: mime || undefined, videoBitsPerSecond: q.bps });
-  dash.rec.ondataavailable = (e) => { if (e.data.size) dash.chunks.push(e.data); };
-  dash.rec.start(1000); dash.t0 = Date.now(); $('#recBtn').classList.add('on'); $('#recDot').hidden = false;
-  dash.timer = setInterval(() => { const s = Math.floor((Date.now() - dash.t0) / 1000); $('#recTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; $('#dashSpeed').textContent = `${VC.cal.gate(st.speed) == null ? '–' : Math.round(st.speed * 3.6)} km/h`; }, 500);
+  if (!st.bb.active) bbStart(); // el vídeo sin caja negra no se puede sincronizar con GPS ni con los avisos
+  dash.base = `senda-dashcam-${tripStamp()}-${q.label}`;
+  try {
+    dash.rec = createSegmentRecorder({ stream: src, mime, bps: q.bps, segmentS: SEG_MIN() * 60, baseName: dash.base,
+      onSegment: (g) => { bbLog('seg', { ev: 'end', name: g.name, bytes: g.bytes, ok: g.ok, startMs: g.startMs, endMs: g.endMs }); if (!g.ok) hint(`No se pudo guardar ${g.name}`); },
+      onError: (e) => hint('Error del grabador: ' + (e?.message || e?.name || e)) });
+  } catch (e) { return hint('No se pudo grabar: ' + (e.message || e.name)); }
+  bbLog('seg', { ev: 'start', base: dash.base, segmentMin: SEG_MIN(), native: dash.rec.native });
+  dash.t0 = Date.now(); $('#recBtn').classList.add('on'); $('#recDot').hidden = false;
+  hint(dash.rec.native ? `Grabando en Descargas/SENDA en archivos de ${SEG_MIN()} min: se guardan mientras conduces.` : `Grabando: cada ${SEG_MIN()} min se descarga un archivo.`);
+  dash.timer = setInterval(() => { const s = Math.floor((Date.now() - dash.t0) / 1000); $('#recTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; $('#recSeg').textContent = `${dash.rec?.segments.length ?? 0}`; }, 500);
 }
+/** ⚑ Marcar: queda en la caja negra y en el índice del vídeo (archivo + segundo exacto). */
+function dashMarkNow(reason = 'MARCA_CONDUCTOR', extra = {}) {
+  const m = dash.rec?.mark(reason, extra) ?? null;
+  bbLog('note', { text: `${reason}${m ? ` · ${m.segment} @ ${m.offsetS} s` : ''}` });
+  navigator.vibrate?.(60);
+  const b = $('#dashMark'); b?.classList.add('flash'); setTimeout(() => b?.classList.remove('flash'), 600);
+  return m;
+}
+
+// ── Tarjeta «Delante» sobre el vídeo: el aviso más urgente del corredor, con distancia, llegada y quién lo confirma ──
+const SRC_COLOR = { DGT: '#34d399', NDW: '#34d399', TOMTOM: '#91d7e8', HERE: '#fbbf24', WAZE: '#ff7756', SENDA: '#f2f4f4' };
+const SRC_NAME = { DGT: 'DGT', NDW: 'NDW', TOMTOM: 'TomTom', HERE: 'HERE', WAZE: 'Waze', SENDA: 'SENDA' };
+function renderAhead() {
+  const card = $('#aheadCard'); if (!card) return;
+  const t = st.corridor?.top;
+  if (!t) { card.hidden = true; return; }
+  card.hidden = false; card.className = t.urgency ?? '';
+  setHtml($('#ahIco'), markerSvg(t.cat, 30));
+  $('#ahDist').textContent = t.distM >= 1000 ? `${(t.distM / 1000).toFixed(1)} km` : `${Math.round(t.distM / 10) * 10} m`;
+  $('#ahLabel').textContent = `${t.label}${t.road ? ' · ' + t.road : ''}`;
+  $('#ahEta').textContent = t.etaS != null && Number.isFinite(t.etaS) ? (t.etaS >= 60 ? `${Math.round(t.etaS / 60)} min` : `${Math.round(t.etaS)} s`) : '–';
+  const srcs = (t.sources ?? [t.source ?? 'DGT']).map((k) => `<span><i style="background:${SRC_COLOR[k] ?? '#a9bcc5'}"></i>${SRC_NAME[k] ?? k}</span>`).join('');
+  const age = st.incLoadedAt ? `hace ${Math.round((Date.now() - st.incLoadedAt) / 1000)} s` : '';
+  setHtml($('#ahSrc'), `${srcs}${t.v16 ? '<span><i style="background:#ff5b6e"></i>baliza V16</span>' : ''}<span>${age}</span>`);
+}
+// ── Ajustes de conducción ──
+function openDriveSettings(on = true) {
+  $('#driveSettings').hidden = !on;
+  if (!on) return;
+  const c = FEEDS.cfg;
+  $('#fTomtomKey').value = c.tomtom.key; $('#fTomtomOn').checked = c.tomtom.on;
+  $('#fHereKey').value = c.here.key; $('#fHereOn').checked = c.here.on;
+  $('#fWazeUrl').value = c.waze.url; $('#fWazeOn').checked = c.waze.on;
+  renderFeeds(); renderAutocal();
+}
+function saveFeedCfg() {
+  FEEDS.cfg = { tomtom: { key: $('#fTomtomKey').value.trim(), on: $('#fTomtomOn').checked }, here: { key: $('#fHereKey').value.trim(), on: $('#fHereOn').checked }, waze: { url: $('#fWazeUrl').value.trim(), on: $('#fWazeOn').checked } };
+  if (FEEDS.cfg.waze.on && FEEDS.cfg.waze.url && !/^https:\/\/www\.waze\.com\//.test(FEEDS.cfg.waze.url)) hint('La URL del feed de Waze debe empezar por https://www.waze.com/ (la da el Partner Hub).');
+  for (const k of ['TOMTOM', 'HERE', 'WAZE']) if (!FEEDS.cfg[k.toLowerCase()].on) { FEEDS.data[k] = []; delete FEEDS.status[k]; }
+  LS.set('senda.feeds', FEEDS.cfg); FEEDS.fusedKey = ''; renderFeeds();
+}
+['#fTomtomKey', '#fTomtomOn', '#fHereKey', '#fHereOn', '#fWazeUrl', '#fWazeOn'].forEach((q) => $(q)?.addEventListener('change', saveFeedCfg));
+$('#fTest')?.addEventListener('click', async () => { saveFeedCfg(); st.incLoadedAt = Date.now(); await Promise.all([loadIncidents(), loadFeeds()]); renderFeeds(); hint(`Fuentes: ${activeIncSource()} · ${activeIncidents()?.length ?? 0} avisos fundidos`); });
+$('#acReset')?.addEventListener('click', () => { AUTOCAL.profile = emptyProfile(); LS.set('senda.drive.autocal', AUTOCAL.profile); renderAutocal(); hint('Calibración borrada de este móvil.'); });
+$('#dsClose')?.addEventListener('click', () => openDriveSettings(false));
+$('#openDriveSettings')?.addEventListener('click', () => openDriveSettings(true));
+$('#settingsRow')?.addEventListener('click', () => { openTools(false); openDriveSettings(true); });
+// ── Comparar con Waze: el conductor anota lo que Waze le avisa (otro móvil) y al guardar la caja negra se compara ──
+const WAZE_ORDER = ['POLICIA', 'ACCIDENTE', 'ATASCO', 'OBRAS', 'PELIGRO', 'RADAR', 'CIERRE'];
+$('#wazeGrid .wg').innerHTML = WAZE_ORDER.map((k) => `<button data-waze="${k}">${WAZE_TYPES[k].es}</button>`).join('');
+const syncPanel = () => document.documentElement.classList.toggle('dashpanel', !$('#dashMore').hidden || !$('#wazeGrid').hidden);
+function wazeOpen() { if (!st.bb.active) bbStart(); $('#dashMore').hidden = true; $('#wazeGrid').hidden = false; syncPanel(); }
+$('#wazeBtn').addEventListener('click', wazeOpen);
+$('#wazeRow')?.addEventListener('click', () => { openTools(false); wazeOpen(); });
+$('#wazeClose').addEventListener('click', () => { $('#wazeGrid').hidden = true; syncPanel(); });
+$('#wazeGrid').addEventListener('click', (e) => {
+  const k = e.target.closest('[data-waze]')?.dataset.waze; if (!k) return;
+  const p = st.pos; bbLog('waze', { type: k, lat: p ? +p[1].toFixed(6) : null, lon: p ? +p[0].toFixed(6) : null, v: st.speed ?? null });
+  dashMarkNow(`WAZE_${k}`);
+  st.wazeN = (st.wazeN ?? 0) + 1; $('#wazeGrid').hidden = true; syncPanel();
+  say(`Anotado: Waze, ${WAZE_TYPES[k].es}`, { ui: true });
+});
+$('#dashMark').addEventListener('click', () => { dashMarkNow(); say('Marcado', { ui: true }); });
+$('#dashGear').addEventListener('click', () => { const m = $('#dashMore'); m.hidden = !m.hidden; syncPanel(); $('#wazeGrid').hidden = true; $('#dashGear').classList.toggle('on', !m.hidden); $('#dashGear').setAttribute('aria-expanded', String(!m.hidden)); });
+document.querySelectorAll('#dash [data-segm]').forEach((b) => {
+  b.classList.toggle('on', +b.dataset.segm === SEG_MIN());
+  b.addEventListener('click', () => { if (dash.rec) return say('Para la grabación para cambiar la duración'); LS.set('senda.dash.segMin', +b.dataset.segm); document.querySelectorAll('#dash [data-segm]').forEach((x) => x.classList.toggle('on', x === b)); });
+});
+$('#withVoice').checked = LS.get('senda.dash.mic', true);
+$('#withVoice').addEventListener('change', (e) => LS.set('senda.dash.mic', e.target.checked));
 $('#dashBtn').addEventListener('click', dashOpen);
 $('#dashExit').addEventListener('click', dashClose);
 $('#dashMin').addEventListener('click', (e) => { e.stopPropagation(); dashMini(true); });
@@ -1266,10 +1574,11 @@ function drawRadar() {
     const rot = -st.heading * Math.PI / 180, k = Math.cos(st.pos[1] * Math.PI / 180);
     const plot = (lon, lat, color, r) => { const dx = (lon - st.pos[0]) * 111320 * k, dy = (lat - st.pos[1]) * 110540; if (Math.hypot(dx, dy) > RANGE) return;
       const px = (dx * Math.cos(rot) - dy * Math.sin(rot)) / RANGE * R, py = -(dx * Math.sin(rot) + dy * Math.cos(rot)) / RANGE * R; x.fillStyle = color; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
-    for (const cam of st.cams) plot(cam.lon, cam.lat, CATEGORIES.CAMARA.color, 7);
-    for (const rd of st.radars) plot(rd.lon, rd.lat, '#30b0c7', 8);
-    for (const i of activeIncidents()) if (i.lat != null) plot(i.lon, i.lat, CATEGORIES[i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i)].color, 10);
-    for (const r of reports()) plot(r.lon, r.lat, CATEGORIES[FROM_REPORT[r.kind] ?? 'PELIGRO'].color, 12);
+    const L = mapDetails(); // mismas capas y mismo orden que en el mapa: lo grave se pinta al final (encima)
+    if (L.cams) for (const cam of st.cams) plot(cam.lon, cam.lat, CATEGORIES.CAMARA.color, 7);
+    if (L.radar) for (const rd of st.radars) plot(rd.lon, rd.lat, RADAR_COLOR, 8);
+    if (L.inc) for (const i of sortForDrawing(activeIncidents().filter((i) => i.lat != null), (i) => (i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i)))) if (i.lat != null) plot(i.lon, i.lat, CATEGORIES[i.type === 'BridgeOpening' ? 'CORTE' : fromDatex(i)].color, 10);
+    if (L.senda) for (const r of reports()) plot(r.lon, r.lat, CATEGORIES[FROM_REPORT[r.kind] ?? 'PELIGRO'].color, 12);
   }
   x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -22); x.lineTo(15, 17); x.lineTo(0, 8); x.lineTo(-15, 17); x.closePath(); x.fill(); x.restore();
 }
@@ -1488,7 +1797,16 @@ async function bbExport() {
   if (box && box.rows.length) {
     await saveBlob(new Blob([box.toJsonl()], { type: 'application/x-ndjson' }), `senda-cajanegra-${stamp}.jsonl`);
   }
+  if (box && box.rows.length) autocalLearn(box.rows);
+  let cmpTxt = '';
+  if (box && box.rows.some((r) => r.k === 'waze')) {
+    // Ventana, radio y margen de reacción: parámetros DECLARADOS por la app (no calibrados); van dentro del archivo.
+    const cmp = compareWithWaze(box.rows, { windowS: 120, radiusM: 800, reactionS: 3 });
+    await saveBlob(new Blob([JSON.stringify(cmp, null, 2)], { type: 'application/json' }), `senda-vs-waze-${stamp}.json`);
+    const T = cmp.totals; cmpTxt = ` · Waze ${T.wazeMarks}: ambos ${T.both} (SENDA antes ${T.sendaFirst}, Waze antes ${T.wazeFirst}), solo Waze ${T.onlyWaze}, solo SENDA ${T.onlySenda}`;
+  }
   const s = doc.summary;
+  if (cmpTxt) setTimeout(() => hint('Comparación con Waze guardada' + cmpTxt), 9500);
   hint(res.ok
     ? `Caja negra v2 sellada SHA-256 guardada en ${res.where} (${(blob.size / 1024).toFixed(1)} KB · ${s.frames} muestras · ${s.distanceKm} km · ${s.deadZoneSamples} sin red · ${s.radarAlertFrames} radares).`
     : 'No se pudo guardar la caja negra.');
@@ -1656,11 +1974,18 @@ $('#labExportBtn')?.addEventListener('click', exportLabAndMap);
 // La tarjeta de abajo cambia de alto (llegada, avisos): los botones flotantes se colocan siempre encima.
 new ResizeObserver(([e]) => document.documentElement.style.setProperty('--bottomH', `${Math.ceil(e.target.getBoundingClientRect().height)}px`)).observe($('#bottom'));
 
-const bootMap = () => setTimeout(() => { initMap(); }, 0);
+const bootMap = () => setTimeout(() => { initMap().catch(() => offline('No se pudo iniciar el mapa: se muestra el radar.')); }, 0);
 if (document.readyState === 'complete') bootMap();
 else window.addEventListener('load', bootMap, { once: true });
 loadIncidents();
-setInterval(() => { if (!document.hidden) loadIncidents(); }, 5 * 60 * 1000);
+// Cadencia: 60 s conduciendo o con la dashcam (el NAP declara max-age=42 s; comprimido ≈ 119 KB, medido 2026-12-01),
+// 5 min parado. Antes eran siempre 5 min: una baliza V16 o un accidente podían tardar 5 min en aparecer.
+st.incLoadedAt = Date.now();
+setInterval(() => {
+  if (document.hidden) return;
+  const moving = (st.speed ?? 0) > 2 || dash.on;
+  if (Date.now() - st.incLoadedAt >= (moving ? 60_000 : 300_000)) { st.incLoadedAt = Date.now(); loadIncidents(); }
+}, 15_000);
 // ── Después de un choque: el detector del núcleo decide si PREGUNTAR; una alarma fuerte ayuda a encontrar el móvil; nadie llama solo al 112 ──
 // Configuración: EXAMPLE_DETECTION_CONFIG, ejemplo SIN CALIBRAR (se dice en pantalla). Por eso la app pregunta y nunca afirma que hubo un choque.
 const CRASH_CFG = EXAMPLE_DETECTION_CONFIG, G0 = 9.80665;
@@ -1689,7 +2014,7 @@ function crashSpeed(p, fixMs = Date.now()) {
   if (prev && dtFixS > 0 && dtFixS <= 1.5 && (prev.ms - v) / dtFixS / G0 >= CRASH_CFG.trigger.physicalDecelG && !crash.open && t - crash.lastTrigS > 60) crashTriggered(t);
 }
 function crashTriggered(t0) {
-  crash.lastTrigS = t0; bbLog('note', { text: 'Disparo del detector de choque' });
+  crash.lastTrigS = t0; bbLog('note', { text: 'Disparo del detector de choque' }); dash.rec?.mark('POSIBLE_CHOQUE');
   setTimeout(() => crashEvaluate(t0), 3000); // primera lectura: pulso y caída de velocidad
   setTimeout(() => crashEvaluate(t0), (CRASH_CFG.thresholds.stationaryAfterS + 2) * 1000); // segunda: ¿sigue parado?
 }
@@ -1836,7 +2161,7 @@ function vcHandle(res) {
   if (p.cmd === 'PARKED') { VC.parked = true; vcSay('Calibrando en parado. Cuando salgas, di en marcha.'); }
   else if (p.cmd === 'MOVING') { VC.parked = false; LS.set('senda.voz.parado', VC.cal.state()); const thr = VC.cal.threshold(); vcSay(thr == null ? `Faltan lecturas en parado: llevo ${VC.cal.state().n} de ${PARKED_MIN}.` : `Calibrado. En parado el GPS marcaba hasta ${(thr * 3.6).toFixed(1)} kilómetros por hora; ahora se mostrará cero.`); }
   else if (p.cmd === 'SPEED') vcSay(`Anotado: el coche marca ${p.kmh} y el GPS ${entry.gpsKmh == null ? 'no tiene dato' : Math.round(entry.gpsKmh)}.`);
-  else if (p.cmd === 'MARK') { bbLog('note', { text: 'MARCA por voz' }); vcSay('Marcado'); }
+  else if (p.cmd === 'MARK') { dashMarkNow('MARCA_POR_VOZ'); vcSay('Marcado'); }
   else if (p.cmd === 'FALSE_ALERT') vcSay('Anotado como falsa alarma');
   else navigator.vibrate?.(40); // nota: sin voz, para no cortarte
   vcPill(); vcListen();

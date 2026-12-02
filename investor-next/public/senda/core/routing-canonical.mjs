@@ -14,7 +14,7 @@ import { routeMessage, planRoutes } from './router.mjs';
 import { planAssuredDelivery } from './delivery-assurance.mjs';
 import { enumerateDeclaredFailureCuts } from './failure-domain-cuts.mjs';
 import { auditResilienceCouncil } from './resilience-council.mjs';
-import { EPISTEMIC_STATUS } from './evidence-contract.mjs';
+import { EPISTEMIC_STATUS, normalizeEpistemicLabel } from './evidence-contract.mjs';
 
 export const CANONICAL_NODE_ROLES = Object.freeze(['SENDER', 'RECEIVER', 'RELAY', 'GATEWAY']);
 const ROLE_SET = new Set(CANONICAL_NODE_ROLES);
@@ -204,7 +204,10 @@ export async function planCanonicalRoute({
     const out = await COMPARATOR_ADAPTERS.get(key)(adapterInput ?? { contacts, source, dest, t0, sizeBytes, k });
     return Object.freeze({
       ...baseEnvelope,
-      basis: out?.basis ?? EPISTEMIC_STATUS.SIMULADO,
+      // Un comparador planifica sobre contactos declarados: nunca observa una entrega. Si se declara
+      // OBSERVADO se rebaja a SIMULADO (y se deja constancia) en lugar de propagar la afirmación.
+      basis: (() => { const b = normalizeEpistemicLabel(out?.basis ?? EPISTEMIC_STATUS.SIMULADO); return b === EPISTEMIC_STATUS.OBSERVADO ? EPISTEMIC_STATUS.SIMULADO : b; })(),
+      claimedBasisRejected: normalizeEpistemicLabel(out?.basis) === EPISTEMIC_STATUS.OBSERVADO ? out.basis : null,
       status: out?.status ?? 'COMPARATOR_EXECUTED',
       routes: out?.routes ?? [],
       failureCuts: out?.failureCuts ?? null,

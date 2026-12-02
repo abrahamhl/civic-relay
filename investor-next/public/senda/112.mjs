@@ -14,9 +14,12 @@ const STATE_NOTES = {
 
 function ticksHtml(state) {
   const t = ticksFor(state);
-  if (t.count === 0) return '<span class="ticks" aria-label="sin ticks"></span>';
+  if (t.count === 0) return '<span class="ticks" role="img" aria-label="sin ticks"></span>';
   const cls = t.color === 'blue' ? 'blue' : 'gray';
-  return `<span class="ticks" aria-label="${t.count} tick(s) ${t.color}">${Array.from({ length: t.count }, () => `<i class="${cls}"></i>`).join('')}</span>`;
+  const plural = t.count > 1;
+  const color = t.color === 'blue' ? (plural ? 'azules' : 'azul') : (plural ? 'grises' : 'gris');
+  const nombre = `${t.count} tick${plural ? 's' : ''} ${color}`;
+  return `<span class="ticks" role="img" aria-label="${nombre}">${Array.from({ length: t.count }, () => `<i class="${cls}"></i>`).join('')}</span>`;
 }
 
 function renderStates() {

@@ -40,7 +40,11 @@ function wsConnection(socket, onText, onClose) {
       if (op === 0x1 || op === 0x0) {
         parts.push(data);
         if (parts.reduce((a, b) => a + b.length, 0) > MAX_FRAME) return close();
-        if (fin) { const txt = Buffer.concat(parts).toString('utf8'); parts = []; onText(txt); }
+        if (fin) {
+          const txt = Buffer.concat(parts).toString('utf8'); parts = [];
+          // Auditoría P1-1: un mensaje hostil nunca debe producir un rechazo no capturado (caída del proceso).
+          try { Promise.resolve(onText(txt)).catch(() => close()); } catch { return close(); }
+        }
         continue;
       }
       return close();
@@ -69,7 +73,8 @@ export function createNostrRelay({ onNew = null, now = () => Date.now(), maxEven
   const purge = () => { const t = now() / 1000; for (const [id, ev] of events) if (!(expOf(ev) > t)) events.delete(id); };
 
   async function accept(ev, { fromPeer = false } = {}) {
-    if (!ev || ev.kind !== MAILBOX_KIND || !Array.isArray(ev.tags) || typeof ev.content !== 'string') return [false, 'invalid: solo buzones SENDA (kind 1059)'];
+    if (!ev || typeof ev !== 'object' || ev.kind !== MAILBOX_KIND || !Array.isArray(ev.tags) || typeof ev.content !== 'string') return [false, 'invalid: solo buzones SENDA (kind 1059)'];
+    if (typeof ev.id !== 'string' || !Number.isFinite(ev.created_at) || !ev.tags.every((x) => Array.isArray(x) && x.every((y) => typeof y === 'string'))) return [false, 'invalid: estructura'];
     if (JSON.stringify(ev).length > maxEventBytes) return [false, 'invalid: demasiado grande'];
     const t = now() / 1000, exp = expOf(ev);
     if (!(exp > t) || exp > t + maxTtlS) return [false, 'invalid: caducidad ausente o fuera de rango'];
@@ -96,7 +101,8 @@ export function createNostrRelay({ onNew = null, now = () => Date.now(), maxEven
       if (!Array.isArray(m)) return;
       if (m[0] === 'EVENT') { const [ok, msg] = await accept(m[1]); return c.ws.send(['OK', m[1]?.id ?? '', ok, msg]); }
       if (m[0] === 'REQ' && typeof m[1] === 'string') {
-        const filters = m.slice(2).filter((f) => f && typeof f === 'object').slice(0, 10);
+        const filters = m.slice(2).filter((f) => f && typeof f === 'object' && !Array.isArray(f)).slice(0, 10)
+          .map((f) => ({ ...f, kinds: Array.isArray(f.kinds) ? f.kinds : undefined, ids: Array.isArray(f.ids) ? f.ids : undefined, '#p': Array.isArray(f['#p']) ? f['#p'] : undefined }));
         if (filters.some((f) => (f['#p']?.length ?? 0) > 1000)) return c.ws.send(['CLOSED', m[1], 'invalid: demasiados buzones']);
         if (!c.subs.has(m[1]) && c.subs.size >= 20) return c.ws.send(['CLOSED', m[1], 'invalid: demasiadas suscripciones']);
         c.subs.set(m[1], filters); purge();

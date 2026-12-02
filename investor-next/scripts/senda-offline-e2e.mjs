@@ -62,6 +62,14 @@ await B.page.evaluate((c) => window.SENDA_TEST.receiveText(c), await card(A));
 await A.page.evaluate((c) => window.SENDA_TEST.receiveText(c), await card(B));
 check('Tarjetas intercambiadas sin red', (await A.page.evaluate(() => window.SENDA_TEST.state.contacts.length)) === 1 && (await B.page.evaluate(() => window.SENDA_TEST.state.contacts.length)) === 1);
 
+// Número de seguridad: el mismo en los dos móviles; se marca como verificado en persona (sin red).
+const safety = async (p) => { await p.page.click('[data-tab="contacts"]'); await p.page.click('[data-verify]'); await p.page.waitForSelector('.safety-num'); return p.page.textContent('.safety-num'); };
+const [snA, snB] = [await safety(A), await safety(B)];
+await A.page.click('[data-verify-ok]'); await A.page.waitForSelector('#contact-list .ok');
+await A.page.screenshot({ path: resolve(outDir, 'e2e-01b-numero-seguridad.png') });
+check('Número de seguridad idéntico en los dos móviles (60 dígitos) y contacto marcado como verificado', snA === snB && /^(\s*\d{5}){12}\s*$/.test(snA) && await A.page.isVisible('#contact-list .ok'), { snA, snB });
+await A.page.click('[data-tab="home"]').catch(() => {}); await B.page.click('[data-tab="home"]').catch(() => {});
+
 async function compose(p, text, prio = '3') {
   await p.page.click('[data-tab="messages"]');
   // Mensajes es un chat: se abre la conversación con el (único) contacto antes de escribir.
@@ -126,6 +134,12 @@ await B.page.waitForFunction(() => window.SENDA_TEST.lastIncident() !== null, nu
 const inc = await B.page.evaluate(() => window.SENDA_TEST.lastIncident());
 check('Modo viaje: vuelco a 200 km/h → «¿Estás bien?» y, sin respuesta, aviso automático', crash.state === 'CRASH_LIKELY' && overlay && inc.status === 'NO_RESPONSE' && inc.coach === '6', { detection: crash.state, peakG: crash.peakG, tiltDeg: crash.tiltDeg });
 await A.page.evaluate((t) => window.SENDA_TEST.receiveText(t), await B.page.evaluate(() => window.SENDA_TEST.exportBundle()));
+// EFS: tras intercambiar lotes de épocas por la propia red sin conexión, el aviso de B a A viaja con secreto hacia delante.
+const efs = await A.page.evaluate(() => {
+  const S = window.SENDA_TEST.state; const inc = S.inbox.find((m) => m.incident);
+  return { contactHasBundle: S.contacts.some((c) => !!c.epochBundle), incidentFs: inc?.forwardSecrecy ?? null, tags: S.efs?.ring.tags().length ?? 0, staticFp: S.me.publicIdentity.fingerprint };
+});
+check('Secreto hacia delante sin red: los lotes de épocas viajan cifrados entre móviles y el aviso B→A usa clave de ÉPOCA (no la estática)', efs.contactHasBundle && efs.incidentFs === 'EPOCH' && efs.tags > 0, efs);
 await A.page.click('[data-tab="zone"]');
 const brief = await A.page.textContent('#incidents');
 check('El contacto recibe el aviso de accidente cifrado sin red y lo ve legible', (await A.page.evaluate(() => window.SENDA_TEST.state.inbox.some((m) => m.incident?.status === 'NO_RESPONSE'))) && brief !== 'Sin informes.' && /informe|SITIO/.test(brief), { brief });
@@ -337,9 +351,22 @@ const anchorCode = await orgPage.evaluate(() => window.SENDA_ORG.anchor());
 const reqCode = await A.page.evaluate(() => window.SENDA_TEST.co().requestCode());
 const credCode = await orgPage.evaluate((r) => window.SENDA_ORG.sign(r), reqCode);
 await orgPage.close();
+// Órdenes remotas: apagadas en público (auditoría 2026-11-30, SEC-02). Primero se comprueba que la web
+// pública rechaza importar un ancla; después el flujo institucional se ejecuta en modo laboratorio (?lab=1).
+const publicRefused = await B.page.evaluate(async (a) => { const co = window.SENDA_TEST.co(); await co.importAnchorCode(a); return window.SENDA_TEST.state.anchors.length === 0; }, anchorCode);
+check('Sin ?lab=1 la app pública no acepta anclas de organismos (órdenes remotas desactivadas)', publicRefused, { publicRefused });
+for (const p of [A, B, C]) await p.page.evaluate(() => history.replaceState(null, '', location.pathname + '?lab=1'));
 const coStatus = await A.page.evaluate(async ({ a, c }) => { const co = window.SENDA_TEST.co(); await co.importAnchorCode(a); return co.importCredentialCode(c); }, { a: anchorCode, c: credCode });
-await B.page.evaluate(async (a) => { const co = window.SENDA_TEST.co(); await co.importAnchorCode(a); await co.setProfile({ buildingId: 'B14', floor: 3, unit: 'B', consentRemote: true }); window.SENDA_TEST.alertCountdownS = 30; }, anchorCode);
-await C.page.goto(base); await C.page.waitForFunction(() => window.SENDA_TEST?.ready, null, { timeout: 15000 }); await C.page.evaluate(() => window.SENDA_TEST.ready);
+await B.page.evaluate(async (a) => {
+  const co = window.SENDA_TEST.co(); await co.importAnchorCode(a); await co.setProfile({ buildingId: 'B14', floor: 3, unit: 'B', consentRemote: true }); window.SENDA_TEST.alertCountdownS = 30;
+  // SEC-04: una orden solo se ejecuta dentro de una zona de emergencia declarada. En la prueba se declara
+  // una zona OFICIAL SIMULADA alrededor del teléfono B (no es una alerta real) y B consiente el relé.
+  const S = window.SENDA_TEST.state, here = { lat: 40.4168, lon: -3.7038 };
+  S.pos = here;
+  S.consent = { ...(S.consent ?? { termsVersion: 'senda-campo-1', maxDataMB: 200 }), relayInDeclaredZones: true };
+  S.zones = [{ id: 'e2e-zona-oficial-simulada', source: 'OFFICIAL', basis: 'SIMULATION', circle: { center: here, radiusKm: 2 }, expiresAt: Date.now() + 3_600_000 }];
+}, anchorCode);
+await C.page.goto(base + '?lab=1'); await C.page.waitForFunction(() => window.SENDA_TEST?.ready, null, { timeout: 15000 }); await C.page.evaluate(() => window.SENDA_TEST.ready);
 await C.page.evaluate((a) => window.SENDA_TEST.co().importAnchorCode(a), anchorCode);
 await A.page.click('[data-tab="coord"]');
 await A.page.fill('#co-building', 'B14'); await A.page.fill('#co-floors', '1-4');

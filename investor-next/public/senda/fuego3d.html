@@ -33,7 +33,7 @@
     <canvas id="c3" tabindex="0" aria-label="Vista 3D del terreno real con la imagen de satélite, el frente del incendio, el viento, la pluma de humo, las cámaras y los coches. Un dedo mueve el mapa; dos dedos acercan, giran e inclinan; con teclado, flechas, + y −, Q y E para girar, W y S para inclinar"></canvas>
     <div class="hud" id="hud" aria-live="polite"></div>
     <div class="views" role="group" aria-label="Vistas">
-      <button id="v-top" aria-label="Vista cenital">⬇ Cenital</button><button id="v-tilt" aria-label="Vista inclinada">◢ 3D</button><button id="v-hor" aria-label="Vista horizontal">➖ Horizonte</button><button id="v-n" aria-label="Norte arriba">N ↑</button><button id="v-fire" aria-label="Centrar en el fuego">🔥</button>
+      <button id="v-top" aria-label="Vista cenital">⬇ Cenital</button><button id="v-tilt" aria-label="Vista 3D inclinada">◢ 3D</button><button id="v-hor" aria-label="Vista horizonte">➖ Horizonte</button><button id="v-n" aria-label="N: norte arriba">N ↑</button><button id="v-fire" aria-label="Centrar en el fuego">🔥</button>
     </div>
     <canvas id="syn" aria-label="Mapa sinóptico real: isobaras de presión a nivel del mar, temperatura a 2 m y viento a 10 m del modelo GFS sobre el centro peninsular"></canvas>
   </div>
@@ -62,7 +62,7 @@
 </section>
 
 <div class="g2">
-  <section class="card" aria-labelledby="h-am"><h2 id="h-am">🌡️ La masa de aire del día (GFS real, punto de inicio)</h2><div class="tw"><table><thead><tr><th>UTC</th><th>T</th><th>HR</th><th>Viento</th><th>Racha</th><th>Capa de mezcla</th><th>Densidad</th><th>Haines</th></tr></thead><tbody id="am"></tbody></table></div>
+  <section class="card" aria-labelledby="h-am"><h2 id="h-am">🌡️ La masa de aire del día (GFS real, punto de inicio)</h2><div class="tw"><table tabindex="0"><thead><tr><th>UTC</th><th>T</th><th>HR</th><th>Viento</th><th>Racha</th><th>Capa de mezcla</th><th>Densidad</th><th>Haines</th></tr></thead><tbody id="am"></tbody></table></div>
   <p class="m" style="font-size:13.5px">A las 15 UTC: 36 °C, 7 % de humedad, capa de mezcla de casi 2 km e <b>índice de Haines 6, el máximo</b>, con potencial de crecimiento dominado por la columna. El aire es un 15 % menos denso que el estándar. Por la noche el viento rola al noroeste y se calma.</p></section>
   <section class="card" aria-labelledby="h-val"><h2 id="h-val">📏 ¿Acierta el modelo? Comparado con la cicatriz real</h2><div id="val" style="font-size:14px"></div></section>
 </div>

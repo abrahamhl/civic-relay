@@ -212,7 +212,7 @@ const result = {
     note: 'If any raw mask is lost, numerical fit remains a reproducibility reference only. Do not claim operational predictive accuracy, lead-time or calibration.' },
   fuentes: FC.FIRE_SOURCES_REF, base: FC.REFERENCE_FIRES.map(({ id, nombre, pais, fecha, combustible, satelite, hechos, leccion }) => ({ id, nombre, pais, fecha, combustible, satelite, hechos, leccion })),
   progresion: prog,
-  entrenamiento: { puntos: points, loo: { n: loo.n, casos: loo.casos, scores: loo.scores, preds: loo.preds }, regla10Calibrada: { mu: cal.mu, sigma: cal.sigma, sigmaPred: cal.sigmaPred, n: cal.n, factorMediana: cal.factorMediana }, cobertura80: { cobertura: cov80.cobertura, n: cov80.n, filas: cov80.rows }, cobertura90: { cobertura: cov90.cobertura, n: cov90.n }, nistCamp },
+  entrenamiento: { puntos: points, loo: { n: loo.n, casos: loo.casos, scores: loo.scores, preds: loo.preds }, regla10Calibrada: { mu: cal.mu, sigma: cal.sigma, sigmaPred: cal.sigmaPred, n: cal.n, factorMediana: cal.factorMediana }, cobertura80: { cobertura: cov80.cobertura, n: cov80.n, filas: cov80.rows, calibracion: cov80.calibracion }, cobertura90: { cobertura: cov90.cobertura, n: cov90.n, calibracion: cov90.calibracion }, nistCamp },
   smv,
   aproximacion: approach, eatonDisparo: eatonTrig,
   paradise: { celdas: cellsSky.map((c, i) => ({ nombre: c.name, lenKm: c.lenKm, carriles: c.lanes, vfKmh: c.vfKmh, lat: c.lat, lon: c.lon, llegadaFuegoMin: Number.isFinite(fireAt[i]) ? Math.round(fireAt[i]) : null, cierreMin: cierres[i] })), t0: t0Camp, supuestos, escenarios: scenarios, ultimoAvisoSeguroMin: safe, ultimoAvisoSeguroContraflujoMin: safeContra },

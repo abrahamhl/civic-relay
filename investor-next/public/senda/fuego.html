@@ -35,8 +35,8 @@ ol.tl{padding-left:20px;margin:6px 0}ol.tl li{margin:4px 0}
     <p class="m" style="font-size:13px;margin:0">Estado tras la segunda pasada de satélite (18:30, minuto 210).</p>
     <div id="c-lv" class="crit"></div>
     <ul id="c-rs" class="m" style="font-size:14px;margin:6px 0"></ul>
-    <div class="tw"><table><thead><tr><th>Carretera</th><th>El fuego llega</th><th>Tramo</th><th>Propuesta</th></tr></thead><tbody id="c-rd"></tbody></table></div>
-    <div class="tw" style="margin-top:8px"><table><thead><tr><th>Pueblo</th><th>El fuego podría llegar</th></tr></thead><tbody id="c-tw"></tbody></table></div>
+    <div class="tw" tabindex="0"><table><thead><tr><th>Carretera</th><th>El fuego llega</th><th>Tramo</th><th>Propuesta</th></tr></thead><tbody id="c-rd"></tbody></table></div>
+    <div class="tw" tabindex="0" style="margin-top:8px"><table><thead><tr><th>Pueblo</th><th>El fuego podría llegar</th></tr></thead><tbody id="c-tw"></tbody></table></div>
     <p class="src">Estimación con el modelo elíptico y el viento medio. No incluye rachas, cambios de viento ni focos secundarios, que pueden adelantar mucho la llegada. Contra el viento el fuego avanza muy despacio, pero eso no hace segura la zona.</p>
     <div class="note">Criterio de SENDA para ordenar los avisos. La <b>situación operativa</b> oficial (0 a 3) la declara la dirección del plan INFOMA, según la Directriz básica (RD 893/2013). SENDA no dirige la extinción: propone datos y avisos al centro de mando.</div>
   </section>
@@ -71,8 +71,8 @@ ol.tl{padding-left:20px;margin:6px 0}ol.tl li{margin:4px 0}
   <div class="row"><label class="p" style="display:inline-grid;place-items:center;min-height:44px;padding:0 14px;border-radius:12px;cursor:pointer">📷 Foto + mi posición<input id="nc-photo" type="file" accept="image/*" capture="environment" hidden></label><button id="nc-add">Reporte sin foto aquí</button><button id="nc-demo">Escenario de prueba (simulación)</button><button id="nc-clear">Borrar reportes</button></div>
   <p id="nc-st" class="m" style="font-size:14px" aria-live="polite"></p>
   <div class="kv" id="nc-kv"></div>
-  <div class="tw" style="margin-top:8px"><table><thead><tr><th>Carretera</th><th>El frente llegaría</th><th>Propuesta</th></tr></thead><tbody id="nc-rd"></tbody></table></div>
-  <div class="tw" style="margin-top:8px"><table><thead><tr><th>Hora</th><th>Qué</th><th>Quién</th><th>Foto (huella)</th></tr></thead><tbody id="nc-ls"></tbody></table></div>
+  <div class="tw" tabindex="0" style="margin-top:8px"><table><thead><tr><th>Carretera</th><th>El frente llegaría</th><th>Propuesta</th></tr></thead><tbody id="nc-rd"></tbody></table></div>
+  <div class="tw" tabindex="0" style="margin-top:8px"><table><thead><tr><th>Hora</th><th>Qué</th><th>Quién</th><th>Foto (huella)</th></tr></thead><tbody id="nc-ls"></tbody></table></div>
   <p class="src">Motor <code>fire-nowcast.mjs</code>: dirección = media circular de los rumbos ponderada por la distancia; velocidad = regresión del avance frente al tiempo; forma con viento de Alexander (1985); contraste con la regla del 10 % (Cruz y Alexander 2019, <i>Fire</i> 2(2):19). Sin viento solo se estima la zona de cabeza. Las carreteras son las del caso de San Martín de Valdeiglesias. El corte de una carretera lo decide el mando; SENDA lo propone.</p>
 </section>
 
@@ -122,12 +122,12 @@ ol.tl{padding-left:20px;margin:6px 0}ol.tl li{margin:4px 0}
 
 <section class="card" style="margin-top:14px" aria-labelledby="h-s">
   <h2 id="h-s">🔌 Fuentes y modo de acceso</h2>
-  <div class="tw"><table><thead><tr><th>Fuente</th><th>Qué aporta</th><th>Latencia</th><th>Base legal</th><th>Acceso</th></tr></thead><tbody id="s-tb"></tbody></table></div>
+  <div class="tw" tabindex="0"><table><thead><tr><th>Fuente</th><th>Qué aporta</th><th>Latencia</th><th>Base legal</th><th>Acceso</th></tr></thead><tbody id="s-tb"></tbody></table></div>
 </section>
 
 <section class="card" style="margin-top:14px" aria-labelledby="h-a">
   <h2 id="h-a">🔗 Cómo se conecta: satélites, móviles, torres y coches</h2>
-  <div class="tw"><table><thead><tr><th>Entra</th><th>Se calcula en</th><th>Sale</th><th>Llega a</th></tr></thead><tbody>
+  <div class="tw" tabindex="0"><table><thead><tr><th>Entra</th><th>Se calcula en</th><th>Sale</th><th>Llega a</th></tr></thead><tbody>
     <tr><td><b>Satélites</b>: FIRMS (VIIRS/MODIS), Meteosat, Sentinel-2, EFFIS</td><td>Relé SENDA, que descarga y cachea para la zona</td><td>Perímetro, área, FRP y avance por pasada</td><td>Núcleo en cada teléfono, también sin red (paquete de zona)</td></tr>
     <tr><td><b>Móvil</b>: brújula, GPS, cámara (local) y barómetro</td><td>El propio teléfono</td><td>Rumbo, hora y posición redondeada</td><td>Malla de teléfonos → relé → fusión de rumbos</td></tr>
     <tr><td><b>Torres y cámaras</b> (convenio)</td><td>Puesto de vigilancia</td><td>Rumbo y hora</td><td>Fusión de rumbos con elipse de error</td></tr>

@@ -60,3 +60,7 @@ __pycache__/
 
 target/
 **/target/
+
+# Registro reservado de hallazgos (solo local y Drive privado; NUNCA al repo público)
+.reservado/
+investor-next/.claims-lint-*/

@@ -67,6 +67,48 @@ try {
   const bytesM = await decodeOn(her, await lastEmission(yo));
   await her.fill('#inbox', ''); await her.evaluate((b) => window.SENDA_MENSAJE.addBytes(Uint8Array.from(b)), bytesM);
   check('mensaje: pasa por sonido de un móvil a otro y se abre', /autenticidad verificada[\s\S]*Por sonido/.test(await open()));
+  // Acuse «¿le ha llegado?» (SNA1): un solo acuse confirma los 3 mensajes; sin acuse no hay ✓✓.
+  check('mensaje: sin acuse nada sale como entregado', (await yo.$$eval('#sent [data-state=DELIVERED]', (e) => e.length)) === 0 && (await yo.$$eval('#sent [data-state=PREPARED]', (e) => e.length)) === 3);
+  const ackLine = await her.textContent('#ack-line');
+  check('mensaje: el acuse cabe en una línea corta', /^SNA1 [A-Za-z0-9_-]{44}$/.test(ackLine), { chars: ackLine.length });
+  const ackBad = ackLine.slice(0, 30) + (ackLine[30] === 'A' ? 'B' : 'A') + ackLine.slice(31);
+  await yo.fill('#inbox', ackBad); await yo.click('#open'); await yo.waitForSelector('#opened [data-ack]');
+  check('mensaje: un acuse alterado no marca nada', (await yo.$$eval('#opened [data-ack=bad]', (e) => e.length)) === 1 && (await yo.$$eval('#sent [data-state=DELIVERED]', (e) => e.length)) === 0);
+  await yo.evaluate(() => { document.querySelector('#opened').innerHTML = ''; });
+  await yo.fill('#inbox', 'Su respuesta: ' + ackLine); await yo.click('#open'); await yo.waitForSelector('#opened [data-ack]');
+  check('mensaje: un solo acuse confirma los 3 mensajes (✓✓)', /nº 3, 2, 1/.test(await yo.textContent('#opened')) && (await yo.$$eval('#sent [data-state=DELIVERED]', (e) => e.length)) === 3);
+  // QR de pantalla a cámara: lo dibujado se rasteriza y jsQR lo lee igual (la cámara real no se prueba aquí).
+  const qrRoundTrip = (page, sel) => page.evaluate(async (sel) => {
+    const { decodeRgba } = await import('/senda/qr-io.mjs');
+    const svg = document.querySelector(sel + ' svg'); if (!svg) return null;
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    await img.decode();
+    const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 600); x.drawImage(img, 0, 0, 600, 600);
+    return decodeRgba(x.getImageData(0, 0, 600, 600).data, 600, 600);
+  }, sel);
+  await yo.click('#show-qr'); await yo.waitForSelector('#my-qr svg');
+  check('mensaje: el QR de emparejamiento se lee y da exactamente el código', (await qrRoundTrip(yo, '#my-qr')) === (await yo.textContent('#mycode')));
+  await her.waitForSelector('#ack-qr svg');
+  check('mensaje: el QR del acuse se lee y da exactamente la línea SNA1', (await qrRoundTrip(her, '#ack-qr')) === ackLine);
+  const routed = await her.evaluate((t) => [window.SENDA_MENSAJE_SCAN(t), document.querySelector('#peer-code').value === t, window.SENDA_MENSAJE_SCAN('https://ejemplo.invalid')], await yo.textContent('#mycode'));
+  check('mensaje: lo escaneado va a su sitio (código → emparejar; ajeno → nada)', routed[0] === 'PAIR' && routed[1] && routed[2] === null);
+  // Pérdida detectada por hueco: llega el nº 5 pero no el nº 4 → el 4 «se perdió»; reenviar lo cierra.
+  const sealOne = async (t) => { await yo.fill('#text', t); await yo.click('#seal'); await yo.waitForFunction((t) => document.querySelector('#sent')?.textContent.includes(t), t); return yo.$$eval('#frames code', (e) => e.map((x) => x.textContent)); };
+  await sealOne('Cuatro: se pierde'); const L5 = await sealOne('Cinco: llega');
+  await her.fill('#inbox', L5.join('\n')); await open();
+  const gapAck = await her.textContent('#ack-line');
+  await yo.evaluate(() => { document.querySelector('#opened').innerHTML = ''; });
+  await yo.fill('#inbox', gapAck); await yo.click('#open'); await yo.waitForSelector('#opened [data-ack]');
+  check('mensaje: el hueco en el acuse marca el nº 4 como perdido (no como «sin acuse»)', (await yo.getAttribute('#sent [data-sent-seq="4"]', 'data-state')) === 'LOST' && /Se perdieron por el camino: nº 4/.test(await yo.textContent('#opened')));
+  await yo.click('#sent button[data-resend="4"]');
+  const L4 = await yo.$$eval('#frames code', (e) => e.map((x) => x.textContent));
+  await her.fill('#inbox', L4.join('\n')); check('mensaje: el reenvío se abre en el otro móvil', /Cuatro: se pierde/.test(await open()));
+  await yo.evaluate(() => { document.querySelector('#opened').innerHTML = ''; });
+  await yo.fill('#inbox', await her.textContent('#ack-line')); await yo.click('#open'); await yo.waitForSelector('#opened [data-ack]');
+  check('mensaje: tras el reenvío, el nº 4 pasa a ✓✓', (await yo.getAttribute('#sent [data-sent-seq="4"]', 'data-state')) === 'DELIVERED');
+  await yo.click('#quick button[data-q="Estoy bien."]');
+  check('mensaje: la frase rápida «Estoy bien» rellena el texto', (await yo.inputValue('#text')) === 'Estoy bien.');
 
   /* ───── Avisos ───── */
   const rep = [];

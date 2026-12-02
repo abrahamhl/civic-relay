@@ -21,7 +21,7 @@
     <div>
       <div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><b id="r-cov">—</b><span>de lo que probablemente necesitarás</span></div><div><b id="r-used">—</b><span>ocupados</span></div><div><b id="r-hl">—</b><span>hasta que lo urgente pierde la mitad de su valor</span></div><div><b id="r-win">—</b><span>se recuperan en 30 s de conexión</span></div></div>
       <p class="m" style="font-size:14px">Cómo elige: cada contenido tiene un <b>valor</b> (utilidad × riesgo de tu zona) y una <b>frescura</b> que se reduce a la mitad cada cierto tiempo: horas para un aviso meteorológico, meses para un mapa. Con tu presupuesto de megas, SENDA resuelve una <b>mochila 0/1 exacta</b>. Lo esencial cabe en menos de 200 MB; 1 GB cubre más del 95 % del valor. En una ventana corta de conexión (30 s en una cima, un satélite, un vecino con Wi-Fi) se actualiza primero lo que más valor recupera por mega.</p>
-      <div class="tw"><table><thead><tr><th>Contenido</th><th>MB</th><th>Valor</th></tr></thead><tbody id="r-tb"></tbody></table></div>
+      <div class="tw" tabindex="0"><table><thead><tr><th>Contenido</th><th>MB</th><th>Valor</th></tr></thead><tbody id="r-tb"></tbody></table></div>
     </div>
   </div>
 </section>
@@ -47,7 +47,7 @@
     <h2 id="h-b">📍 Adónde ir para que salga el mensaje</h2>
     <canvas id="cv-reb" aria-label="Valle con antenas que se apagan con las horas, huellas de cobertura de los vecinos y los puntos de rebote ordenados por tiempo esperado hasta enviar"></canvas>
     <div class="row"><label class="m" style="flex:1">Horas desde el corte: <b id="b-hv">5</b> <input type="range" id="b-h" min="0" max="12" step="0.5" value="5" aria-label="Horas desde el corte de luz"></label></div>
-    <div class="tw"><table><thead><tr><th>Opción</th><th>P(señal)</th><th>Andando</th><th>Tiempo esperado</th></tr></thead><tbody id="b-tb"></tbody></table></div>
+    <div class="tw" tabindex="0"><table><thead><tr><th>Opción</th><th>P(señal)</th><th>Andando</th><th>Tiempo esperado</th></tr></thead><tbody id="b-tb"></tbody></table></div>
     <p class="m" style="font-size:14px">Mientras hay red, cada móvil anota dónde tuvo señal y cuánta: son las <b>huellas de cobertura</b>. Sin red, SENDA las cruza con el mapa abierto de antenas y con cuánto aguanta cada una sin luz. Las huellas de una misma antena no se cuentan como independientes. Después calcula la ruta a pie con la función de Tobler y elige el menor <b>tiempo esperado hasta enviar</b>, con el satélite como alternativa.</p>
   </section>
 </div>

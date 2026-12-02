@@ -15,6 +15,21 @@ import { b64, unb64 } from './b64.mjs';
 import { verifyCredential, isCoordinatorRole } from './roles.mjs';
 
 const subtle = globalThis.crypto.subtle;
+
+/**
+ * Interruptor de seguridad (auditoría 2026-11-30, SEC-02/SEC-04/PRIV-03).
+ * Mientras no exista una PKI institucional con anclas incluidas en la compilación, cualquiera puede
+ * crear un «organismo» y pedir a un usuario que pegue su ancla. Por eso las órdenes remotas
+ * (sirena, baliza, barrido Wi-Fi, informe de posición) quedan APAGADAS en las superficies públicas
+ * y solo se activan en laboratorio con `?lab=1` en la URL. La lógica de verificación sigue
+ * intacta y probada para el laboratorio y los tests.
+ */
+export const REMOTE_COMMANDS_PUBLIC_ENABLED = false;
+export function remoteCommandsEnabled({ search = globalThis.location?.search ?? '' } = {}) {
+  if (REMOTE_COMMANDS_PUBLIC_ENABLED) return true;
+  try { return new URLSearchParams(search).get('lab') === '1'; } catch { return false; }
+}
+export const REMOTE_COMMANDS_DISABLED_TEXT = 'Órdenes remotas desactivadas: función de laboratorio hasta que existan credenciales institucionales verificables. Ábrela con ?lab=1 solo para pruebas.';
 const enc = new TextEncoder();
 
 export const ACTIONS = Object.freeze({

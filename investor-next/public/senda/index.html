@@ -16,19 +16,20 @@
 <header class="top">
   <div class="brand">
     <img src="/senda/icon.svg" alt="" width="28" height="28">
-    <div><b>SENDA</b><small>Campo · Sin red</small></div>
+    <div><b>SENDA</b><small>Funciona sin red</small></div>
   </div>
   <div class="status" data-legacy-nav>
-    <a class="back-app" href="/senda/app" title="Volver al portal de módulos y guías">‹ Inicio App</a>
-    <button type="button" class="guide-btn" data-senda-guide aria-label="Cómo usar esta pantalla">? Guía</button>
+    <a class="back-app" href="/senda/app" title="Volver al inicio de la app">‹ Inicio</a>
+    <button type="button" class="guide-btn" data-senda-guide aria-label="Ayuda: qué es esta pantalla y qué probar">Ayuda</button>
     <span id="net" class="pill">…</span>
-    <span id="sw" class="pill">…</span>
+    <span id="sw" class="pill" title="Estado del modo sin conexión">…</span>
   </div>
 </header>
 
 <main id="main">
   <section id="onboard" class="view" hidden>
     <h1>Mensajes que encuentran camino</h1>
+    <p class="first-link"><a href="/senda/primera-vez">¿Aún no sabes qué es SENDA? Míralo en 2 minutos y haz una prueba sin riesgo →</a></p>
     <p class="lead">SENDA funciona <b>sin Internet, sin cobertura y sin servidores</b>. Crea tu identidad en este móvil en 10 segundos para enviar auxilio o hablar con tu gente por Bluetooth, sonido, archivo o red.</p>
     <div class="steps3">
       <div class="step-tile"><span class="step-n">1</span><b>Clave solo en tu móvil</b><span>Nace en este dispositivo y nadie más la tiene.</span></div>
@@ -42,10 +43,11 @@
       <p class="fine" style="margin-bottom:0">Guardado localmente en IndexedDB. Sin cuentas, sin teléfonos ni correos en servidores.</p>
     </div>
   </section>
+  <script src="/senda/onboard-hint.js"></script>
 
   <section id="home" class="view" hidden>
     <div class="card me">
-      <div><small class="fine">Identidad activa en este móvil</small><h2 id="me-name"></h2><code id="me-fp"></code></div>
+      <div><small class="fine">Identidad activa en este móvil</small><h2 id="me-name"></h2><details class="fine"><summary>Código de tu identidad</summary><code id="me-fp"></code></details></div>
       <a class="btn" href="/senda/app">Ver todos los módulos</a>
     </div>
 

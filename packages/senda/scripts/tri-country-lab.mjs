@@ -43,6 +43,9 @@ import { syncWithRelay, syncAllRelays } from '../src/relay-client.mjs';
 import { packRich, unpackRich } from '../src/message-media.mjs';
 import { packCall, callToText, callFromText, unpackCall } from '../src/sdp-compact.mjs';
 
+/** Auditoría P2-6: el rol de pasarela exige token; en el laboratorio es una credencial sintética declarada. */
+const LAB_INFRA_TOKEN = 'lab-gateway-token-SIMULATION';
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 /** @param {ReturnType<typeof createRelay>} relay */
@@ -60,9 +63,9 @@ function gitInfo() {
 }
 
 async function startTopology({ pushOnIngest = false, peerIntervalMs = 60_000 } = {}) {
-  const se = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'senda-lab-se-')), pushOnIngest, peerIntervalMs });
-  const nl = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'senda-lab-nl-')), pushOnIngest, peerIntervalMs });
-  const es = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'senda-lab-es-')), pushOnIngest, peerIntervalMs });
+  const se = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'senda-lab-se-')), pushOnIngest, peerIntervalMs, infraTokens: [LAB_INFRA_TOKEN] });
+  const nl = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'senda-lab-nl-')), pushOnIngest, peerIntervalMs, infraTokens: [LAB_INFRA_TOKEN] });
+  const es = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'senda-lab-es-')), pushOnIngest, peerIntervalMs, infraTokens: [LAB_INFRA_TOKEN] });
   const [uSE, uNL, uES] = await Promise.all([listen(se), listen(nl), listen(es)]);
   // Cadena SE ⇄ NL ⇄ ES: el relé SE no conoce al de ES; el sobre cruza dos federaciones.
   se.federation.peers.push(uNL);
@@ -163,7 +166,7 @@ async function gatewayFlow({ topology, now, log, scenario, immediatePickup, retu
   });
 
   // 2) Pasarela SE → relé SE (la pasarela sí tiene enlace troncal).
-  const up1 = await syncWithRelay({ store: sGwSe, url: topology.uSE, role: 'gateway' });
+  const up1 = await syncWithRelay({ store: sGwSe, url: topology.uSE, role: 'gateway', token: LAB_INFRA_TOKEN });
   assert(up1.ok, `pasarela SE no pudo subir: ${up1.error}`);
   log.add({
     scenario, phase: 'GATEWAY_UPLINK', from: 'gateway-se', to: 'relay-se', bearer: 'HTTP_LOCALHOST',
@@ -208,7 +211,7 @@ async function gatewayFlow({ topology, now, log, scenario, immediatePickup, retu
 
   // 4) Pasarela NL (la misma o una distinta, da igual) → Abraham.
   const sGwNl = createBundleStore({ owner: `gateway-nl-${scenario}` });
-  const down = await syncWithRelay({ store: sGwNl, url: topology.uNL, role: 'gateway' });
+  const down = await syncWithRelay({ store: sGwNl, url: topology.uNL, role: 'gateway', token: LAB_INFRA_TOKEN });
   assert(down.ok, `pasarela NL no pudo bajar: ${down.error}`);
   assert.equal(down.downloaded, 2, 'la pasarela debe bajar los dos sobres');
   log.add({
@@ -266,10 +269,10 @@ async function gatewayFlow({ topology, now, log, scenario, immediatePickup, retu
 
   // 5) Recibo ida y vuelta: Abraham → pasarela NL → relé NL → federación → pasarela SE → Jorge.
   await syncPairCapture(sAbr, sGwNl, { now: now + 2000 });
-  const up2 = await syncWithRelay({ store: sGwNl, url: topology.uNL, role: 'gateway' });
+  const up2 = await syncWithRelay({ store: sGwNl, url: topology.uNL, role: 'gateway', token: LAB_INFRA_TOKEN });
   assert(up2.ok, `recibo no pudo subir: ${up2.error}`);
   await topology.nl.federateOnce();
-  const down2 = await syncWithRelay({ store: sGwSe, url: topology.uSE, role: 'gateway' });
+  const down2 = await syncWithRelay({ store: sGwSe, url: topology.uSE, role: 'gateway', token: LAB_INFRA_TOKEN });
   assert(down2.ok, `recibo no pudo bajar: ${down2.error}`);
   await syncPairCapture(sGwSe, sJorge, { now: now + 3000 });
   const receiptVerified = ids.every((id) => sJorge.summary().receipts.includes(id)) && ids.every((id) => !sJorge.has(id));
@@ -314,7 +317,7 @@ async function relayFailoverFlow({ topology, now, log }) {
     note: 'BLE/QR simulado; Jorge sigue sin red',
   });
   const dead = 'http://127.0.0.1:1';
-  const up = await syncAllRelays({ store: sGwSe, urls: [dead, topology.uNL], role: 'gateway' });
+  const up = await syncAllRelays({ store: sGwSe, urls: [dead, topology.uNL], role: 'gateway', token: LAB_INFRA_TOKEN });
   assert.equal(up.okCount, 1, 'debe bastar el relé NL');
   assert.equal(up.results[0].ok, false, 'el relé SE debe estar caído');
   assert.equal(up.results[1].ok, true, 'el relé NL debe responder');
@@ -326,7 +329,7 @@ async function relayFailoverFlow({ topology, now, log }) {
     uploaded: up.results[1].uploaded,
     note: 'el relé SE no responde; la pasarela usa el relé NL directamente (basta uno)',
   });
-  const down = await syncWithRelay({ store: sGwNl, url: topology.uNL, role: 'gateway' });
+  const down = await syncWithRelay({ store: sGwNl, url: topology.uNL, role: 'gateway', token: LAB_INFRA_TOKEN });
   assert.equal(down.ok, true, down.error);
   assert.ok(sGwNl.has(id), 'la pasarela debe bajar el sobre de esta prueba');
   log.add({
@@ -341,8 +344,8 @@ async function relayFailoverFlow({ topology, now, log }) {
   const { opened, rich } = await openRich({ recipient: abraham, envelope: env, now: now + 1000 });
   await sAbr.acceptReceipt(opened.receipt, { now: now + 1000 });
   await syncPairCapture(sAbr, sGwNl, { now: now + 2000 });
-  await syncWithRelay({ store: sGwNl, url: topology.uNL, role: 'gateway' });
-  const back = await syncWithRelay({ store: sGwSe, url: topology.uNL, role: 'gateway' });
+  await syncWithRelay({ store: sGwNl, url: topology.uNL, role: 'gateway', token: LAB_INFRA_TOKEN });
+  const back = await syncWithRelay({ store: sGwSe, url: topology.uNL, role: 'gateway', token: LAB_INFRA_TOKEN });
   assert.equal(back.ok, true, back.error);
   await syncPairCapture(sGwSe, sJorge, { now: now + 3000 });
   const receiptVerified = sJorge.summary().receipts.includes(id) && !sJorge.has(id);
@@ -386,7 +389,7 @@ async function pushLatencyFlow({ now, log }) {
     });
 
     const t0 = Date.now();
-    const up = await syncWithRelay({ store: sGwSe, url: R.uSE, role: 'gateway', clientId: 'push-gw-se' });
+    const up = await syncWithRelay({ store: sGwSe, url: R.uSE, role: 'gateway', token: LAB_INFRA_TOKEN, clientId: 'push-gw-se' });
     assert.equal(up.ok, true, up.error);
     const atNL = await until(() => R.nl.store.has(id), 3000);
     const federationLatencyMs = Date.now() - t0;
@@ -400,7 +403,7 @@ async function pushLatencyFlow({ now, log }) {
       note: 'el relé empuja al ingerir; no se llamó a federateOnce',
     });
 
-    const down = await syncWithRelay({ store: sGwNl, url: R.uNL, role: 'gateway', clientId: 'push-gw-nl' });
+    const down = await syncWithRelay({ store: sGwNl, url: R.uNL, role: 'gateway', token: LAB_INFRA_TOKEN, clientId: 'push-gw-nl' });
     assert.equal(down.ok, true, down.error);
     const h2 = await syncPairCapture(sGwNl, sAbr, { now });
     const env = h2.bForMe.find((e) => e.header.id === id);
@@ -417,14 +420,14 @@ async function pushLatencyFlow({ now, log }) {
     });
 
     const t1 = Date.now();
-    const upReceipt = await syncWithRelay({ store: sGwNl, url: R.uNL, role: 'gateway', clientId: 'push-gw-nl' });
+    const upReceipt = await syncWithRelay({ store: sGwNl, url: R.uNL, role: 'gateway', token: LAB_INFRA_TOKEN, clientId: 'push-gw-nl' });
     assert.equal(upReceipt.ok, true, upReceipt.error);
     const cleared = await until(() => !R.se.store.has(id), 3000);
     const receiptLatencyMs = Date.now() - t1;
     assert.equal(cleared, true, 'el acuse debe cruzar por push y borrar la copia en SE');
     assert.ok(receiptLatencyMs < 1000, `push de recibo demasiado lento: ${receiptLatencyMs} ms`);
 
-    await syncWithRelay({ store: sGwSe, url: R.uSE, role: 'gateway', clientId: 'push-gw-se' });
+    await syncWithRelay({ store: sGwSe, url: R.uSE, role: 'gateway', token: LAB_INFRA_TOKEN, clientId: 'push-gw-se' });
     await syncPairCapture(sGwSe, sJorge, { now: now + 3000 });
     const receiptVerified = sJorge.summary().receipts.includes(id) && !sJorge.has(id);
     assert.equal(receiptVerified, true);

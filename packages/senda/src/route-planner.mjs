@@ -27,27 +27,45 @@ export const MODES = Object.freeze({
 });
 export const LIMITS = Object.freeze({
   travelTime: 'no disponible: los datos no traen velocidades',
-  oneway: 'no disponible: los datos no traen sentido único; la ruta puede ir contra dirección en calles de un solo sentido',
+  oneway: 'solo se respeta si la vía trae `oneway` (yes/1/true o -1); vías sin ese dato se tratan como doble sentido y la ruta lo declara (onewayUnknownWays)',
 });
 /** Parámetro del algoritmo de alternativas (no es un dato del mundo): cuánto se encarecen los tramos ya usados. */
 export const ALT_PENALTY = 1.6;
 
-/** Grafo no dirigido a partir de {coords:[[lon,lat]], ways:[{n:[idx], hw, name}]}. */
+/** Sentido de circulación OSM: 1 = sentido de los nodos, -1 = contrario, 0 = doble, null = desconocido. */
+export function onewayOf(way) {
+  if (!way || !('oneway' in way)) return null;
+  const v = way.oneway;
+  if (v === true || v === 1 || v === 'yes' || v === '1' || v === 'true') return 1;
+  if (v === -1 || v === '-1' || v === 'reverse') return -1;
+  if (v === false || v === 0 || v === 'no' || v === '0' || v === 'false') return 0;
+  return null;
+}
+
+/**
+ * Grafo a partir de {coords:[[lon,lat]], ways:[{n:[idx], hw, name, oneway?}]}.
+ * Auditoría P2-4: en coche se respeta `oneway` cuando la vía lo trae (antes siempre doble sentido).
+ * A pie y en bici se mantiene doble sentido (el sentido único OSM afecta a vehículos).
+ */
 export function buildGraph(net, mode = 'car') {
   const m = MODES[mode];
   if (!m) throw new Error(`modo desconocido: ${mode}`);
   const adj = new Map();
   const add = (a, b, w, way) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push({ to: b, w, way }); };
+  let onewayUnknownWays = 0;
   net.ways.forEach((way, wi) => {
     if (!m.allowed.has(way.hw)) return;
+    const dir = mode === 'car' ? onewayOf(way) : 0;
+    if (mode === 'car' && dir === null) onewayUnknownWays++;
     for (let i = 1; i < way.n.length; i++) {
       const a = way.n[i - 1], b = way.n[i];
       if (a === b) continue;
       const w = haversineM(net.coords[a], net.coords[b]);
-      add(a, b, w, wi); add(b, a, w, wi);
+      if (dir !== -1) add(a, b, w, wi);
+      if (dir !== 1) add(b, a, w, wi);
     }
   });
-  return { coords: net.coords, ways: net.ways, adj, mode };
+  return { coords: net.coords, ways: net.ways, adj, mode, onewayUnknownWays };
 }
 
 export function nearestNode(g, p) {

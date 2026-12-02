@@ -1,0 +1,472 @@
+WEBVTT
+
+1
+00:00:00.600 --> 00:00:04.952
+April 2025. The Iberian
+Peninsula loses power.
+
+2
+00:00:05.302 --> 00:00:09.227
+Phones still show coverage,
+but messages do not go out.
+
+3
+00:00:09.577 --> 00:00:13.311
+Masts hold on with their batteries,
+and switch off one by one.
+
+4
+00:00:13.661 --> 00:00:16.669
+Everyday apps need the Internet to send.
+
+5
+00:00:17.019 --> 00:00:20.560
+And just when it is needed
+most, communication breaks.
+
+6
+00:00:20.910 --> 00:00:22.873
+SENDA is built for that moment.
+
+7
+00:00:24.473 --> 00:00:27.182
+Behind every emergency, the same pattern.
+
+8
+00:00:27.532 --> 00:00:30.177
+The network falls after
+the event, not during it.
+
+9
+00:00:30.527 --> 00:00:34.069
+The official alert travels over the
+mobile network: exactly what fails.
+
+10
+00:00:34.419 --> 00:00:38.685
+The public data that could warn us
+exists, but is rarely cross-checked.
+
+11
+00:00:39.035 --> 00:00:43.089
+And a phone that does not answer is not
+a victim: it is a phone without a path.
+
+12
+00:00:43.439 --> 00:00:48.260
+Phones already carry radios, mics and
+sensors. What is missing is software.
+
+13
+00:00:49.860 --> 00:00:52.655
+SENDA is software. Not another
+mast, not another network.
+
+14
+00:00:53.005 --> 00:00:56.055
+It turns whatever is still
+alive into an emergency channel.
+
+15
+00:00:56.405 --> 00:01:01.248
+The plan this month: real phones in
+Spain, Sweden, Germany, the Netherlands.
+
+16
+00:01:02.848 --> 00:01:05.088
+First module: the encrypted message.
+
+17
+00:01:05.438 --> 00:01:08.809
+You write and press send. It
+does not wait for coverage.
+
+18
+00:01:09.159 --> 00:01:12.380
+It is encrypted on your own
+phone, with keys born on it.
+
+19
+00:01:12.730 --> 00:01:15.418
+Only the person it is
+addressed to can open it.
+
+20
+00:01:15.768 --> 00:01:20.205
+It stays sealed and queued, ready to
+leave by the first path that appears.
+
+21
+00:01:20.555 --> 00:01:24.246
+Sending it needs no SIM, no
+data and no saved networks.
+
+22
+00:01:24.596 --> 00:01:28.308
+Delivery does need a path. That
+is where the engineering begins.
+
+23
+00:01:29.908 --> 00:01:32.703
+SENDA echoes through any bounce point.
+
+24
+00:01:33.053 --> 00:01:37.149
+One step away, sound or a QR code.
+At tens of metres, Bluetooth.
+
+25
+00:01:37.499 --> 00:01:41.680
+A stranger with data can lend their uplink
+without being able to read anything.
+
+26
+00:01:42.030 --> 00:01:46.147
+An open Wi-Fi or a volunteer’s
+phone uploads the sealed envelope.
+
+27
+00:01:46.497 --> 00:01:49.527
+A travelling person can
+carry it hand to hand.
+
+28
+00:01:49.877 --> 00:01:54.143
+On arrival, a signed receipt erases
+the copies still circulating.
+
+29
+00:01:54.493 --> 00:01:58.419
+Four reach rings, from one metre to
+the whole planet, in a single engine.
+
+30
+00:02:00.019 --> 00:02:04.136
+We never bet on one channel: every
+message is cut into fragments.
+
+31
+00:02:04.486 --> 00:02:09.030
+Reed-Solomon adds spares: ten
+are sent and any six are enough.
+
+32
+00:02:09.380 --> 00:02:13.092
+The fragments leave at once
+over every available path.
+
+33
+00:02:13.442 --> 00:02:15.639
+If one path dies, the others are enough.
+
+34
+00:02:15.989 --> 00:02:20.469
+The plan computes its delivery odds
+and states where they come from.
+
+35
+00:02:20.819 --> 00:02:25.001
+Until that probability is measured in
+the field, it is declared a simulation.
+
+36
+00:02:25.351 --> 00:02:28.828
+This month’s trials will replace
+assumptions with measurements.
+
+37
+00:02:30.428 --> 00:02:34.140
+This is a real recording of the
+app, with two phones side by side.
+
+38
+00:02:34.490 --> 00:02:38.778
+They pair once, the message is encrypted
+and travels as a single line of text.
+
+39
+00:02:39.128 --> 00:02:42.392
+The other phone opens it and
+checks that nobody changed it.
+
+40
+00:02:42.742 --> 00:02:46.070
+Here the line was passed by
+hand: this is not a field trial.
+
+41
+00:02:47.670 --> 00:02:51.958
+Between countries, physics rules:
+a bridge is needed somewhere.
+
+42
+00:02:52.308 --> 00:02:56.767
+Each end only has to pass a gateway at
+some point, even at different times.
+
+43
+00:02:57.117 --> 00:03:00.679
+Each country’s relays pass the envelopes
+on without being able to open them.
+
+44
+00:03:01.029 --> 00:03:05.317
+We verified it in the lab, with
+real relays on a single computer.
+
+45
+00:03:05.667 --> 00:03:09.251
+And the audit found a bug that
+would have broken it on the phone.
+
+46
+00:03:09.601 --> 00:03:14.999
+Android’s network filter blocked
+the relay. Fixed: 39 checks.
+
+47
+00:03:15.349 --> 00:03:19.978
+With no bridge, SENDA does not pretend:
+it keeps the envelope and waits.
+
+48
+00:03:20.328 --> 00:03:24.189
+That is the field trial planned
+for this month, in four countries.
+
+49
+00:03:25.789 --> 00:03:30.461
+A mountain does not block radio
+completely. The wave bends over the ridge.
+
+50
+00:03:30.811 --> 00:03:35.462
+That is diffraction; SENDA computes it
+over terrain. This one is illustrative.
+
+51
+00:03:35.812 --> 00:03:40.164
+A ridge sixty metres above the line
+between two points ten kilometres apart
+
+52
+00:03:40.514 --> 00:03:45.101
+costs about 22 decibels at 868 megahertz.
+
+53
+00:03:45.451 --> 00:03:49.504
+Knowing the loss tells you where
+a relay up high restores the link.
+
+54
+00:03:51.104 --> 00:03:55.584
+Second module, the SOS: I am fine,
+I need help, or I am trapped.
+
+55
+00:03:55.934 --> 00:04:00.585
+Whoever lends their connection can accept
+SOS only, and ask it for less computation.
+
+56
+00:04:00.935 --> 00:04:05.073
+Third module, the hazard report:
+a neighbour sees a flooded street.
+
+57
+00:04:05.423 --> 00:04:08.709
+They report it with their
+position, and the report is signed.
+
+58
+00:04:09.059 --> 00:04:12.771
+Reports from the same place are
+grouped into a single incident.
+
+59
+00:04:13.121 --> 00:04:16.897
+They are cross-checked against public
+sources and prioritised by severity.
+
+60
+00:04:17.247 --> 00:04:21.940
+And they go out as CAP 1.2, the
+alert format agencies already use.
+
+61
+00:04:22.290 --> 00:04:25.362
+Marked as an exercise
+until an agreement exists.
+
+62
+00:04:25.712 --> 00:04:28.699
+SENDA prepares the
+decision. A person signs it.
+
+63
+00:04:30.299 --> 00:04:34.928
+Real recording: a neighbour reports
+a flooded street, signed and located.
+
+64
+00:04:35.278 --> 00:04:39.054
+The Centre verifies the signatures
+and discards duplicates and fakes.
+
+65
+00:04:39.404 --> 00:04:41.943
+And puts whoever is trapped first.
+
+66
+00:04:42.293 --> 00:04:44.917
+The reports in this
+recording are test data.
+
+67
+00:04:46.517 --> 00:04:50.079
+For an agency, what convinces
+is an operator screen.
+
+68
+00:04:50.429 --> 00:04:55.101
+This is the decision room, with public
+layers from the 2024 DANA floods.
+
+69
+00:04:55.451 --> 00:05:00.081
+Provenance and integrity in plain sight,
+and the CAP ready for a person to sign.
+
+70
+00:05:01.681 --> 00:05:05.926
+No single server: between countries,
+federated relays not yet deployed.
+
+71
+00:05:06.276 --> 00:05:09.348
+The more people use it, the
+denser the mesh will be.
+
+72
+00:05:09.698 --> 00:05:14.114
+It reads open sources: earthquakes from
+USGS and EMSC, disasters from GDACS,
+
+73
+00:05:14.464 --> 00:05:18.837
+weather warnings from MeteoAlarm
+and DGT traffic in DATEX II.
+
+74
+00:05:19.187 --> 00:05:24.521
+At the wheel, hazards ahead are
+checked against DGT and V16 beacons.
+
+75
+00:05:24.871 --> 00:05:29.521
+Sources that copy each other never
+count as independent confirmation.
+
+76
+00:05:29.871 --> 00:05:32.986
+It is the layer on top: it
+touches nobody’s systems.
+
+77
+00:05:34.586 --> 00:05:37.551
+Measuring with a phone
+demands mathematical honesty.
+
+78
+00:05:37.901 --> 00:05:42.061
+The scanner locates radio emitters by
+signal strength, time of flight and echo.
+
+79
+00:05:42.411 --> 00:05:46.955
+Every position carries its ninety-five
+per cent confidence region.
+
+80
+00:05:47.305 --> 00:05:51.743
+The audit found that the region used
+an approximation of Snedecor’s F.
+
+81
+00:05:52.093 --> 00:05:58.663
+With five points, the exact threshold
+is 199.5; the approximation gave 15.
+
+82
+00:05:59.013 --> 00:06:04.155
+The regions came out too small. Now
+the formula is exact and tested.
+
+83
+00:06:04.505 --> 00:06:10.521
+Unsourced values, like an
+assumed −74 dBm, were removed.
+
+84
+00:06:10.871 --> 00:06:13.601
+Where there is no measurement,
+the app says: not measured.
+
+85
+00:06:15.201 --> 00:06:19.297
+On the road, the same logic: a crash,
+and nearby witnesses who confirm.
+
+86
+00:06:19.647 --> 00:06:23.658
+Nobody decides for the driver,
+and every confirmation is audited.
+
+87
+00:06:24.008 --> 00:06:27.656
+The 112 service receives a
+cross-checked case, and it decides.
+
+88
+00:06:29.256 --> 00:06:35.059
+Every change is machine-checked:
+1349 core tests passing.
+
+89
+00:06:35.409 --> 00:06:42.193
+On 1 December 2026, several AI
+agents audited the app in parallel.
+
+90
+00:06:42.543 --> 00:06:47.236
+A guided first run, readable maps, exact
+calibration and every page reviewed.
+
+91
+00:06:47.586 --> 00:06:50.765
+And the defence vault is now
+separated from the civilian app.
+
+92
+00:06:51.115 --> 00:06:54.763
+What is missing, we say: there is
+not a single field measurement yet.
+
+93
+00:06:55.113 --> 00:06:59.486
+No agreement with 112, no
+independent security audit.
+
+94
+00:06:59.836 --> 00:07:04.295
+December is for exactly that: real
+phones, four countries, signed evidence.
+
+95
+00:07:05.895 --> 00:07:08.284
+SENDA. So that no message is lost.
+
+96
+00:07:08.634 --> 00:07:12.645
+Start with the first-run guide,
+at the address on screen.

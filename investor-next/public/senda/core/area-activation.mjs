@@ -36,7 +36,8 @@ export const SURFACE_ACCESS = Object.freeze({
 
 /**
  * Registro de fuentes de la superficie. `module`: dónde está implementado en el núcleo o en SENDA LIVE.
- * `status`: LIVE (funciona hoy), NEEDS_HARDWARE, NEEDS_KEY, NEEDS_AGREEMENT, NOT_ALLOWED.
+ * `status`: LIVE (funciona hoy y `module` existe en el repo), NEEDS_KEY, NEEDS_AGREEMENT, NEEDS_HARDWARE
+ * (falta receptor o puente físico), NOT_ALLOWED. Un test exige que todo LIVE apunte a un fichero real.
  */
 export const SURFACE_SOURCES = Object.freeze([
   { id: 'SENDA_PHONES', what: 'Teléfonos SENDA en la zona: recuento agregado, estado, batería, barómetro, sirena, baliza', access: 'SENDA_CONSENTED', latencyS: 5, module: 'remote-command.mjs', status: 'LIVE' },
@@ -49,8 +50,8 @@ export const SURFACE_SOURCES = Object.freeze([
   { id: 'SENTINEL_SCENES', what: 'Última escena Sentinel-1/2 sobre el área (metadatos y miniatura)', access: 'PUBLIC_OPEN', latencyS: 86400, module: 'STAC de Copernicus (pendiente)', status: 'NEEDS_KEY' },
   { id: 'FIRMS_HOTSPOTS', what: 'Focos de calor VIIRS/MODIS de la última pasada', access: 'PUBLIC_KEY', latencyS: 10800, module: 'NASA FIRMS (MAP_KEY pendiente)', status: 'NEEDS_KEY' },
   { id: 'AEMET_STATIONS', what: 'Observaciones de estaciones meteorológicas oficiales', access: 'PUBLIC_KEY', latencyS: 3600, module: 'AEMET OpenData (clave gratuita pendiente)', status: 'NEEDS_KEY' },
-  { id: 'ADSB_AIS_REMOTEID', what: 'Aeronaves (ADS-B), buques (AIS) y drones (Remote ID) que emiten su posición en abierto', access: 'PASSIVE_BROADCAST', latencyS: 1, module: 'receptor SDR / Open Drone ID (no incluido)', status: 'NEEDS_HARDWARE' },
-  { id: 'MESHTASTIC_PUBLIC', what: 'Nodos LoRa Meshtastic que publican posición o telemetría en el canal público', access: 'PASSIVE_BROADCAST', latencyS: 30, module: 'puente Meshtastic (no incluido)', status: 'NEEDS_HARDWARE' },
+  { id: 'ADSB_AIS_REMOTEID', what: 'Aeronaves (ADS-B), buques (AIS) y drones (Remote ID) que emiten su posición en abierto', access: 'PASSIVE_BROADCAST', latencyS: 1, module: 'receptor SDR / Open Drone ID (no implementado)', status: 'NEEDS_HARDWARE' },
+  { id: 'MESHTASTIC_PUBLIC', what: 'Nodos LoRa Meshtastic que publican posición o telemetría en el canal público', access: 'PASSIVE_BROADCAST', latencyS: 30, module: 'puente Meshtastic (no implementado)', status: 'NEEDS_HARDWARE' },
   { id: 'V16_BEACONS', what: 'Balizas V16 de vehículos detenidos (DGT 3.0)', access: 'AGREEMENT', latencyS: 100, module: 'drive-cases.mjs (v16Fusion)', status: 'NEEDS_AGREEMENT' },
   { id: 'CONNECTED_CARS', what: 'Datos de coches conectados (temperatura, lluvia, ABS, airbag) vía fabricante con consentimiento (Ley de Datos UE) o Data for Road Safety', access: 'AGREEMENT', latencyS: 60, module: 'vehicle-link.mjs', status: 'NEEDS_AGREEMENT' },
   { id: 'WIND_FARM_SCADA', what: 'Anemómetro y estado de aerogeneradores', access: 'AGREEMENT', latencyS: 60, module: 'convenio con el operador eólico', status: 'NEEDS_AGREEMENT' },
@@ -108,7 +109,7 @@ export function scanSurface({ center, radiusKm, now = Date.now(), inventory = {}
  * Decide una petición del operador sobre la superficie.
  * @param {{sourceId?:string, kind?:keyof FORBIDDEN_REQUESTS|'COMMAND_SENDA_PHONES'|'READ'}} request
  * @param {{verifiedInstitution?:boolean, orgKind?:string, agreements?:string[], keys?:string[]}} actor
- * @returns {{decision:'ALLOW'|'NEEDS_AGREEMENT'|'NEEDS_KEY'|'DENY', reason:string}}
+ * @returns {{decision:'ALLOW'|'NEEDS_AGREEMENT'|'NEEDS_KEY'|'NEEDS_HARDWARE'|'DENY', reason:string}}
  */
 export function authorizeSurfaceRequest(request, actor = {}) {
   if (request.kind && FORBIDDEN_REQUESTS[request.kind]) return { decision: 'DENY', reason: FORBIDDEN_REQUESTS[request.kind] };
@@ -119,6 +120,7 @@ export function authorizeSurfaceRequest(request, actor = {}) {
   }
   const src = SURFACE_SOURCES.find((s) => s.id === request.sourceId);
   if (!src) return { decision: 'DENY', reason: `Fuente desconocida: ${request.sourceId}` };
+  if (src.status === 'NEEDS_HARDWARE') return { decision: 'NEEDS_HARDWARE', reason: `No implementado: ${src.module}. Ninguna lectura disponible.` };
   if (src.access === 'AGREEMENT') {
     return (actor.agreements ?? []).includes(src.id)
       ? { decision: 'ALLOW', reason: 'Convenio vigente con el operador.' }

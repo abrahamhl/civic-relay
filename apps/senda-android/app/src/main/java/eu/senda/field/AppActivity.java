@@ -125,6 +125,8 @@ public final class AppActivity extends Activity {
 
     // ── Buzón Bluetooth cercano (móvil a móvil, también en modo avión con el Bluetooth encendido) ──
     private String[] btPerms() {
+        if (Build.VERSION.SDK_INT >= 33) // + Wi-Fi cercano: necesario para medir distancia por tiempo de vuelo (Wi-Fi RTT)
+            return new String[] { Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.NEARBY_WIFI_DEVICES };
         return Build.VERSION.SDK_INT >= 31
                 ? new String[] { Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE }
                 : new String[] { Manifest.permission.ACCESS_FINE_LOCATION };
@@ -449,6 +451,15 @@ public final class AppActivity extends Activity {
             return o.toString();
         }
         /** «Señales a tu alrededor»: Wi-Fi + Bluetooth cercanos, sin nombres ni direcciones → window.sendaRadio(json). */
+        /** Laboratorio de administrador: identificadores reales en el barrido (solo en este móvil). */
+        @JavascriptInterface public void radioLab(boolean on) { if (radio == null) radio = new RadioScan(AppActivity.this); radio.lab = on; }
+        /** Eco GATT a un aparato visto (laboratorio): conecta sin emparejar, mide y desconecta. */
+        @JavascriptInterface public void gattEcho(String id) {
+            runOnUiThread(() -> withBt(() -> {
+                if (radio == null) radio = new RadioScan(AppActivity.this);
+                radio.gattEcho(id, o -> web.post(() -> web.evaluateJavascript("window.sendaEcho&&window.sendaEcho(" + o + ")", null)));
+            }));
+        }
         @JavascriptInterface public void radioScan() {
             runOnUiThread(() -> withBt(() -> {
                 if (radio == null) radio = new RadioScan(AppActivity.this);

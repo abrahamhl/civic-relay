@@ -1,5 +1,6 @@
 import type { CameraRecord } from '../types';
 import { ProvenanceChip } from './ProvenanceChip';
+import { selectableRowProps } from '../data/freshness.mjs';
 
 export function CameraIntelligence({
   cameras,
@@ -71,6 +72,7 @@ export function CameraIntelligence({
                 <tr
                   key={camera.id}
                   onClick={() => onSelect(camera)}
+                  {...selectableRowProps(() => onSelect(camera), false)}
                   style={{
                     cursor: 'pointer',
                     background: camera.id === selectedId ? 'rgba(63,224,196,0.07)' : undefined,

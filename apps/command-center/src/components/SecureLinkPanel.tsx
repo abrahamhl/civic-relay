@@ -109,19 +109,20 @@ export function SecureLinkPanel() {
     });
   };
 
-  const acknowledge = () => {
+  const acknowledge = async () => {
     if (!outboxRef.current) return;
     const next = outboxRef.current.pending()[0];
     if (!next) {
       setOutboxState((prev) => ({ ...prev, status: 'Nada pendiente de acuse' }));
       return;
     }
-    outboxRef.current.ack(next.id, { by: 'peer-demo' });
+    // Auditoría P1-2: aquí no hay par real; el acuse se registra como SIMULACIÓN local y no cuenta como recepción.
+    await outboxRef.current.ack(next.id, { by: 'peer-demo', simulated: true });
     const stats = outboxRef.current.stats();
     setOutboxState({
       queued: stats.QUEUED,
       acked: stats.ACKNOWLEDGED,
-      status: 'Acuse explícito del par registrado',
+      status: `SIMULACIÓN: acuse local (no es un recibo del par) · ${stats.SIMULATED_ACK} simulados`,
     });
   };
 
@@ -232,7 +233,7 @@ export function SecureLinkPanel() {
               Encolar offline
             </button>
             <button type="button" onClick={acknowledge}>
-              Acusar recibo del par
+              Simular acuse (local, no es del par)
             </button>
           </div>
         </div>
@@ -254,7 +255,7 @@ export function SecureLinkPanel() {
             <span className="v">{outboxState.queued} pendientes</span>
           </div>
           <div>
-            <span className="k">Acuses</span>
+            <span className="k">Recibos verificados del par</span>
             <span className="v">{outboxState.acked}</span>
           </div>
           <div>

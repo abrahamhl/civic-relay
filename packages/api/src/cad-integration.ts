@@ -12,11 +12,14 @@ export interface CADTicket {
   ticketId: string;
   incidentType: string;
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  /** Auditoría P2-1: sin ubicación aportada es `null`, nunca `0,0` (que sería un punto real en el golfo de Guinea). */
   location: {
     latitude: number;
     longitude: number;
     address?: string;
-  };
+  } | null;
+  /** Todo ticket de MockCADSystem es simulado: no hay CAD real detrás. */
+  basis: 'SIMULATION' | 'EXTERNAL_CAD';
   reportedAt: string;
   updatedAt?: string;
   source: 'CIVIC_RELAY' | '112_CALL' | 'MANUAL';
@@ -39,11 +42,14 @@ export function messageToCADTicket(message: MessageEnvelope): CADTicket {
     ticketId: `CR-${message.id.substring(0, 8)}`,
     incidentType: message.payloadType,
     priority: message.priority,
-    location: {
-      latitude: message.approximateLocation?.lat || 0,
-      longitude: message.approximateLocation?.lon || 0,
-      address: (message.payload as any).address || 'Unknown',
-    },
+    location: message.approximateLocation
+      ? {
+          latitude: message.approximateLocation.lat,
+          longitude: message.approximateLocation.lon,
+          ...(typeof message.payload.address === 'string' ? { address: message.payload.address } : {}),
+        }
+      : null,
+    basis: 'SIMULATION',
     reportedAt: message.createdAt,
     source: 'CIVIC_RELAY',
     callerInfo: {

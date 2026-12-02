@@ -33,7 +33,7 @@ for (const m of MODULES) {
       let best = null, bestA = 0;
       for (const e of els) { const r = e.getBoundingClientRect(); const a = Math.min(r.width, 412) * Math.min(r.height, 700); if (r.width >= 200 && r.height >= 120 && a > bestA && getComputedStyle(e).visibility !== 'hidden') { best = e; bestA = a; } }
       if (!best) return null;
-      best.scrollIntoView({ block: 'center' }); const r = best.getBoundingClientRect();
+      best.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = best.getBoundingClientRect(); // instantáneo: con scroll-behavior:smooth la medida saldría antes de desplazarse
       return { y: Math.max(0, r.top + r.height / 2 - 170) };
     });
     await pg.waitForTimeout(box ? 1200 : 0);

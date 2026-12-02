@@ -16,7 +16,7 @@ const C = {
     tag: 'SENDA · Sistema de Enrutamiento de Emergencia por canales alternativos',
     h1: 'Cuando cae la red, el mensaje sigue su camino.',
     lead: 'SENDA es la capa que coordina todo lo que puede mover un mensaje de emergencia: teléfonos cercanos, sonido, LoRa, satélite (con módem o mensajero satelital; el satélite directo al móvil aún no se ofrece en España ni en Países Bajos), drones y la red que quede en pie. Cifrado de extremo a extremo, abre en modo avión y no necesita servidores.',
-    viaje: 'Cómo llega un mensaje sin cobertura', redundancia: 'Redundancia con plazo · cálculo exacto', para112: 'Para el 112 · capa de evidencia', europa: '10 casos para Europa · defensa y protección civil', sala: 'Sala de decisión (DANA real)', explain: 'Entender SENDA en 6 escenas', open: 'Abrir SENDA Campo', easy: 'Modo fácil (3 botones)', red: 'Red y satélites', proof: 'Verificación técnica',
+    viaje: 'Cómo llega un mensaje sin cobertura', redundancia: 'Redundancia con plazo · cálculo exacto', p112: 'Para el 112 · capa de evidencia', europa: '10 casos para Europa', medir: 'Cómo mide: avisos DGT, radar 3D y eco', sinred: 'Sin red: alertas, ayuda y relé sin cobertura ni SIM', sala: 'Sala de decisión (DANA real)', explain: 'Entender SENDA en 6 escenas', open: 'Abrir SENDA Campo', easy: 'Modo fácil (3 botones)', red: 'Red y satélites', proof: 'Verificación técnica',
     broadcastT: 'Especial Informativo: La Red de Emergencia que Defiende Vidas y Soberanía',
     broadcastMeta: '20:11 UTC · Formato Telediario · Locución Femenina (bf_emma / ef_dora) · Subtítulos ES / EN / NL',
     broadcastNote: 'Reportaje basado en hechos documentados de la DANA de Valencia (octubre 2024), el incendio de Bejís y el accidente múltiple de la A-12 en los Países Bajos (las fuentes de cada dato están en el repositorio). Las escenas de propagación y de malla son simulaciones calculadas por el núcleo de SENDA y se presentan como tales. SENDA genera formatos estándar (CAP 1.2, DATEX II); no tiene certificaciones oficiales.',
@@ -27,7 +27,7 @@ const C = {
     roleDevT: 'Modo Desarrollador & Ingeniería (60 s)',
     roleDevDesc: 'Física de propagación (ITU-R P.838, P.526), códigos Reed-Solomon, cifrado WebCrypto y cientos de pruebas automáticas sobre el núcleo de código abierto.',
     roleCitT: 'Modo Ciudadano & Evacuación (60 s)',
-    roleCitDesc: 'Diseñada para seguir funcionando sin cobertura una vez instalada (app Android o web guardada): mensajes cifrados que viajan como texto, avisos de peligro y 3 botones claros. La entrega entre dos móviles sin red está implementada y probada en laboratorio; la validación física en campo sigue pendiente.',
+    roleCitDesc: 'Diseñada para seguir funcionando sin cobertura una vez instalada (app Android o web guardada; pruebas de campo pendientes), mensajes cifrados que viajan como texto por cualquier vía, avisos de peligro con medida y 3 botones claros.',
     reelsT: 'Reels Verticales 9:16 para Redes Sociales',
     reelsLead: 'Píldoras audiovisuales en alta resolución y formato vertical para divulgación en TikTok, Instagram Reels, YouTube Shorts y X.',
     reel1T: 'Apagón Black-Sky',
@@ -72,7 +72,7 @@ const C = {
       ['🔥', 'Incendio: avisar antes de que caiga la antena', 'Avance del fuego con viento y pendiente, cruzado con las antenas: hasta cuándo se puede avisar por la red móvil y por qué canal después.', '/senda/incendio'],
       ['🛤️', 'Vigilancia ferroviaria', 'Escalones en circuitos de vía (patrón Adamuz), geometría de vía con móviles, curvas sin supervisión y muros con lluvia.', '/senda/via'],
       ['👁️', 'Ver lo que no se ve', 'Probabilidad calibrada de personas por vivienda fusionando respuestas, teléfonos, wifi y golpes; «≥98 %» solo con dos fuentes.', '/senda/edificios'],
-      ['📞', 'Llamadas sin Internet (en pruebas)', 'Voz y chat cifrados entre dos teléfonos sin operador ni servidor: el arranque de la llamada (80–110 bytes) viaja por sonido en menos de 10 segundos. Validado en navegador; la validación física entre móviles sigue pendiente. Si no os alcanzáis, otro teléfono repite la voz (cadena de voz).', '/senda/llamada'],
+      ['📞', 'Llamada en red local', 'Voz y chat cifrados entre dos teléfonos en la misma red local, sin servidor: el arranque de la llamada (80–110 bytes) puede viajar por sonido. Probado en navegador; sin pruebas de campo. La cadena de voz por otros teléfonos está en investigación.', '/senda/llamada'],
       ['📡', 'Censo radio con dron', 'Personas por planta sin entrar: el dron escucha el Bluetooth de los teléfonos y SENDA cuenta dispositivos pese a las direcciones aleatorias, con margen honesto y sin identificar a nadie.', '/senda/dron'],
       ['🧭', 'Arquitectura del sistema', 'Sensores y radios → portadores → núcleo en el teléfono → apps → destinos. Seis escenarios animados y el estado real de cada pieza.', '/senda/arquitectura'],
       ['🔋', 'Batería de Internet', 'Reserva de red en el teléfono (hasta ~1 GB elegido por valor y frescura), biblioteca común entre vecinos y adónde ir para que salga el mensaje.', '/senda/reserva'],
@@ -81,7 +81,7 @@ const C = {
       ['🇳🇱', 'España → Países Bajos', 'El mismo núcleo en toda la UE: 112 y DATEX II comunes; en Países Bajos, cruces rojas sobre los carriles, puentes móviles y avisos en neerlandés.', '/senda/paises'],
       ['🛣️', 'Infraestructura de la DGT', 'Paneles, cámaras, aforos y balizas V16: lo que los organismos viales publican se suma a SENDA, y DGT 3.0 por convenio dentro del marco legal DATEX II.', '/senda/dgt'],
       ['🎥', 'Visión de tráfico (vídeo real)', 'Vehículos detectados y seguidos en vídeo real: conteo por sentido, distancia, tiempo hasta alcanzarlos y contactos de la calzada contraria. Solo salen números.', '/senda/trafico'],
-      ['🚗', 'Coches, cámaras y fuego', 'Cámaras oficiales de Caltrans y TfL contadas de verdad, satélite GOES y un modelo de tráfico por celdas con filtro de Kalman: cuándo avisar, qué tramo cerrar y cómo ver un atasco minutos antes. En Eaton 2025 habría avisado horas antes.', '/senda/evacuacion'],
+      ['🚗', 'Coches, cámaras y fuego', 'Cámaras oficiales de Caltrans y TfL contadas de verdad, satélite GOES y un modelo de tráfico por celdas con filtro de Kalman: cuándo avisar, qué tramo cerrar y cómo ver un atasco minutos antes. Modelo sin validación retrospectiva independiente.', '/senda/evacuacion'],
       ['📚', 'Incendios de referencia', '14 incendios reales con fuentes, 7 reconstruidos con satélite NOAA: velocidad del frente medida, validación fuera de muestra y la incertidumbre real que usan los avisos.', '/senda/referencias'],
       ['🌪️', 'Incendio en 3D con datos reales', 'Terreno Copernicus, Sentinel-2 y el modelo GFS del día: viento 3D sobre el relieve, pluma que aspira aire, humo y pavesas, cámaras con oclusión y coches como estación meteorológica. Vista cenital, inclinada u horizontal.', '/senda/fuego3d'],
       ['🔥', 'Seguimiento de incendio', 'Torres, cámaras y la brújula del móvil sitúan la columna; el satélite mide el perímetro y el avance; meteorología del incendio, criticidad, carreteras a cortar y avisos a los coches. Caso real: M-501, julio de 2026.', '/senda/fuego'],
@@ -109,7 +109,7 @@ const C = {
     tag: 'SENDA · Emergency routing over alternative channels',
     h1: 'When the network falls, the message finds its way.',
     lead: 'SENDA is the layer that coordinates everything that can carry an emergency message: nearby phones, sound, LoRa, satellite (via a modem or satellite messenger; direct-to-phone satellite is not yet offered in Spain or the Netherlands), drones and whatever network still stands. End-to-end encrypted, opens in airplane mode and needs no servers.',
-    viaje: 'How a message reaches someone with no signal (Spanish)', redundancia: 'Deadline redundancy · exact calculation', para112: 'For 112 · evidence layer', europa: '10 cases for Europe · defence and civil protection', sala: 'Decision room (real 2024 flood, Spanish)', explain: 'SENDA explained in 6 scenes (Spanish)', open: 'Open SENDA Field', easy: 'Easy mode (3 buttons)', red: 'Network & satellites', proof: 'Technical verification',
+    viaje: 'How a message reaches someone with no signal (Spanish)', redundancia: 'Deadline redundancy · exact calculation', p112: 'For 112 · evidence layer (Spanish)', europa: '10 European cases (Spanish)', medir: 'How it measures: road alerts, 3D radio radar, echo (Spanish)', sinred: 'No network: alerts, help and relay without coverage or SIM (Spanish)', sala: 'Decision room (real 2024 flood, Spanish)', explain: 'SENDA explained in 6 scenes (Spanish)', open: 'Open SENDA Field', easy: 'Easy mode (3 buttons)', red: 'Network & satellites', proof: 'Technical verification',
     broadcastT: 'Breaking News Special: The Emergency Network Defending Lives and Sovereignty',
     broadcastMeta: '20:11 UTC · Broadcast News Format · Female Narration (bf_emma / ef_dora) · Subtitles ES / EN / NL',
     broadcastNote: 'Report based on documented facts from the Valencia floods (October 2024), the Bejís wildfire and the A-12 pile-up in the Netherlands (sources for each figure are in the repository). Propagation and mesh scenes are simulations computed by the SENDA core and are presented as such. SENDA produces standard formats (CAP 1.2, DATEX II); it holds no official certifications.',
@@ -120,7 +120,7 @@ const C = {
     roleDevT: 'Developer & Engineering Mode (60 s)',
     roleDevDesc: 'Propagation physics (ITU-R P.838, P.526), Reed-Solomon codes, WebCrypto encryption and hundreds of automated tests on the open-source core.',
     roleCitT: 'Citizen & Evacuation Mode (60 s)',
-    roleCitDesc: 'Designed to keep working without coverage once installed (Android app or saved web app): encrypted messages that travel as text, hazard reports and 3 clear buttons. Delivery between two phones with no network is implemented and lab-tested; physical field validation is still pending.',
+    roleCitDesc: 'Designed to keep working without coverage once installed (Android app or saved web app; field tests pending), encrypted messages that travel as text over any channel, hazard reports with measurements and 3 clear buttons.',
     reelsT: 'Vertical 9:16 Reels for Social Media',
     reelsLead: 'High-resolution vertical media clips optimized for TikTok, Instagram Reels, YouTube Shorts and X.',
     reel1T: 'Black-Sky Grid Failure',
@@ -165,7 +165,7 @@ const C = {
       ['🔥', 'Wildfire: warn before the mast burns', 'Fire spread with wind and slope, crossed with phone masts: until when the mobile network can warn, and which channel to use after.', '/senda/incendio'],
       ['🛤️', 'Rail watch', 'Track-circuit steps (Adamuz pattern), track geometry from phones, unsupervised curves and walls under heavy rain.', '/senda/via'],
       ['👁️', 'Seeing the unseen', 'Calibrated probability of people per flat fusing replies, phones, Wi-Fi and knocks; “≥98 %” only with two sources.', '/senda/edificios'],
-      ['📞', 'Calls without Internet (in validation)', 'Encrypted voice and chat between two phones with no carrier or server: the call setup (80–110 bytes) travels by sound in under 10 seconds. Browser-tested; physical validation between phones is still pending. If you can’t reach each other, another phone relays the voice (voice chain).', '/senda/llamada'],
+      ['📞', 'Local-network call', 'Encrypted voice and chat between two phones on the same local network, with no server: the call setup (80–110 bytes) can travel by sound. Tested in the browser; no field tests yet. Relaying voice through other phones is still research.', '/senda/llamada'],
       ['📡', 'Drone radio census', 'People per floor without going inside: the drone listens to phones’ Bluetooth and SENDA counts devices despite random addresses, with an honest margin and no identities.', '/senda/dron'],
       ['🧭', 'System architecture', 'Sensors and radios → bearers → on-phone core → apps → recipients. Six animated scenarios and the real status of every piece.', '/senda/arquitectura'],
       ['🔋', 'Internet battery', 'A network reserve inside the phone (up to ~1 GB chosen by value and freshness), a shared library between neighbours and where to go so the message gets out.', '/senda/reserva'],
@@ -174,7 +174,7 @@ const C = {
       ['🇳🇱', 'Spain → Netherlands', 'The same core across the EU: 112 and DATEX II are shared; in the Netherlands, red crosses over lanes, movable bridges and alerts in Dutch.', '/senda/paises'],
       ['🛣️', 'DGT roadside infrastructure', 'Message signs, cameras, traffic counters and V16 beacons: what transport agencies publish feeds SENDA, and DGT 3.0 by agreement within the DATEX II legal framework.', '/senda/dgt'],
       ['🎥', 'Traffic vision (real video)', 'Vehicles detected and tracked in real video: counts by direction, distance, time to reach them and contacts from the opposite carriageway. Only numbers leave.', '/senda/trafico'],
-      ['🚗', 'Cars, cameras and fire', 'Official Caltrans and TfL cameras actually counted, GOES satellite and a cell transmission traffic model with a Kalman filter: when to warn, which section to close and how to see a jam minutes earlier. In Eaton 2025 it would have warned hours earlier.', '/senda/evacuacion'],
+      ['🚗', 'Cars, cameras and fire', 'Official Caltrans and TfL cameras actually counted, GOES satellite and a cell transmission traffic model with a Kalman filter: when to warn, which section to close and how to see a jam minutes earlier. Model without independent retrospective validation.', '/senda/evacuacion'],
       ['📚', 'Reference wildfires', '14 real fires with sources, 7 reconstructed with NOAA satellites: measured front speed, out-of-sample validation and the real uncertainty used by warnings.', '/senda/referencias'],
       ['🌪️', 'Wildfire in 3D with real data', 'Copernicus terrain, Sentinel-2 and the GFS model of the day: 3D wind over the relief, a plume that draws air in, smoke and embers, cameras with terrain occlusion and cars as a weather station. Top-down, tilted or horizon view.', '/senda/fuego3d'],
       ['🔥', 'Wildfire tracking', 'Lookout towers, cameras and the phone compass locate the smoke column; satellites measure the perimeter and spread; fire weather, criticality, roads to close and warnings to cars. Real case: M-501, July 2026.', '/senda/fuego'],
@@ -202,7 +202,7 @@ const C = {
     tag: 'SENDA · Noodroutering via alternatieve kanalen',
     h1: 'Als het netwerk uitvalt, vindt het bericht zijn weg.',
     lead: 'SENDA is de laag die alles coördineert wat een noodbericht kan vervoeren: telefoons in de buurt, geluid, LoRa, satelliet (via een modem of satellietberichtapparaat; satelliet rechtstreeks naar de telefoon wordt in Spanje en Nederland nog niet aangeboden), drones en het netwerk dat nog overeind staat. End-to-end versleuteld, opent in vliegtuigmodus en heeft geen servers nodig.',
-    viaje: 'Hoe een bericht iemand zonder bereik bereikt (Spaans)', redundancia: 'Deadline-redundantie · exacte berekening', para112: 'Voor 112 · bewijslaag', europa: '10 cases voor Europa · defensie en civiele bescherming', sala: 'Beslissingsruimte (echte overstroming, Spaans)', explain: 'SENDA uitgelegd in 6 scènes (Spaans)', open: 'SENDA Field openen', easy: 'Eenvoudige modus (3 knoppen)', red: 'Netwerk & satellieten', proof: 'Technische verificatie',
+    viaje: 'Hoe een bericht iemand zonder bereik bereikt (Spaans)', redundancia: 'Deadline-redundantie · exacte berekening', p112: 'Voor 112 · bewijskracht (Spaans)', europa: '10 Europese cases (Spaans)', medir: 'Hoe het meet: verkeersmeldingen, 3D-radioradar, echo (Spaans)', sinred: 'Zonder netwerk: waarschuwingen, hulp en relay zonder bereik of simkaart (Spaans)', sala: 'Beslissingsruimte (echte overstroming, Spaans)', explain: 'SENDA uitgelegd in 6 scènes (Spaans)', open: 'SENDA Field openen', easy: 'Eenvoudige modus (3 knoppen)', red: 'Netwerk & satellieten', proof: 'Technische verificatie',
     broadcastT: 'Speciale Nieuwsuitzending: Het Noodnetwerk dat Levens en Soevereiniteit Verdedigt',
     broadcastMeta: '20:11 UTC · Journaalformat · Vrouwelijke Voice-over (bf_emma / ef_dora) · Ondertitels ES / EN / NL',
     broadcastNote: 'Reportage gebaseerd op gedocumenteerde feiten over de overstromingen in Valencia (oktober 2024), de bosbrand in Bejís en het kettingongeval op de A-12 in Nederland (bronnen per gegeven staan in de repository). Verspreidings- en meshscènes zijn simulaties berekend door de SENDA-kern en worden ook zo gepresenteerd. SENDA levert standaardformaten (CAP 1.2, DATEX II); het heeft geen officiële certificeringen.',
@@ -213,7 +213,7 @@ const C = {
     roleDevT: 'Ontwikkelaars- & Ingenieursmodus (60 s)',
     roleDevDesc: 'Propagatiefysica (ITU-R P.838, P.526), Reed-Solomon-codes, WebCrypto-versleuteling en honderden automatische tests op de opensourcekern.',
     roleCitT: 'Burgers- & Evacuatiemodus (60 s)',
-    roleCitDesc: 'Ontworpen om zonder dekking te blijven werken zodra hij is geïnstalleerd (Android-app of opgeslagen webapp): versleutelde berichten, gevaarmeldingen en 3 duidelijke knoppen. Levering tussen twee telefoons zonder netwerk is geïmplementeerd en in het lab getest; fysieke veldvalidatie staat nog open.',
+    roleCitDesc: 'Ontworpen om zonder dekking te blijven werken zodra hij is geïnstalleerd (Android-app of opgeslagen webapp; veldtests nog niet gedaan), versleutelde berichten die als tekst via elk kanaal reizen, gevaarmeldingen met metingen en 3 duidelijke knoppen.',
     reelsT: 'Verticale 9:16 Reels voor Sociale Media',
     reelsLead: 'Audiovisuele snippets in hoge resolutie en verticaal formaat voor verspreiding op TikTok, Instagram Reels, YouTube Shorts en X.',
     reel1T: 'Black-Sky Stroomuitval',
@@ -258,7 +258,7 @@ const C = {
       ['🔥', 'Natuurbrand: waarschuwen voordat de mast brandt', 'Vuurverspreiding met wind en helling, gekruist met gsm-masten: tot wanneer het mobiele netwerk kan waarschuwen en via welk kanaal daarna.', '/senda/incendio'],
       ['🛤️', 'Spoorbewaking', 'Sprongen in spoorstroomcircuits (Adamuz-patroon), spoorgeometrie via telefoons, bochten zonder bewaking en muren bij zware regen.', '/senda/via'],
       ['👁️', 'Zien wat je niet ziet', 'Gekalibreerde kans op mensen per woning uit antwoorden, telefoons, wifi en kloppen; “≥98 %” alleen met twee bronnen.', '/senda/edificios'],
-      ['📞', 'Bellen zonder internet', 'Versleutelde spraak en chat tussen twee telefoons zonder provider of server: de gespreksopbouw (80–110 bytes) gaat in minder dan 10 seconden via geluid. Bereiken jullie elkaar niet, dan geeft een andere telefoon de stem door (spraakketen).', '/senda/llamada'],
+      ['📞', 'Bellen via lokaal netwerk', 'Versleutelde spraak en chat tussen twee telefoons op hetzelfde lokale netwerk, zonder server: de gespreksopbouw (80–110 bytes) kan via geluid. Getest in de browser; nog geen veldtests. Spraak doorgeven via andere telefoons is nog onderzoek.', '/senda/llamada'],
       ['📡', 'Radiotelling met drone', 'Mensen per verdieping zonder naar binnen te gaan: de drone luistert naar Bluetooth van telefoons en SENDA telt apparaten ondanks willekeurige adressen, met eerlijke marge en zonder identiteiten.', '/senda/dron'],
       ['🧭', 'Systeemarchitectuur', 'Sensoren en radio’s → dragers → kern op de telefoon → apps → ontvangers. Zes geanimeerde scenario’s en de echte status van elk onderdeel.', '/senda/arquitectura'],
       ['🔋', 'Internetbatterij', 'Een netwerkreserve in de telefoon (tot ~1 GB gekozen op waarde en actualiteit), een gedeelde bibliotheek tussen buren en waar je heen moet zodat het bericht verstuurd wordt.', '/senda/reserva'],
@@ -267,7 +267,7 @@ const C = {
       ['🇳🇱', 'Spanje → Nederland', 'Dezelfde kern in de hele EU: 112 en DATEX II zijn gedeeld; in Nederland rode kruisen boven rijstroken, beweegbare bruggen en meldingen in het Nederlands.', '/senda/paises'],
       ['🛣️', 'Infrastructuur van de DGT', 'Matrixborden, camera’s, telpunten en V16-bakens: wat verkeersdiensten publiceren voedt SENDA, en DGT 3.0 via een overeenkomst binnen het wettelijk kader van DATEX II.', '/senda/dgt'],
       ['🎥', 'Verkeersbeeld (echte video)', 'Voertuigen gedetecteerd en gevolgd in echte video: tellingen per richting, afstand, tijd tot inhalen en tegenliggers op de andere rijbaan. Alleen getallen gaan eruit.', '/senda/trafico'],
-      ['🚗', 'Auto’s, camera’s en vuur', 'Officiële camera’s van Caltrans en TfL echt geteld, GOES-satelliet en een celtransmissiemodel met Kalmanfilter: wanneer waarschuwen, welk wegvak afsluiten en een file minuten eerder zien. Bij Eaton 2025 had het uren eerder gewaarschuwd.', '/senda/evacuacion'],
+      ['🚗', 'Auto’s, camera’s en vuur', 'Officiële camera’s van Caltrans en TfL echt geteld, GOES-satelliet en een celtransmissiemodel met Kalmanfilter: wanneer waarschuwen, welk wegvak afsluiten en een file minuten eerder zien. Model zonder onafhankelijke validatie achteraf.', '/senda/evacuacion'],
       ['📚', 'Referentiebranden', '14 echte branden met bronnen, 7 gereconstrueerd met NOAA-satellieten: gemeten frontsnelheid, validatie buiten de steekproef en de echte onzekerheid voor waarschuwingen.', '/senda/referencias'],
       ['🌪️', 'Bosbrand in 3D met echte data', 'Copernicus-terrein, Sentinel-2 en het GFS-model van die dag: 3D-wind over het reliëf, een rookpluim die lucht aanzuigt, rook en vliegvuur, camera’s met afscherming door het terrein en auto’s als weerstation.', '/senda/fuego3d'],
       ['🔥', 'Bosbrand volgen', 'Uitkijktorens, camera’s en het kompas van de telefoon bepalen de rookkolom; satellieten meten de omtrek en de voortgang; brandweer, ernst, af te sluiten wegen en waarschuwingen aan auto’s. Echte casus: M-501, juli 2026.', '/senda/fuego'],
@@ -317,8 +317,10 @@ export default function SendaHome({ locale }: { locale: Locale }) {
           <a className="sh-btn ghost" href="/senda/radar">{c.radar}</a>
           <a className="sh-btn ghost" href="/senda/sala">{c.sala}</a>
           <a className="sh-btn ghost" href="/senda/viaje">{c.viaje}</a>
+          <a className="sh-btn ghost" href="/senda/medir">{c.medir}</a>
+          <a className="sh-btn ghost" href="/senda/sinred">{c.sinred}</a>
           <a className="sh-btn ghost" href="/senda/redundancia">{c.redundancia}</a>
-          <a className="sh-btn ghost" href="/senda/112">{c.para112}</a>
+          <a className="sh-btn ghost" href="/senda/112">{c.p112}</a>
           <a className="sh-btn ghost" href="/senda/europa">{c.europa}</a>
           <a className="sh-btn ghost" href="/senda">{c.open}</a>
           <a className="sh-btn ghost" href="/senda">{c.easy}</a>

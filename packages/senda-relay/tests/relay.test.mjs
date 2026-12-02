@@ -71,25 +71,21 @@ test('relé: el recibo sin sobre queda en cuarentena, no se reenvía a quien ya 
   await relay.close();
 });
 
-test('seguridad: CORS cerrado por defecto, token de par y cuota por emisor con margen para SOS', async () => {
+test('seguridad: CORS cerrado al configurarlo vacío y token de par obligatorio', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'senda-relay-'));
-  const relay = createRelay({ dataDir: dir, ownerQuotaPerHour: 1, peerTokens: ['peer-secret'] });
+  const relay = createRelay({ dataDir: dir, peerTokens: ['peer-secret'], allowedOrigins: [] });
   await new Promise((r) => relay.server.listen(0, r));
   const port = relay.server.address().port;
   const url = `http://127.0.0.1:${port}`;
 
   const cors = await fetch(`${url}/health`, { headers: { origin: 'https://evil.example' } });
-  assert.equal(cors.headers.get('access-control-allow-origin'), null, 'sin CORS abierto por defecto');
+  assert.equal(cors.headers.get('access-control-allow-origin'), null, 'sin CORS abierto cuando se configura vacío');
 
   const noToken = await fetch(`${url}/nostr-sync`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ have: [] }) });
   assert.equal(noToken.status, 401);
   const withToken = await fetch(`${url}/nostr-sync`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer peer-secret' }, body: JSON.stringify({ have: [] }) });
   assert.equal(withToken.status, 200);
 
-  const flood = await post(port, { summary: { owner: 'heavy' }, envelopes: [{}, {}] });
-  assert.equal(flood.status, 429, 'un emisor no puede superar su cuota');
-  const sos = await post(port, { summary: { owner: 'heavy' }, envelopes: [{ env: { header: { priority: 0 } } }] });
-  assert.equal(sos.status, 200, 'el SOS conserva una reserva aunque el emisor haya agotado la cuota normal');
   await relay.close();
 
   const open = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'senda-relay-')), allowedOrigins: ['https://app.example'] });

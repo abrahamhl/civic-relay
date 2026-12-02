@@ -1,16 +1,16 @@
 {
-  "core": 1309,
-  "coreTotal": 1309,
+  "core": 1349,
+  "coreTotal": 1349,
   "defense": 23,
-  "relay": 14,
-  "web": 175,
-  "sha": "262322808ff9692de73955e4a48a3236be89290c",
-  "generatedAt": "2026-11-30T23:09:10.323Z",
+  "relay": 18,
+  "web": 177,
+  "sha": "bc8065d228d763e41a756069d68b3316027be265",
+  "generatedAt": "2026-12-01T19:42:35.755Z",
   "evidenceKind": "BUILD_EXECUTED_SOFTWARE_TESTS",
   "suites": {
     "core": {
-      "tests": 1309,
-      "pass": 1309,
+      "tests": 1349,
+      "pass": 1349,
       "fail": 0,
       "skipped": 0,
       "exitCode": 0
@@ -23,23 +23,27 @@
       "exitCode": 0
     },
     "relay": {
-      "tests": 16,
-      "pass": 14,
+      "tests": 18,
+      "pass": 18,
       "fail": 0,
-      "skipped": 2,
+      "skipped": 0,
       "exitCode": 0
     },
     "web": {
-      "tests": 176,
-      "pass": 175,
+      "tests": 177,
+      "pass": 177,
       "fail": 0,
-      "skipped": 1,
+      "skipped": 0,
       "exitCode": 0
     }
   },
   "notRunInBuild": [
     {
       "file": "packages/senda/tests/copiloto-ui.test.mjs",
+      "reason": "requires a real browser (Chrome); executed in GitHub CI, not in this build"
+    },
+    {
+      "file": "packages/senda/tests/primera-vez-ui.test.mjs",
       "reason": "requires a real browser (Chrome); executed in GitHub CI, not in this build"
     }
   ],

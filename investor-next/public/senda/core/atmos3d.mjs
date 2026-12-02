@@ -61,17 +61,25 @@ export function hainesIndex({ t950, t850, t700, t500, td850, td700 }, variant = 
 export function gfsProfile(time, grid, lat, lon) {
   const { lats, lons } = grid, f = time.fields;
   const fi = (lon - lons[0]) / (lons[1] - lons[0]), fj = (lats[0] - lat) / (lats[0] - lats[1]);
+  // Auditoría P2-3: fuera de la rejilla los pesos bilineales salían de [0,1] y se EXTRAPOLABA en silencio.
+  const EPS = 1e-9;
+  if (!(fi >= -EPS && fi <= lons.length - 1 + EPS && fj >= -EPS && fj <= lats.length - 1 + EPS)) {
+    throw new RangeError(`gfsProfile: (${lat}, ${lon}) fuera de la rejilla del modelo; no se extrapola`);
+  }
   const i0 = Math.max(0, Math.min(lons.length - 2, Math.floor(fi))), j0 = Math.max(0, Math.min(lats.length - 2, Math.floor(fj))), a = fi - i0, b = fj - j0;
+  const assumed = new Set();
+  const atOr = (k, dflt) => { const v = at(k); if (v == null) { assumed.add(k); return dflt; } return v; };
   const at = (k) => { const A = f[k]; if (!A) return null; return (1 - a) * (1 - b) * A[j0][i0] + a * (1 - b) * A[j0][i0 + 1] + (1 - a) * b * A[j0 + 1][i0] + a * b * A[j0 + 1][i0 + 1]; };
   const levels = [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500].map((p) => {
     const z = at(`HGT@${p} mb`), tK = at(`TMP@${p} mb`); if (z == null || tK == null) return null;
-    const tC = tK - K0, rh = at(`RH@${p} mb`) ?? 50;
-    return { p, z, tC, rh, td: dewPoint(tC, rh), u: at(`UGRD@${p} mb`) ?? 0, v: at(`VGRD@${p} mb`) ?? 0, omega: at(`VVEL@${p} mb`) ?? 0, rho: airDensity(p, tC, rh), theta: potentialTempK(tC, p) };
+    const tC = tK - K0, rh = atOr(`RH@${p} mb`, 50);
+    return { p, z, tC, rh, td: dewPoint(tC, rh), u: atOr(`UGRD@${p} mb`, 0), v: atOr(`VGRD@${p} mb`, 0), omega: atOr(`VVEL@${p} mb`, 0), rho: airDensity(p, tC, rh), theta: potentialTempK(tC, p) };
   }).filter(Boolean);
-  const zs = at('HGT@surface') ?? 0, ps = (at('PRES@surface') ?? 101325) / 100;
-  const sfc = { zs, pHpa: ps, t2: (at('TMP@2 m above ground') ?? 288) - K0, rh2: at('RH@2 m above ground') ?? 50, u10: at('UGRD@10 m above ground') ?? 0, v10: at('VGRD@10 m above ground') ?? 0, gust: at('GUST@surface'), hpbl: at('HPBL@surface'), cape: at('CAPE@surface'), mslp: (at('PRMSL@mean sea level') ?? 101325) / 100 };
+  const zs = atOr('HGT@surface', 0), ps = atOr('PRES@surface', 101325) / 100;
+  const sfc = { zs, pHpa: ps, t2: atOr('TMP@2 m above ground', 288) - K0, rh2: atOr('RH@2 m above ground', 50), u10: atOr('UGRD@10 m above ground', 0), v10: atOr('VGRD@10 m above ground', 0), gust: at('GUST@surface'), hpbl: at('HPBL@surface'), cape: at('CAPE@surface'), mslp: atOr('PRMSL@mean sea level', 101325) / 100 };
   const above = levels.filter((l) => l.z > zs + 5);
-  return { lat, lon, validUTC: time.validUTC, sfc, levels: above, all: levels };
+  // Campos ausentes rellenados con valores de referencia: se DECLARAN (no son datos del modelo).
+  return { lat, lon, validUTC: time.validUTC, sfc, levels: above, all: levels, assumedFields: [...assumed].sort() };
 }
 /** Valor del perfil a una altura sobre el suelo (m): T, viento, densidad, θ; ley logarítmica entre 10 m y el primer nivel. */
 export function profileAt(prof, zAGL, { z0 = 0.5 } = {}) {
