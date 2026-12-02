@@ -37,11 +37,18 @@ export async function buildFieldPackage(input) {
   for (const k of PARTS) hashes[k] = await sha256Text(JSON.stringify(pkg[k]));
   pkg.hashes = hashes;
   pkg.sha256 = await sha256Text(JSON.stringify(PARTS.map((k) => hashes[k])));
+  // Auditoría P2-4: las huellas solo detectan cambios; cualquiera puede recalcularlas. La autenticidad de
+  // origen exige firma del dispositivo (Ed25519) sobre la huella global.
+  if (input.signingKey) {
+    const { privateKey, publicKeyJwk } = input.signingKey;
+    const sig = await globalThis.crypto.subtle.sign({ name: 'Ed25519' }, privateKey, new TextEncoder().encode(pkg.sha256));
+    pkg.signature = { alg: 'Ed25519', publicKeyJwk, sigB64u: Buffer.from(new Uint8Array(sig)).toString('base64url') };
+  }
   return pkg;
 }
 
 /** Comprueba formato y huellas. Devuelve { ok, errors }. */
-export async function verifyFieldPackage(pkg) {
+export async function verifyFieldPackage(pkg, { trustedSigners = null } = {}) {
   const errors = [];
   if (pkg?.format !== FIELD_FORMAT) errors.push(`formato desconocido: ${pkg?.format}`);
   if (!BASES.has(pkg?.session?.basis)) errors.push('basis ausente o no válida');
@@ -50,7 +57,20 @@ export async function verifyFieldPackage(pkg) {
     if (pkg?.hashes?.[k] !== h) errors.push(`huella de «${k}» no coincide: el archivo se ha modificado`);
   }
   if (pkg?.hashes && pkg.sha256 !== (await sha256Text(JSON.stringify(PARTS.map((k) => pkg.hashes[k]))))) errors.push('huella global no coincide');
-  return { ok: errors.length === 0, errors };
+  let authenticated = false, signerJwk = null;
+  if (pkg?.signature) {
+    try {
+      const key = await globalThis.crypto.subtle.importKey('jwk', pkg.signature.publicKeyJwk, { name: 'Ed25519' }, false, ['verify']);
+      authenticated = await globalThis.crypto.subtle.verify({ name: 'Ed25519' }, key, Buffer.from(String(pkg.signature.sigB64u), 'base64url'), new TextEncoder().encode(String(pkg.sha256)));
+      if (!authenticated) errors.push('firma del dispositivo no válida');
+      else signerJwk = pkg.signature.publicKeyJwk;
+    } catch { errors.push('firma del dispositivo ilegible'); }
+  }
+  if (trustedSigners && authenticated && !trustedSigners.some((j) => j.x === signerJwk?.x)) { authenticated = false; errors.push('firmante no está en la lista de dispositivos de confianza'); }
+  return {
+    ok: errors.length === 0, errors, authenticated,
+    note: authenticated ? 'integridad y origen (firma Ed25519 del dispositivo)' : 'solo integridad: sin firma verificada, el origen del paquete NO está autenticado',
+  };
 }
 
 /**

@@ -373,7 +373,7 @@ export function levelCrossingActiveGuard({
  * @param {number} data.trappedCount
  * @param {number} data.severeCount
  * @param {number} [data.seq=1] Contador secuencial anti-replay
- * @param {string} [data.sharedKey='SENDA-RAIL-AUTH-KEY-2026'] Clave simétrica de autenticación
+ * @param {string|Uint8Array} data.sharedKey Clave simétrica OBLIGATORIA (≥16 bytes). Auditoría P2-4: ya no hay clave por defecto publicada.
  * @param {boolean} [data.trackObstructed=true]
  * @returns {{rawHex:string, channels:string[], loraDutyCycle:object, jsonSummary:object}}
  */
@@ -385,9 +385,10 @@ export function buildRailEmergencyBeacon({
   trappedCount,
   severeCount,
   seq = 1,
-  sharedKey = 'SENDA-RAIL-AUTH-KEY-2026',
+  sharedKey,
   trackObstructed = true
 }) {
+  assertRailKey(sharedKey);
   const header = 0xAA;
   const flags = (trackObstructed ? 0x01 : 0x00) | ((trappedCount > 0 ? 1 : 0) << 1);
 
@@ -427,6 +428,7 @@ export function buildRailEmergencyBeacon({
   return {
     rawHex,
     byteLength: rawHex.length / 2, // 28 bytes
+    security: { macBits: 32, note: 'MAC truncado a 32 bits por tamaño de trama: probabilidad de falsificación ciega 2^-32 por intento; no equivale a firma fuerte' },
     channels: [
       'C_ITS_ITS_G5_5900MHZ_SIMULADO',
       'BLE_AUXILIAR_CIVIL_2400MHZ',
@@ -464,6 +466,7 @@ export function buildRailEmergencyBeacon({
  * @returns {{valid:boolean, reason:string|null, seq:number|null}}
  */
 export function verifyRailEmergencyBeacon(rawHex, sharedKey, lastSeenSeq = 0) {
+  try { assertRailKey(sharedKey); } catch { return { valid: false, reason: 'CLAVE_AUSENTE_O_DEBIL', seq: null }; }
   if (!rawHex || rawHex.length !== 56) {
     return { valid: false, reason: 'LONGITUD_TRAMA_INVALIDA_DEBE_SER_28_BYTES', seq: null };
   }
@@ -510,4 +513,18 @@ function computeCrc16Ccitt(buf) {
     }
   }
   return crc;
+}
+
+/** Clave conocida publicada en versiones anteriores: se rechaza explícitamente. */
+const PUBLISHED_RAIL_KEYS = new Set(['SENDA-RAIL-AUTH-KEY-2026']);
+
+/**
+ * Exige una clave explícita de ≥16 bytes y distinta de la publicada. El MAC de la trama sigue siendo
+ * de 32 bits por el tamaño de 28 B (LoRa): resiste falsificación ciega con ventana anti-replay,
+ * pero NO es autenticación fuerte; se declara en `security` de la baliza.
+ */
+export function assertRailKey(sharedKey) {
+  const len = typeof sharedKey === 'string' ? Buffer.byteLength(sharedKey) : sharedKey instanceof Uint8Array ? sharedKey.length : 0;
+  if (len < 16) throw new TypeError('sharedKey obligatoria de al menos 16 bytes (sin clave por defecto)');
+  if (typeof sharedKey === 'string' && PUBLISHED_RAIL_KEYS.has(sharedKey)) throw new TypeError('sharedKey publicada en el repositorio: no válida');
 }

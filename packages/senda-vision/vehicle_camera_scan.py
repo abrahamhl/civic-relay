@@ -107,7 +107,9 @@ def analyze_detections(frames, cfg, width, height):
     """
     rules = {
         "VEHICLE_ACROSS_LANE": "caja-ancha-en-carril-propio",
-        "STOPPED_VEHICLE_IN_LANE": "ttc-por-crecimiento-de-caja",
+        # Auditoría P2-4: sin identificador de seguimiento no se sabe si el vehículo está DETENIDO;
+        # lo único medido es que la caja crece rápido (acercamiento). El nombre lo dice.
+        "CLOSING_VEHICLE_IN_LANE": "ttc-por-crecimiento-de-caja-sin-tracking",
         "PERSON_ON_ROADWAY": "persona-en-area-de-calzada",
     }
     streak = {k: 0 for k in rules}; first = {}; best = {}; prev_h = None; prev_t = None; out = []
@@ -128,16 +130,34 @@ def analyze_detections(frames, cfg, width, height):
         if lane_h and prev_h and prev_t is not None and t > prev_t and lane_h > prev_h:
             ttc = lane_h / ((lane_h - prev_h) / (t - prev_t))
             if ttc <= cfg["ttcS"]:
-                hits["STOPPED_VEHICLE_IN_LANE"] = 1.0  # sin score de clase propio: se usa 1.0 como «regla cumplida»
+                hits["CLOSING_VEHICLE_IN_LANE"] = 1.0  # sin score de clase propio: se usa 1.0 como «regla cumplida»
         prev_h, prev_t = lane_h, t
         for k in rules:
             if hits[k] is not None:
                 streak[k] += 1; first.setdefault(k, t); best[k] = max(best.get(k, 0), hits[k])
                 if streak[k] == cfg["minFrames"]:
-                    out.append((k, first[k], best[k] if k != "STOPPED_VEHICLE_IN_LANE" else None, rules[k]))
+                    out.append((k, first[k], best[k] if k != "CLOSING_VEHICLE_IN_LANE" else None, rules[k]))
             else:
                 streak[k] = 0; first.pop(k, None); best.pop(k, None)
     return out
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_model(path, expected_sha256):
+    """Auditoría P2-4: el modelo queda FIJADO por hash; uno distinto al declarado no se ejecuta."""
+    if not expected_sha256 or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise ValueError("--model-sha256 obligatorio (64 hex): sin él no se sabe qué modelo produjo los eventos")
+    got = file_sha256(path)
+    if got != expected_sha256:
+        raise ValueError(f"el modelo no coincide con el hash declarado ({got[:12]}… ≠ {expected_sha256[:12]}…)")
+    return got
 
 
 def make_event(anomaly, at, lat, lon, device_id, score, heuristic, model, share, origin):
@@ -191,12 +211,18 @@ def scan_teslacam(root, detector, cfg, device_id, share, model, utc_offset_min=N
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", required=True); ap.add_argument("--model", required=True)
+    ap.add_argument("--model-sha256", required=True, help="SHA-256 del .onnx esperado (fijación del modelo)")
     ap.add_argument("--device-label", required=True); ap.add_argument("--share", action="store_true")
     ap.add_argument("--teslacam"); ap.add_argument("--video")
     ap.add_argument("--lat", type=float); ap.add_argument("--lon", type=float); ap.add_argument("--start-epoch", type=float)
     ap.add_argument("--utc-offset-min", type=int); ap.add_argument("--out")
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
+    model_hash = verify_model(a.model, a.model_sha256)
+    if not a.share and not a.out:
+        # Auditoría P2-4: sin consentimiento para compartir, los eventos solo van a un fichero local
+        # explícito; nunca a la salida estándar (que puede estar canalizada hacia la red).
+        ap.error("sin --share los eventos solo se escriben en un fichero local: indica --out")
     from yolox_onnx import YoloxOnnx
     det, dev = YoloxOnnx(a.model), device_pseudonym(a.device_label)
     if a.teslacam:
@@ -212,6 +238,8 @@ def main(argv=None):
         ap.error("indica --teslacam o --video")
     out = open(a.out, "w", encoding="utf-8") if a.out else sys.stdout
     for e in events:
+        e["detector"]["modelSha256"] = model_hash
+        e["exportable"] = bool(a.share)
         out.write(json.dumps(e, ensure_ascii=False) + "\n")
     if a.out:
         out.close()

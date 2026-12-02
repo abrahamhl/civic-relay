@@ -147,6 +147,7 @@ export const api = {
     return request(`/api/alerts${qs ? '?' + qs : ''}`);
   },
   async issueAlert(data: any) { return request('/api/alerts', { method: 'POST', body: JSON.stringify(data) }); },
+  async getAlertKeys() { return request('/api/alerts/keys'); },
   async retractAlert(id: string, reason: string) {
     return request(`/api/alerts/${id}/retract`, { method: 'POST', body: JSON.stringify({ reason }) });
   },

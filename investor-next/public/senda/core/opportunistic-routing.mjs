@@ -112,8 +112,10 @@ function planEaorRoutes({ contacts, source, dest, t0, sizeBytes, k, deadline, mi
     all.push({ ...r, energy, onTime, score: (onTime ? 1 : 0) * r.confidence / (1 + energy / energyScale), path: [source, ...r.hops.map((h) => h.contact.to)] });
     for (const h of r.hops) exclude.add(h.contact.id);
   }
+  // Auditoría P2-2: nunca devolver rutas por debajo del mínimo configurado. Sin rutas válidas,
+  // EAOR no planifica (y la simulación lo refleja) en lugar de usar rutas que incumplen la política.
   const kept = all.filter((r) => r.onTime && r.confidence >= minConfidence);
-  return (kept.length ? kept : all).sort((a, b) => b.score - a.score || a.eta - b.eta).slice(0, k);
+  return kept.sort((a, b) => b.score - a.score || a.eta - b.eta).slice(0, k);
 }
 
 export function simulateRouting({

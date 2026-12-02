@@ -20,7 +20,8 @@ test('paquete de campo: exige base y hora con zona; huellas por parte y global',
   await assert.rejects(buildFieldPackage({ session: { basis: 'MEASURED', startedAtUtc: '2026-11-26 10:00', timeZone: 'Europe/Madrid' } }), /zona horaria/);
   const pkg = await buildFieldPackage(session());
   assert.equal(pkg.format, FIELD_FORMAT); assert.match(pkg.sha256, /^[0-9a-f]{64}$/);
-  assert.deepEqual(await verifyFieldPackage(pkg), { ok: true, errors: [] });
+  // Auditoría P2-4: el resultado declara además que, sin firma, el origen no está autenticado.
+  { const v0 = await verifyFieldPackage(pkg); assert.equal(v0.ok, true); assert.deepEqual(v0.errors, []); assert.equal(v0.authenticated, false); }
   const tampered = structuredClone(pkg); tampered.calibration.rangePairs[0].trueMm = 1990; // alguien «retoca» la cinta métrica
   const v = await verifyFieldPackage(tampered); assert.equal(v.ok, false); assert.match(v.errors.join(' '), /calibration/);
 });

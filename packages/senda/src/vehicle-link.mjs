@@ -120,10 +120,17 @@ export function fusePosition(meas, { init, iters = 12 } = {}) {
     N[1][0] = N[0][1]; const det = N[0][0] * N[1][1] - N[0][1] ** 2; if (Math.abs(det) < 1e-12) break;
     const dx = (N[1][1] * b[0] - N[0][1] * b[1]) / det, dy = (N[0][0] * b[1] - N[0][1] * b[0]) / det; x += dx; y += dy; if (Math.hypot(dx, dy) < 1e-4) break;
   }
-  const det = N[0][0] * N[1][1] - N[0][1] ** 2, C = [[N[1][1] / det, -N[0][1] / det], [-N[0][1] / det, N[0][0] / det]];
+  const det = N[0][0] * N[1][1] - N[0][1] ** 2;
+  // Auditoría P2-4: geometría degenerada (p. ej. un único rango, o marcas colineales) → no observable.
+  // Antes se dividía por un determinante ~0 y se devolvían Infinity/NaN como si fuera una posición.
+  const scale = Math.max(Math.abs(N[0][0]), Math.abs(N[1][1]), 1e-300);
+  if (!(det > 1e-12 * scale * scale)) {
+    return { observable: false, reason: 'GEOMETRIA_DEGENERADA_POSICION_NO_OBSERVABLE', lat: null, lon: null, xM: null, yM: null, majorM: null, minorM: null, rmsM: null, angleDeg: null, cov: null };
+  }
+  const C = [[N[1][1] / det, -N[0][1] / det], [-N[0][1] / det, N[0][0] / det]];
   const tr = C[0][0] + C[1][1], dd = Math.sqrt(((C[0][0] - C[1][1]) / 2) ** 2 + C[0][1] ** 2), l1 = tr / 2 + dd, l2 = Math.max(0, tr / 2 - dd);
   const ll = f.toLL(x, y);
-  return { lat: ll.lat, lon: ll.lon, xM: x, yM: y, majorM: +Math.sqrt(l1).toFixed(2), minorM: +Math.sqrt(l2).toFixed(2), rmsM: +Math.sqrt(tr).toFixed(2), angleDeg: +((Math.atan2(2 * C[0][1], C[0][0] - C[1][1]) * 90) / Math.PI).toFixed(1), cov: C };
+  return { observable: true, lat: ll.lat, lon: ll.lon, xM: x, yM: y, majorM: +Math.sqrt(l1).toFixed(2), minorM: +Math.sqrt(l2).toFixed(2), rmsM: +Math.sqrt(tr).toFixed(2), angleDeg: +((Math.atan2(2 * C[0][1], C[0][0] - C[1][1]) * 90) / Math.PI).toFixed(1), cov: C };
 }
 /**
  * Escenario de ejemplo (puntos INVENTADOS): un coche en una carretera con un aerogenerador a la vista, dos puntos

@@ -8,13 +8,22 @@
 export const RT_TYPES = Object.freeze(['POST_CREATED', 'POST_UPDATED', 'EVENT_CREATED', 'EVENT_UPDATED', 'EVENT_CORROBORATED', 'EVENT_RETRACTED', 'EVENT_FOLLOWED',
   'ALERT_PUBLISHED', 'ALERT_RETRACTED', 'MESSAGE_RECEIVED', 'MESSAGE_ACKNOWLEDGED', 'MODERATION_APPLIED', 'SOURCE_STALE', 'NOTIFICATION']);
 
-export function createRealtimeHub(db, { maxPerUser = 5, heartbeatMs = 20_000 } = {}) {
+// Auditoría P1-1: límites globales (anónimos y total) y backpressure. Un cliente lento cuyo búfer
+// de salida supera `maxBufferedBytes` se desconecta en lugar de acumular memoria sin cota.
+export function createRealtimeHub(db, { maxPerUser = 5, maxAnonymous = 200, maxTotal = 2000, maxBufferedBytes = 1024 * 1024, heartbeatMs = 20_000 } = {}) {
   const byUser = new Map();     // userId → Set<res>
   const anon = new Set();
   let total = 0;
 
   function write(res, row) {
+    if (res.writableEnded || res.destroyed) return;
+    if ((res.writableLength ?? 0) > maxBufferedBytes) { res.destroy(); return; }
     res.write(`id: ${row.seq}\nevent: ${row.type}\ndata: ${row.payload}\n\n`);
+  }
+
+  function reject(res, code) {
+    res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': '10' });
+    res.end(JSON.stringify({ error: code }));
   }
 
   function publish(type, { audienceType = 'PUBLIC', audienceId = null } = {}, payload = {}) {
@@ -33,10 +42,9 @@ export function createRealtimeHub(db, { maxPerUser = 5, heartbeatMs = 20_000 } =
   const cleanups = new Set();
 
   function attach(req, res, userId, lastEventId) {
-    if (userId && (byUser.get(userId)?.size ?? 0) >= maxPerUser) {
-      res.writeHead(429, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ error: 'TOO_MANY_STREAMS' }));
-    }
+    if (total >= maxTotal) return reject(res, 'SERVER_STREAM_CAPACITY');
+    if (!userId && anon.size >= maxAnonymous) return reject(res, 'TOO_MANY_ANONYMOUS_STREAMS');
+    if (userId && (byUser.get(userId)?.size ?? 0) >= maxPerUser) return reject(res, 'TOO_MANY_STREAMS');
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write('retry: 3000\n\n');
     const since = Number.isSafeInteger(Number(lastEventId)) ? Number(lastEventId) : null;
@@ -65,5 +73,5 @@ export function createRealtimeHub(db, { maxPerUser = 5, heartbeatMs = 20_000 } =
     byUser.clear(); anon.clear(); total = 0;
   }
 
-  return { publish, attach, closeAll, stats: () => ({ connections: total, users: byUser.size }) };
+  return { publish, attach, closeAll, stats: () => ({ connections: total, users: byUser.size, anonymous: anon.size }) };
 }

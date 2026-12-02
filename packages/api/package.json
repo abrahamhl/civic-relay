@@ -8,7 +8,8 @@
     "build": "tsc -b --force",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@civic-relay/core": "workspace:*",

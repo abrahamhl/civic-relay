@@ -23,7 +23,7 @@ const listen = (relay) => new Promise((r) => relay.server.listen(0, '127.0.0.1',
 
 async function threeRelays() {
   const se = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'rse-')) });
-  const nl = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'rnl-')) });
+  const nl = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'rnl-')), infraTokens: ['token-pasarela-prueba'] });
   const es = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'res-')) });
   const [uSE, uNL, uES] = [await listen(se), await listen(nl), await listen(es)];
   // Cadena SE ⇄ NL ⇄ ES (el relé de Suecia no conoce al de España: el sobre cruza dos federaciones).
@@ -139,8 +139,13 @@ test('rol gateway: recoge la última copia sin vaciar el relé; un teléfono nor
     const [a, b] = await Promise.all([generateIdentity(), generateIdentity()]);
     const env = await sealMessage({ sender: a, recipient: b.publicIdentity, body: 'gateway', priority: 3, ttlS: 3600, now });
     R.nl.store.put(env, { now, copies: 1 });
+    // Auditoría P2-6: autodeclararse «gateway» sin token no concede privilegio de infraestructura.
+    const impostor = createBundleStore({ owner: 'impostor' });
+    const ri = await syncWithRelay({ store: impostor, url: R.uNL, role: 'gateway' });
+    assert.equal(ri.ok, true, ri.error);
+    assert.equal(ri.downloaded, 0, 'rol autodeclarado sin token → trato de teléfono');
     const gw = createBundleStore({ owner: 'gateway-vecino' });
-    const r = await syncWithRelay({ store: gw, url: R.uNL, role: 'gateway' });
+    const r = await syncWithRelay({ store: gw, url: R.uNL, role: 'gateway', token: 'token-pasarela-prueba' });
     assert.equal(r.ok, true, r.error);
     assert.equal(r.downloaded, 1);
     assert.equal(gw.has(env.header.id), true);

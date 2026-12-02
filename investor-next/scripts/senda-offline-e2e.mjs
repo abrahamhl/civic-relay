@@ -62,6 +62,14 @@ await B.page.evaluate((c) => window.SENDA_TEST.receiveText(c), await card(A));
 await A.page.evaluate((c) => window.SENDA_TEST.receiveText(c), await card(B));
 check('Tarjetas intercambiadas sin red', (await A.page.evaluate(() => window.SENDA_TEST.state.contacts.length)) === 1 && (await B.page.evaluate(() => window.SENDA_TEST.state.contacts.length)) === 1);
 
+// Número de seguridad: el mismo en los dos móviles; se marca como verificado en persona (sin red).
+const safety = async (p) => { await p.page.click('[data-tab="contacts"]'); await p.page.click('[data-verify]'); await p.page.waitForSelector('.safety-num'); return p.page.textContent('.safety-num'); };
+const [snA, snB] = [await safety(A), await safety(B)];
+await A.page.click('[data-verify-ok]'); await A.page.waitForSelector('#contact-list .ok');
+await A.page.screenshot({ path: resolve(outDir, 'e2e-01b-numero-seguridad.png') });
+check('Número de seguridad idéntico en los dos móviles (60 dígitos) y contacto marcado como verificado', snA === snB && /^(\s*\d{5}){12}\s*$/.test(snA) && await A.page.isVisible('#contact-list .ok'), { snA, snB });
+await A.page.click('[data-tab="home"]').catch(() => {}); await B.page.click('[data-tab="home"]').catch(() => {});
+
 async function compose(p, text, prio = '3') {
   await p.page.click('[data-tab="messages"]');
   // Mensajes es un chat: se abre la conversación con el (único) contacto antes de escribir.
@@ -126,6 +134,12 @@ await B.page.waitForFunction(() => window.SENDA_TEST.lastIncident() !== null, nu
 const inc = await B.page.evaluate(() => window.SENDA_TEST.lastIncident());
 check('Modo viaje: vuelco a 200 km/h → «¿Estás bien?» y, sin respuesta, aviso automático', crash.state === 'CRASH_LIKELY' && overlay && inc.status === 'NO_RESPONSE' && inc.coach === '6', { detection: crash.state, peakG: crash.peakG, tiltDeg: crash.tiltDeg });
 await A.page.evaluate((t) => window.SENDA_TEST.receiveText(t), await B.page.evaluate(() => window.SENDA_TEST.exportBundle()));
+// EFS: tras intercambiar lotes de épocas por la propia red sin conexión, el aviso de B a A viaja con secreto hacia delante.
+const efs = await A.page.evaluate(() => {
+  const S = window.SENDA_TEST.state; const inc = S.inbox.find((m) => m.incident);
+  return { contactHasBundle: S.contacts.some((c) => !!c.epochBundle), incidentFs: inc?.forwardSecrecy ?? null, tags: S.efs?.ring.tags().length ?? 0, staticFp: S.me.publicIdentity.fingerprint };
+});
+check('Secreto hacia delante sin red: los lotes de épocas viajan cifrados entre móviles y el aviso B→A usa clave de ÉPOCA (no la estática)', efs.contactHasBundle && efs.incidentFs === 'EPOCH' && efs.tags > 0, efs);
 await A.page.click('[data-tab="zone"]');
 const brief = await A.page.textContent('#incidents');
 check('El contacto recibe el aviso de accidente cifrado sin red y lo ve legible', (await A.page.evaluate(() => window.SENDA_TEST.state.inbox.some((m) => m.incident?.status === 'NO_RESPONSE'))) && brief !== 'Sin informes.' && /informe|SITIO/.test(brief), { brief });

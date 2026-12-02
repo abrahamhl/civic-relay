@@ -78,19 +78,9 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Background sync for queued messages
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'sync-messages') {
-    event.waitUntil(syncMessages());
-  }
-});
-
-async function syncMessages() {
-  console.log('[SW] Syncing queued messages');
-  // Retrieve queued messages from IndexedDB
-  // Send to server
-  // Remove from queue on success
-}
+// Auditoría P2-5: aquí había un manejador de Background Sync vacío que aparentaba sincronizar la cola.
+// No hay sincronización en segundo plano implementada: los mensajes encolados se reintentan solo con la
+// página abierta (Dispatcher.retryQueued). Se elimina el stub para no prometer lo que no ocurre.
 
 // Push notifications
 self.addEventListener('push', (event) => {

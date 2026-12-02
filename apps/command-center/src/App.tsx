@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { evidence, snapshotManifest } from './data/bundle';
+import { selectableRowProps } from './data/freshness.mjs';
 import type { CameraRecord, DatasetFilter, SourceRecord, TabId, TimelineEvent } from './types';
 import { Header } from './components/Header';
 import { SourceTree } from './components/SourceTree';
@@ -229,6 +230,7 @@ export function App() {
                       <tr
                         key={source.id}
                         onClick={() => selectSource(source)}
+                        {...selectableRowProps(() => selectSource(source), source.id === selectedSourceId)}
                         style={{
                           cursor: 'pointer',
                           background:

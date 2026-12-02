@@ -1,6 +1,8 @@
 import type { MessageEnvelope } from '@civic-relay/schemas';
 import type { ITransport } from '@civic-relay/transports';
+import { ReceiverAcknowledgmentSchema } from '@civic-relay/schemas';
 import { Router } from './router.js';
+import type { DeliveryPolicy } from './store.js';
 import { MessageStore } from './store.js';
 import { isExpired } from './envelope.js';
 
@@ -44,8 +46,14 @@ export class Dispatcher {
       (id) => !this.store.hasAcknowledgment(message.id, id)
     );
 
+    // Auditoría P1-2: el objetivo multipath (3/2/1 según prioridad) se acota a las rutas que
+    // REALMENTE existen (seleccionadas ahora + ya confirmadas). Si hay menos rutas que el objetivo,
+    // la entrega se marca con política DEGRADADA explícita en lugar de quedar en cola para siempre.
+    const policy = this.deliveryPolicy(message, decision.selectedTransports);
+    this.store.setDeliveryPolicy(message.id, policy);
+
     if (pending.length === 0) {
-      this.store.completeDelivery(message.id, this.requiredAcknowledgments(message));
+      this.store.completeDelivery(message.id, policy.required);
       return;
     }
 
@@ -75,8 +83,10 @@ export class Dispatcher {
             return;
           }
 
-          const ack = result.acknowledgment;
-          if (ack.messageId !== message.id || ack.transportId !== transportId) {
+          // Auditoría P1-2: un ACK solo cuenta si cumple el contrato del receptor (incluye receiverId).
+          const parsedAck = ReceiverAcknowledgmentSchema.safeParse(result.acknowledgment);
+          const ack = parsedAck.success ? parsedAck.data : null;
+          if (!ack || ack.messageId !== message.id || ack.transportId !== transportId) {
             this.store.recordDeliveryAttempt(message.id, {
               transportId,
               attemptedAt,
@@ -104,7 +114,16 @@ export class Dispatcher {
 
     // The receiver only acknowledged the paths it saw; keep sender pending any
     // required path that has not yet returned a receipt.
-    this.store.completeDelivery(message.id, this.requiredAcknowledgments(message));
+    this.store.completeDelivery(message.id, policy.required);
+  }
+
+  /** Política efectiva: objetivo por prioridad acotado a rutas distintas disponibles (mínimo 1). */
+  deliveryPolicy(message: MessageEnvelope, selectedTransports: string[]): DeliveryPolicy {
+    const target = this.requiredAcknowledgments(message);
+    const routes = new Set([...selectedTransports, ...this.store.getAcknowledgedPaths(message.id)]);
+    const availableRoutes = routes.size;
+    const required = Math.max(1, Math.min(target, availableRoutes));
+    return { target, required, availableRoutes, degraded: required < target };
   }
 
   private requiredAcknowledgments(message: MessageEnvelope): number {
@@ -121,7 +140,7 @@ export class Dispatcher {
 
   async retryQueued(): Promise<void> {
     if (this.retrying) return;
-    const queued = this.store.getQueued();
+    const queued = [...this.store.getQueued(), ...this.store.getUpgradeable()];
     if (queued.length === 0) return;
     this.retrying = true;
     try {

@@ -14,22 +14,26 @@
  *  - SENDA es un canal complementario: en la respuesta siempre recuerda que ante una emergencia
  *    inmediata se debe llamar al 112.
  */
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync, createPrivateKey, createPublicKey, createHash, sign } from 'node:crypto';
 import { validateEnvelopeShape, ackHashOf } from '@senda/core/src/envelope.mjs';
 import { createBundleStore, exportBundleFile, importBundleFile } from '@senda/core/src/bundle.mjs';
 import { unb64 } from '@senda/core/src/b64.mjs';
 import { bad, forbidden, notFound, newId, str, oneOf } from '../http.mjs';
 import { coarsen, parseBbox } from '../domain/geo.mjs';
 import { can, verifyAuthority } from '../rbac.mjs';
+import { canonicalAlertPayload } from '../../shared/alert-verify.mjs';
 
 export const SEVERITIES = Object.freeze(['MINOR', 'MODERATE', 'SEVERE', 'EXTREME']);
 export const URGENCIES = Object.freeze(['PAST', 'FUTURE', 'EXPECTED', 'IMMEDIATE']);
 export const NETWORK_STATES = Object.freeze(['ONLINE', 'DEGRADED', 'LOCAL_ONLY', 'OFFLINE_QUEUE', 'DTN_AVAILABLE', 'NO_PHYSICAL_ROUTE']);
 
-export function createEmergencyService(db, { rt, notifier, events, audit }) {
-  // Par de claves del servidor para firmar alertas verificadas (además de la credencial de la org).
-  const serverKey = generateKeyPairSync('ec', { namedCurve: 'P-256' });
-  const serverPublicJwk = serverKey.publicKey.export({ format: 'jwk' });
+export function createEmergencyService(db, { rt, notifier, events, audit, alertSigningKeyPem = process.env.SENDA_ALERT_SIGNING_KEY_PEM }) {
+  // Clave persistente del servidor para firmar alertas (además de la credencial de la org).
+  // Auditoría P1-4: ya no es efímera; se identifica por `kid` y se publica en /api/alerts/keys.
+  // Enlace tardío: index.mjs asigna `emergency.events` tras crear el servicio de eventos.
+  let eventsRef = events;
+  const signingKey = loadOrCreateAlertSigningKey(db, { pem: alertSigningKeyPem });
+  const serverPublicJwk = signingKey.publicJwk;
   const dtnStore = createBundleStore({ owner: 'senda-live-gateway', quotaBytes: 8 * 1024 * 1024 });
 
   async function issueAlert(userId, body, { ip } = {}) {
@@ -55,20 +59,21 @@ export function createEmergencyService(db, { rt, notifier, events, audit }) {
     const ttlMs = Math.min(7 * 86_400_000, Math.max(300_000, Number(body.ttlSeconds || 21_600) * 1000));
     const expiresAt = now + ttlMs;
     const id = newId();
-    const canonical = JSON.stringify([id, orgId, auth.credential.id, severity, urgency, title, text, bbox, eventId, now, expiresAt]);
-    const serverSignature = sign('sha256', Buffer.from(canonical), serverKey.privateKey).toString('base64url');
+    const canonical = canonicalAlertPayload({ id, orgId, credentialId: auth.credential.id, severity, urgency, title, body: text, bbox, eventId, issuedAt: now, expiresAt });
+    const serverSignature = sign('sha256', Buffer.from(canonical), signingKey.privateKey).toString('base64url');
     const org = db.get('SELECT * FROM organizations WHERE id = ?', orgId);
 
     db.tx(() => {
       db.run(`INSERT INTO alerts(id, org_id, issuer_user_id, credential_id, severity, urgency, title, body, bbox, event_id, status, issued_at, expires_at, server_signature)
         VALUES (?,?,?,?,?,?,?,?,?,?,'ACTIVE',?,?,?)`,
         id, orgId, userId, auth.credential.id, severity, urgency, title, text, bbox ? JSON.stringify(bbox) : null, eventId, now, expiresAt, serverSignature);
+      db.run('UPDATE alerts SET signing_kid = ? WHERE id = ?', signingKey.kid, id);
       if (eventId) {
         db.run('INSERT INTO event_sources(id, event_id, source_kind, independence_key, alert_id, created_at) VALUES (?,?,?,?,?,?)',
           newId(), eventId, 'OFFICIAL', `org:${orgId}`, id, now);
         db.run('INSERT INTO event_updates(id, event_id, author_id, kind, body, from_status, to_status, created_at) VALUES (?,?,?,?,?,?,?,?)',
           newId(), eventId, userId, 'OFFICIAL_ALERT', `${org.name}: ${title} — ${text}`, null, 'OFFICIAL_SOURCE_CONFIRMED', now);
-        events.recompute(eventId, { decidedBy: userId });
+        eventsRef?.recompute(eventId, { decidedBy: userId });
       }
       // Difusión firmada también en el almacén DTN (para sincronización offline de alertas).
       dtnStore.putBroadcast({ id: `alert:${id}`, kind: 'OFFICIAL_ALERT', orgId, orgName: org.name, severity, urgency, title, body: text, bbox, issuedAt: now, expiresAt, serverSignature }, { now });
@@ -85,9 +90,13 @@ export function createEmergencyService(db, { rt, notifier, events, audit }) {
   async function retractAlert(userId, alertId, body, { ip } = {}) {
     const a = db.get('SELECT * FROM alerts WHERE id = ?', alertId);
     if (!a) throw notFound('ALERT_NOT_FOUND');
+    // Auditoría P2-6: una credencial válida NO basta; el actor debe además tener el permiso
+    // específico `alert:issue` para ESA organización (o ser administrador de plataforma).
     const auth = await verifyAuthority(db, userId, a.org_id);
-    if (!auth.valid && !can(db, userId, 'admin:write').allowed) {
-      audit({ actorId: userId, action: 'alert.retract', targetType: 'ALERT', targetId: alertId, outcome: 'DENIED', severity: 'SECURITY', reason: auth.reason, ip });
+    const issuerPerm = can(db, userId, 'alert:issue', { orgId: a.org_id });
+    const isAdmin = can(db, userId, 'admin:write').allowed;
+    if (!isAdmin && !(auth.valid && issuerPerm.allowed)) {
+      audit({ actorId: userId, action: 'alert.retract', targetType: 'ALERT', targetId: alertId, outcome: 'DENIED', severity: 'SECURITY', reason: auth.valid ? (issuerPerm.reason ?? 'MISSING_ALERT_ISSUE_PERMISSION') : auth.reason, ip });
       throw forbidden('NOT_AUTHORIZED');
     }
     const reason = str(body.reason, { field: 'reason', min: 5, max: 500, required: true });
@@ -97,7 +106,7 @@ export function createEmergencyService(db, { rt, notifier, events, audit }) {
       if (a.event_id) {
         db.run('INSERT INTO event_updates(id, event_id, author_id, kind, body, from_status, to_status, created_at) VALUES (?,?,?,?,?,?,?,?)',
           newId(), a.event_id, userId, 'RETRACTION', `Alerta retractada: ${reason}`, 'OFFICIAL_SOURCE_CONFIRMED', null, now);
-        events.recompute(a.event_id, { decidedBy: userId });
+        eventsRef?.recompute(a.event_id, { decidedBy: userId });
       }
     });
     const org = db.get('SELECT * FROM organizations WHERE id = ?', a.org_id);
@@ -125,6 +134,12 @@ export function createEmergencyService(db, { rt, notifier, events, audit }) {
         issuerDisplayName: r.issuer_name,
         credential: { id: r.credential_id, role: r.cred_role, unit: r.cred_unit },
         serverSignature: r.server_signature,
+        signature: {
+          alg: 'ECDSA_P256_SHA256_DER',
+          kid: r.signing_kid ?? null,
+          jwksUrl: '/api/alerts/keys',
+          signedPayload: canonicalAlertPayload({ id: r.id, orgId: r.org_id, credentialId: r.credential_id, severity: r.severity, urgency: r.urgency, title: r.title, body: r.body, bbox: r.bbox ? JSON.parse(r.bbox) : null, eventId: r.event_id, issuedAt: r.issued_at, expiresAt: r.expires_at }),
+        },
         complementaryNotice: 'SENDA es un canal complementario. En una emergencia inmediata llama al 112.',
       },
     };
@@ -217,7 +232,42 @@ export function createEmergencyService(db, { rt, notifier, events, audit }) {
 
   function exportDtnBundle(peerSummary) { return exportBundleFile(dtnStore, { peerSummary }); }
   async function importDtnBundle(text) { return importBundleFile(dtnStore, text); }
-  function dtnStats() { return { ...dtnStore.stats(), physicalBearersAvailable: [], mode: 'GATEWAY_STORE_AND_FORWARD', laboratoryNote: 'Sin radio física conectada al servidor; transporte DTN por fichero .senda o HTTPS' }; }
+  function dtnStats() { const sum = dtnStore.summary(); return { envelopes: dtnStore.count(), bytesUsed: dtnStore.bytesUsed(), receipts: sum.receipts.length, pendingReceipts: sum.pendingReceipts.length, physicalBearersAvailable: [], mode: 'GATEWAY_STORE_AND_FORWARD', laboratoryNote: 'Sin radio física conectada al servidor; transporte DTN por fichero .senda o HTTPS' }; }
 
-  return { issueAlert, retractAlert, getAlert, listAlerts, addZoneSubscription, listZoneSubscriptions, deleteZoneSubscription, storeEnvelope, submitReceipt, exportDtnBundle, importDtnBundle, dtnStats, serverPublicJwk };
+  function alertSigningKeys() {
+    return { keys: db.all("SELECT kid, public_jwk, created_at, retired_at FROM server_signing_keys WHERE purpose = 'ALERT_SIGNING' ORDER BY created_at")
+      .map((k) => ({ ...JSON.parse(k.public_jwk), kid: k.kid, use: 'sig', alg: 'ES256', createdAt: k.created_at, retiredAt: k.retired_at })) };
+  }
+
+  return { get events() { return eventsRef; }, set events(v) { eventsRef = v; }, issueAlert, retractAlert, getAlert, listAlerts, addZoneSubscription, listZoneSubscriptions, deleteZoneSubscription, storeEnvelope, submitReceipt, exportDtnBundle, importDtnBundle, dtnStats, serverPublicJwk, alertSigningKeys };
+}
+
+/** Contenido canónico firmado de una alerta: fuente única en shared/alert-verify.mjs (firma ≡ verificación). */
+export { canonicalAlertPayload };
+
+/** Huella RFC 7638 de una JWK EC pública. */
+export function jwkThumbprint(jwk) {
+  const canon = JSON.stringify({ crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y });
+  return createHash('sha256').update(canon).digest('base64url');
+}
+
+/**
+ * Carga la clave de firma activa; si se inyecta por entorno (PEM PKCS#8) se usa esa y en BD solo
+ * se registra la parte pública. Si no hay ninguna, se genera y persiste (modo laboratorio).
+ */
+export function loadOrCreateAlertSigningKey(db, { pem } = {}) {
+  let privateKey;
+  if (pem) {
+    privateKey = createPrivateKey(pem);
+  } else {
+    const row = db.get("SELECT private_pem FROM server_signing_keys WHERE purpose = 'ALERT_SIGNING' AND retired_at IS NULL AND private_pem IS NOT NULL ORDER BY created_at DESC LIMIT 1");
+    privateKey = row ? createPrivateKey(row.private_pem) : generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey;
+  }
+  const publicJwk = createPublicKey(privateKey).export({ format: 'jwk' });
+  const kid = jwkThumbprint(publicJwk);
+  if (!db.get('SELECT 1 FROM server_signing_keys WHERE kid = ?', kid)) {
+    db.run('INSERT INTO server_signing_keys(kid, purpose, public_jwk, private_pem, created_at) VALUES (?,?,?,?,?)',
+      kid, 'ALERT_SIGNING', JSON.stringify(publicJwk), pem ? null : privateKey.export({ format: 'pem', type: 'pkcs8' }), Date.now());
+  }
+  return { kid, privateKey, publicJwk };
 }

@@ -52,6 +52,14 @@ Dado que el número de incendios históricos es finito ($n=7$), los intervalos d
 - Parámetros de la distribución logarítmica residual: $\mu = 0,361$, $\sigma = 0,883$, $\sigma_{\text{pred}} = 0,944$, factor multiplicativo mediana $= 1,43$.
 - **Cobertura empírica del intervalo nominal al 80 %:** $71\text{ \%}$ (5 de 7 casos observados quedan estrictamente dentro del intervalo $[\text{lo}, \text{hi}]$).
 - **Cobertura empírica del intervalo nominal al 90 %:** $100\text{ \%}$ (7 de 7 casos observados caen dentro del margen de seguridad probabilístico).
+- **Lectura estadística de esas coberturas (añadida 2026-12-02, calculada por `calibration-stats.mjs` sobre `referencias.json`):**
+
+  | Nivel nominal | Observado | IC 95 % de Wilson | p binomial exacto | Veredicto | Casos para un IC de ±10 pp |
+  |---|---|---|---|---|---|
+  | 80 % | 5/7 (71 %) | 36 %–92 % | 0,63 | **No concluyente (pocos casos)** | ≈ 62 |
+  | 90 % | 7/7 (100 %) | 65 %–100 % | 1,00 | **No concluyente (pocos casos)** | ≈ 35 |
+
+  Con 7 tramos de 5 incendios, las coberturas son *compatibles* con la calibración nominal, pero **no la demuestran**: el mismo resultado es compatible con intervalos demasiado anchos o algo estrechos. «100 % al 90 %» no debe presentarse como logro. Además, los 7 tramos no son independientes (proceden de 5 incendios). Para concluir hacen falta del orden de 35–62 casos independientes.
 
 ---
 

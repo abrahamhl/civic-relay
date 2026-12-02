@@ -88,17 +88,29 @@ export function createSyncLedger({ channelId = 'local' } = {}) {
     async putReport(envelope, { receivedAtMs = Date.now(), channel = channelId } = {}) {
       const ver = await verifyCitizenReport(envelope);
       if (!ver.ok) return { accepted: false, reason: ver.reason };
+      const contentHash = await sha256HexCanonical(envelope);
       const existing = reports.get(envelope.reportId);
       if (existing) {
         // Conserva la primera hora de recepción más temprana (determinista entre réplicas)
         if (receivedAtMs < existing.receivedAtMs) {
           existing.receivedAtMs = receivedAtMs;
         }
-        return { accepted: true, duplicate: true, reportId: envelope.reportId };
+        if (existing.contentHash === contentHash) return { accepted: true, duplicate: true, reportId: envelope.reportId };
+        // Auditoría P2-2: colisión de reportId con contenido distinto. Antes ganaba el primero en
+        // llegar (no convergente entre réplicas). Ahora gana el menor hash canónico en TODAS las
+        // réplicas, y la colisión queda registrada y visible (nunca se oculta).
+        existing.conflictHashes = [...new Set([...(existing.conflictHashes ?? []), existing.contentHash, contentHash])].sort();
+        if (contentHash < existing.contentHash) {
+          seq++;
+          existing.envelope = envelope; existing.contentHash = contentHash; existing.channel = channel; existing.seq = seq;
+          return { accepted: true, duplicate: false, conflict: true, replaced: true, reportId: envelope.reportId, seq };
+        }
+        return { accepted: true, duplicate: true, conflict: true, replaced: false, reportId: envelope.reportId };
       }
       seq++;
       reports.set(envelope.reportId, {
         envelope,
+        contentHash,
         receivedAtMs,
         channel,
         seq,
