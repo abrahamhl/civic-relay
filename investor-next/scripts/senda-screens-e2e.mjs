@@ -67,6 +67,18 @@ try {
   const bytesM = await decodeOn(her, await lastEmission(yo));
   await her.fill('#inbox', ''); await her.evaluate((b) => window.SENDA_MENSAJE.addBytes(Uint8Array.from(b)), bytesM);
   check('mensaje: pasa por sonido de un móvil a otro y se abre', /autenticidad verificada[\s\S]*Por sonido/.test(await open()));
+  // Acuse «¿le ha llegado?» (SNA1): un solo acuse confirma los 3 mensajes; sin acuse no hay ✓✓.
+  check('mensaje: sin acuse nada sale como entregado', (await yo.$$eval('#sent [data-state=DELIVERED]', (e) => e.length)) === 0 && (await yo.$$eval('#sent [data-state=PREPARED]', (e) => e.length)) === 3);
+  const ackLine = await her.textContent('#ack-line');
+  check('mensaje: el acuse cabe en una línea corta', /^SNA1 [A-Za-z0-9_-]{44}$/.test(ackLine), { chars: ackLine.length });
+  const ackBad = ackLine.slice(0, 30) + (ackLine[30] === 'A' ? 'B' : 'A') + ackLine.slice(31);
+  await yo.fill('#inbox', ackBad); await yo.click('#open'); await yo.waitForSelector('#opened [data-ack]');
+  check('mensaje: un acuse alterado no marca nada', (await yo.$$eval('#opened [data-ack=bad]', (e) => e.length)) === 1 && (await yo.$$eval('#sent [data-state=DELIVERED]', (e) => e.length)) === 0);
+  await yo.evaluate(() => { document.querySelector('#opened').innerHTML = ''; });
+  await yo.fill('#inbox', 'Su respuesta: ' + ackLine); await yo.click('#open'); await yo.waitForSelector('#opened [data-ack]');
+  check('mensaje: un solo acuse confirma los 3 mensajes (✓✓)', /nº 3, 2, 1/.test(await yo.textContent('#opened')) && (await yo.$$eval('#sent [data-state=DELIVERED]', (e) => e.length)) === 3);
+  await yo.click('#quick button[data-q="Estoy bien."]');
+  check('mensaje: la frase rápida «Estoy bien» rellena el texto', (await yo.inputValue('#text')) === 'Estoy bien.');
 
   /* ───── Avisos ───── */
   const rep = [];

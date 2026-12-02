@@ -48,13 +48,22 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;borde
   <section class="card">
     <h2>2 · Escribir</h2>
     <select id="to"></select>
+    <div class="row" id="quick" aria-label="Frases rápidas">
+      <button type="button" data-q="Estoy bien.">🙂 Estoy bien</button>
+      <button type="button" data-q="Necesito ayuda. Llama al 112 si puedes y avísame.">🆘 Necesito ayuda</button>
+      <button type="button" data-q="Voy al punto de encuentro que acordamos.">📍 Voy al punto de encuentro</button>
+      <button type="button" data-q="Me queda poca batería: hablamos cuando pueda cargar.">🔋 Poca batería</button>
+    </div>
     <textarea id="text" rows="3" maxlength="400" style="margin-top:8px" placeholder="Estoy bien. Sin red en casa. Llamo cuando vuelva."></textarea>
     <div class="row"><button class="p" id="seal">Cifrar y preparar</button><span class="m" id="seal-info"></span></div>
     <div id="frames"></div>
+    <h3 style="margin:14px 0 4px;font-size:15px">¿Le ha llegado?</h3>
+    <p class="m" style="margin:0">Solo sale <b>✓✓</b> cuando pegas (o escuchas) el acuse que genera su móvil al abrir el mensaje. Sin acuse, no lo sabemos y no lo fingimos.</p>
+    <div id="sent"></div>
   </section>
   <section class="card">
     <h2>3 · Recibir</h2>
-    <p class="m">Pega todo lo que te haya llegado (puede venir mezclado con otro texto o por varias vías; el orden da igual).</p>
+    <p class="m">Pega todo lo que te haya llegado (puede venir mezclado con otro texto o por varias vías; el orden da igual). Aquí también se pegan los <b>acuses</b> (líneas <code>SNA1</code>) que te devuelvan.</p>
     <textarea id="inbox" rows="5" placeholder="SND2 …"></textarea>
     <div class="row"><button class="g" id="open">Abrir</button><button id="hear">👂 Escuchar por sonido</button></div>
     <div id="opened"></div>
@@ -79,11 +88,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;borde
 <section class="card" style="margin-top:14px">
   <h2>Cómo funciona</h2>
   <p>Al emparejaros, cada móvil combina su clave privada con la pública del otro (ECDH P-256 + HKDF): los dos obtienen la misma clave AES-256 sin que viaje nunca. Cada mensaje añade solo 25 bytes (versión, pareja, número de secuencia y sello de autenticidad GCM): un mensaje corto cabe en <b>una sola línea de texto de 160 caracteres</b>, lo que admite un SMS o un mensajero satelital. Si el mensaje es largo, se parte en trozos Reed-Solomon y basta con que lleguen <i>k</i> cualesquiera. Un mensaje repetido, alterado o de otra pareja se rechaza.</p>
-  <p class="m">Código: <code>packages/senda/src/courier.mjs</code> · pruebas: <code>packages/senda/tests/courier.test.mjs</code>.</p>
+  <p><b>Acuse («¿le ha llegado?»).</b> Al abrir un mensaje, el móvil de quien lo recibe prepara una línea <code>SNA1</code> de 33 bytes (49 caracteres) que confirma a la vez el último mensaje y los 32 anteriores (acuse selectivo, como el SACK de TCP, RFC 2018): por un mensajero satelital que cobra por mensaje es una línea en lugar de 33. Va autenticada con la misma clave de la pareja y con un contador propio, de modo que nunca se repite un nonce y nadie más puede fabricarla. Dice que su móvil lo abrió y verificó, no que la persona lo haya leído.</p>
+  <p class="m">Código: <code>packages/senda/src/courier.mjs</code> · pruebas: <code>packages/senda/tests/courier.test.mjs</code> y <code>courier-ack.test.mjs</code>.</p>
 </section>
 </main>
 <script type="module">
-import { createPairingKeys, derivePairing, sealCompact, openCompact } from '/senda/core/courier.mjs';
+import { createPairingKeys, derivePairing, sealCompact, openCompact, sealAck, openAck, ACK_BYTES } from '/senda/core/courier.mjs';
+import { DELIVERY_STATES } from '/senda/core/delivery-state.mjs';
 import { encodeShards, packShard, createReassembler, SHARD_HEADER } from '/senda/core/erasure.mjs';
 import { emit, listen } from '/senda/audio.mjs';
 import { airtimeSeconds } from '/senda/core/acoustic-modem.mjs';
@@ -106,13 +117,25 @@ async function safetyNumber(a, b) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode([codeOf(a), codeOf(b)].sort().join('|'))));
   return [0, 1, 2].map((i) => String(((h[i * 3] << 16) | (h[i * 3 + 1] << 8) | h[i * 3 + 2]) % 10000).padStart(4, '0')).join(' ');
 }
-async function pairFor(c) { const p = await derivePairing(mine, c.peer); p.seq = c.seq; p.seen = new Set(c.seen); return p; }
+async function pairFor(c) { const p = await derivePairing(mine, c.peer); p.seq = c.seq; p.seen = new Set(c.seen); p.ackSeq = c.ackSeq ?? 0; return p; }
+const ACK_PREFIX = 'SNA1 ';
+const when = (t) => new Date(t).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+function renderSent() {
+  const rows = contacts.flatMap((c) => (c.sent ?? []).map((m) => ({ c, m }))).sort((a, b) => b.m.at - a.m.at).slice(0, 12);
+  $('#sent').innerHTML = rows.length ? rows.map(({ c, m }) => `<div class="frame" data-sent-seq="${m.seq}" data-state="${m.ackedAt ? 'DELIVERED' : 'PREPARED'}"><span style="flex:1;min-width:0"><b>${esc(c.name)}</b> · nº ${m.seq} · ${esc(m.text.slice(0, 60))}</span><span class="${m.ackedAt ? 'ok' : 'm'}">${m.ackedAt ? `✓✓ ${DELIVERY_STATES.DELIVERED.label} · ${when(m.ackedAt)}` : 'Preparado · sin acuse todavía'}</span></div>`).join('') : '<p class="m">Aún no has enviado nada.</p>';
+}
+async function ackLineFor(c) {
+  const pair = await pairFor(c), bytes = await sealAck(pair); c.ackSeq = pair.ackSeq; await save();
+  return { line: ACK_PREFIX + b64u(bytes), bytes };
+}
 async function save() { await put('contacts', contacts); render(); }
 function render() {
   $('#mycode').textContent = codeOf(mine.publicJwk);
   $('#contacts').innerHTML = contacts.length ? contacts.map((c) => `<tr><td>${esc(c.name)}</td><td class="big">${c.safety}</td><td>${c.seq}</td></tr>`).join('') : '<tr><td colspan="3" class="m">Ninguno todavía.</td></tr>';
   $('#to').innerHTML = contacts.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join('') || '<option>Primero empareja un contacto</option>';
+  renderSent();
 }
+for (const b of document.querySelectorAll('#quick button')) b.onclick = () => { $('#text').value = b.dataset.q; $('#text').focus(); };
 render();
 $('#copy-code').onclick = () => navigator.clipboard?.writeText(codeOf(mine.publicJwk));
 $('#add').onclick = async () => {
@@ -129,7 +152,8 @@ $('#add').onclick = async () => {
 $('#seal').onclick = async () => {
   const c = contacts[+$('#to').value]; if (!c) return;
   const text = $('#text').value.trim(); if (!text) return;
-  const pair = await pairFor(c), msg = await sealCompact(pair, text); c.seq = pair.seq; await save();
+  const pair = await pairFor(c), msg = await sealCompact(pair, text); c.seq = pair.seq;
+  c.sent = [...(c.sent ?? []), { seq: pair.seq, text, at: Date.now(), ackedAt: null }].slice(-200); await save();
   const k = Math.ceil(msg.length / SHARD_DATA), n = k === 1 ? 1 : Math.min(255, Math.ceil(k * 1.5));
   const enc = encodeShards(msg, k, n), id = crypto.getRandomValues(new Uint8Array(8));
   const lines = enc.shards.map((d, i) => PREFIX + b64u(packShard({ id, k, n, len: msg.length, index: i, data: d })));
@@ -141,23 +165,60 @@ $('#seal').onclick = async () => {
   $('#snd').onclick = async () => { const b = $('#snd'); b.disabled = true; try { for (let i = 0; i < lines.length; i++) { b.textContent = `🔊 Emitiendo ${i + 1}/${lines.length}…`; await emit(unb64u(lines[i].slice(5))); } b.textContent = '✓ Emitido'; } catch (e) { b.textContent = 'No se pudo emitir: ' + e.message; } };
   if ($('#share')) $('#share').onclick = () => navigator.share({ text: lines.join('\n') }).catch(() => {});
 };
-window.SENDA_MENSAJE = { addBytes: (bytes) => { $('#inbox').value += `\n${PREFIX}${b64u(bytes)}`; } };
+window.SENDA_MENSAJE = { addBytes: (bytes) => { $('#inbox').value += `\n${bytes.length === ACK_BYTES && bytes[0] === 2 ? ACK_PREFIX : PREFIX}${b64u(bytes)}`; } };
 $('#hear').onclick = async () => {
   const b = $('#hear'); b.disabled = true; b.textContent = '👂 Escuchando 90 s… acerca el otro móvil';
   try { const l = await listen({ maxS: 90, onPayload: (bytes) => window.SENDA_MENSAJE.addBytes(bytes) }); const n = await l.done; b.textContent = n ? `✓ ${n} línea(s) oída(s): pulsa Abrir` : 'No se oyó nada'; }
   catch (e) { b.textContent = 'Sin micrófono: ' + e.message; }
   b.disabled = false;
 };
+async function applyAcks(text) {
+  const out = [];
+  for (const t of [...text.matchAll(/SNA1 ([A-Za-z0-9_-]+)/g)].map((m) => m[1])) {
+    let bytes; try { bytes = unb64u(t); } catch { out.push({ ok: false, reason: 'MALFORMED' }); continue; }
+    let res = { ok: false, reason: 'NOT_FOR_ANY_CONTACT' };
+    for (const c of contacts) {
+      const r = await openAck(await pairFor(c), bytes);
+      if (r.ok) {
+        const now = Date.now(); let fresh = 0;
+        for (const m of c.sent ?? []) if (r.acked.includes(m.seq) && !m.ackedAt) { m.ackedAt = now; fresh++; }
+        res = { ok: true, name: c.name, acked: r.acked, fresh }; break;
+      }
+      if (r.reason === 'BAD_TAG') { res = { ok: false, reason: 'BAD_TAG', name: c.name }; break; }
+    }
+    out.push(res);
+  }
+  if (out.length) await save();
+  return out;
+}
 $('#open').onclick = async () => {
+  const acks = await applyAcks($('#inbox').value);
+  const ackHtml = acks.map((a) => a.ok ? `<p class="ok" data-ack="ok">✓✓ Acuse de ${esc(a.name)} comprobado: le han llegado los mensajes nº ${a.acked.join(', ')}${a.fresh ? '' : ' (ya estaban marcados)'}.</p>` : `<p class="bad" data-ack="bad">${a.reason === 'BAD_TAG' ? `Acuse de ${esc(a.name)} alterado: no se tiene en cuenta.` : 'Acuse que no es de ningún contacto emparejado.'}</p>`).join('');
   const tokens = [...$('#inbox').value.matchAll(/SND2 ([A-Za-z0-9_-]+)/g)].map((m) => m[1]);
+  if (!tokens.length && acks.length) { $('#opened').innerHTML = ackHtml; return; }
   const re = createReassembler(); let out = null;
   for (const t of tokens) { try { out = re.add(unb64u(t), 'texto') ?? out; } catch { /* línea dañada: se ignora */ } }
-  if (!out) { const p = re.pending()[0]; $('#opened').innerHTML = `<p class="bad">${tokens.length ? `Faltan trozos: tengo ${p?.have ?? 0} de ${p?.need ?? '?'}.` : 'No encuentro ninguna línea SND2.'}</p>`; return; }
+  if (!out) { const p = re.pending()[0]; $('#opened').innerHTML = ackHtml + `<p class="bad">${tokens.length ? `Faltan trozos: tengo ${p?.have ?? 0} de ${p?.need ?? '?'}.` : 'No encuentro ninguna línea SND2.'}</p>`; return; }
   const reasons = [];
   for (const c of contacts) {
     const pair = await pairFor(c), r = await openCompact(pair, out.data); reasons.push(r.reason);
-    if (r.ok) { c.seen = [...pair.seen]; await save(); $('#opened').innerHTML = `<div class="msg"><b>De ${esc(c.name)}</b> <span class="m">· mensaje nº ${r.seq} · autenticidad verificada</span><p style="margin:6px 0 0;font-size:17px">${esc(r.text)}</p></div>`; return; }
-    if (r.reason === 'REPLAY') { $('#opened').innerHTML = `<p class="m">Este mensaje de ${esc(c.name)} ya lo habías abierto.</p>`; return; }
+    if (r.ok) {
+      c.seen = [...pair.seen]; await save();
+      const ack = await ackLineFor(c);
+      $('#opened').innerHTML = ackHtml + `<div class="msg"><b>De ${esc(c.name)}</b> <span class="m">· mensaje nº ${r.seq} · autenticidad verificada</span><p style="margin:6px 0 0;font-size:17px">${esc(r.text)}</p></div>
+        <div class="note"><b>Devuélvele el acuse</b> para que sepa que te ha llegado (por la misma vía, ${ack.line.length} caracteres):<div class="frame"><code id="ack-line">${esc(ack.line)}</code><button id="ack-copy">Copiar</button></div><div class="row"><button id="ack-snd">🔊 Pasar el acuse por sonido (${Math.ceil(airtimeSeconds(ack.bytes.length))} s)</button>${navigator.share ? '<button id="ack-share">Compartir…</button>' : ''}</div></div>`;
+      $('#ack-copy').onclick = () => navigator.clipboard?.writeText(ack.line);
+      $('#ack-snd').onclick = async () => { const b = $('#ack-snd'); b.disabled = true; try { await emit(ack.bytes); b.textContent = '✓ Acuse emitido'; } catch (e) { b.textContent = 'No se pudo emitir: ' + e.message; } };
+      if ($('#ack-share')) $('#ack-share').onclick = () => navigator.share({ text: ack.line }).catch(() => {});
+      return;
+    }
+    if (r.reason === 'REPLAY') {
+      // Ya abierto: el acuse pudo perderse por el camino, así que se ofrece otro (nunca se repite el nonce).
+      const ack = await ackLineFor(c);
+      $('#opened').innerHTML = ackHtml + `<p class="m">Este mensaje de ${esc(c.name)} ya lo habías abierto. Si no le llegó tu acuse, envíale este de nuevo:</p><div class="frame"><code id="ack-line">${esc(ack.line)}</code><button id="ack-copy">Copiar</button></div>`;
+      $('#ack-copy').onclick = () => navigator.clipboard?.writeText(ack.line);
+      return;
+    }
     if (r.reason === 'BAD_TAG') { $('#opened').innerHTML = `<p class="bad">El mensaje de ${esc(c.name)} llegó alterado: no se muestra.</p>`; return; }
   }
   $('#opened').innerHTML = `<p class="bad">No es de ningún contacto emparejado, o llegó dañado (${esc(reasons.join(', ') || 'sin contactos')}).</p>`;

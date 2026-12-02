@@ -1,9 +1,9 @@
 {
  "kind": "senda-screens-e2e",
- "at": "2026-11-19T00:15:01.062Z",
- "durationS": 52,
- "passed": 39,
- "total": 39,
+ "at": "2026-12-02T08:34:36.547Z",
+ "durationS": 46,
+ "passed": 44,
+ "total": 44,
  "results": [
   {
    "name": "mensaje: el número de seguridad coincide en los dos móviles",
@@ -36,6 +36,27 @@
    "ok": true
   },
   {
+   "name": "mensaje: sin acuse nada sale como entregado",
+   "ok": true
+  },
+  {
+   "name": "mensaje: el acuse cabe en una línea corta",
+   "ok": true,
+   "chars": 49
+  },
+  {
+   "name": "mensaje: un acuse alterado no marca nada",
+   "ok": true
+  },
+  {
+   "name": "mensaje: un solo acuse confirma los 3 mensajes (✓✓)",
+   "ok": true
+  },
+  {
+   "name": "mensaje: la frase rápida «Estoy bien» rellena el texto",
+   "ok": true
+  },
+  {
    "name": "avisos: cada reporte firmado ocupa exactamente 160 caracteres",
    "ok": true
   },
@@ -51,7 +72,7 @@
   {
    "name": "avisos: un incidente de agua muestra el caudal previsto por GloFAS (en directo o de la foto guardada) sin presentarlo como aviso",
    "ok": true,
-   "gl": "Caudal previsto (GloFAS): GloFAS hoy 11.6 m³/s (0.8× la mediana de los 30 días previos); pico previsto 11.6 m³/s el 2026-11-19 (0.8×); mañana baja. foto guardada del 2026-11-14 08:39 UTCCaudal modelad"
+   "gl": "Caudal previsto (GloFAS): GloFAS hoy 3.4 m³/s (0.5× la mediana de los 30 días previos); pico previsto 3.4 m³/s el 2026-12-02 (0.5×); mañana estable. consulta en directoCaudal modelado por GloFAS en la"
   },
   {
    "name": "avisos: un reporte pasa por sonido y entra verificado",
@@ -229,7 +250,7 @@
     "reached": 1149,
     "of": 1151,
     "p50": 74.63333333333334,
-    "ms": 4.5
+    "ms": 2
    },
    "m100": {
     "origin": "2219",
@@ -237,7 +258,7 @@
     "reached": 1151,
     "of": 1151,
     "p50": 46.1,
-    "ms": 1.6999999999534339
+    "ms": 1.099999999976717
    }
   },
   {
@@ -289,7 +310,7 @@
     "relays": 3,
     "links": 2,
     "areaPct": 92.5,
-    "ms": 1360,
+    "ms": 1126,
     "hops": [
      0,
      1,
@@ -306,7 +327,7 @@
     "relays": 4,
     "links": 3,
     "areaPct": 73.2,
-    "ms": 1403,
+    "ms": 1162,
     "hops": [
      0,
      1,
