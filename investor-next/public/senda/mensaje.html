@@ -21,6 +21,7 @@ textarea,input[type=text],select{width:100%;font:14px ui-monospace,monospace;bac
 .ok{color:var(--e)}.bad{color:var(--r)}.big{font:800 22px ui-monospace,monospace;letter-spacing:.08em}
 .frame{display:flex;gap:8px;align-items:center;margin-top:8px}.frame code{flex:1;min-width:0;word-break:break-all;font-size:12px;background:#071018;border:1px solid var(--l);border-radius:8px;padding:8px}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--l);text-align:left;vertical-align:top}th{color:var(--m);font-weight:600}
+.qr{background:#fff;border-radius:10px;padding:8px;max-width:280px;margin-top:8px}.qr svg{width:100%;height:auto;display:block}
 .msg{background:#071018;border:1px solid var(--e);border-radius:10px;padding:12px;margin-top:10px;overflow-wrap:anywhere}
 </style>
 <script type="module" src="/senda/app-chrome.mjs"></script></head>
@@ -34,7 +35,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;borde
     <h2>1 · Emparejaos una vez (antes de la emergencia)</h2>
     <p class="m">Pásale este código a la persona por cualquier medio y pega aquí el suyo. Después, comparad por teléfono o en persona el <b>número de seguridad</b>: si coincide en los dos móviles, nadie se ha colado en medio.</p>
     <div class="code" id="mycode">generando…</div>
-    <div class="row"><button id="copy-code">Copiar mi código</button></div>
+    <div class="row"><button id="copy-code">Copiar mi código</button><button id="show-qr">▦ Enseñar mi QR</button><button class="g" id="scan">📷 Escanear un QR</button></div>
+    <div id="my-qr" class="qr" hidden></div>
+    <div id="scanner" hidden><video id="scan-video" playsinline muted style="width:100%;border-radius:10px;background:#000"></video><div class="row"><span class="m" id="scan-msg">Apunta al QR del otro móvil</span><button id="scan-close">Cerrar cámara</button></div></div>
+    <p class="m" id="scan-out"></p>
     <div class="row"><input type="text" id="peer-name" placeholder="Nombre (p. ej. Hermano)"><textarea id="peer-code" rows="3" placeholder="Pega aquí su código SP1.…"></textarea><button class="g" id="add">Emparejar</button></div>
     <div id="pair-out"></div>
   </section>
@@ -95,6 +99,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;borde
 <script type="module">
 import { createPairingKeys, derivePairing, sealCompact, openCompact, sealAck, openAck, ACK_BYTES } from '/senda/core/courier.mjs';
 import { DELIVERY_STATES } from '/senda/core/delivery-state.mjs';
+import { showQr, scanQr } from '/senda/qr-io.mjs';
 import { encodeShards, packShard, createReassembler, SHARD_HEADER } from '/senda/core/erasure.mjs';
 import { emit, listen } from '/senda/audio.mjs';
 import { airtimeSeconds } from '/senda/core/acoustic-modem.mjs';
@@ -138,6 +143,23 @@ function render() {
 for (const b of document.querySelectorAll('#quick button')) b.onclick = () => { $('#text').value = b.dataset.q; $('#text').focus(); };
 render();
 $('#copy-code').onclick = () => navigator.clipboard?.writeText(codeOf(mine.publicJwk));
+$('#show-qr').onclick = async () => { const el = $('#my-qr'); el.hidden = !el.hidden; if (!el.hidden) await showQr(el, codeOf(mine.publicJwk)); };
+/** Lo escaneado va a su sitio: código de pareja → emparejar; línea de mensaje o acuse → bandeja. */
+function routeScanned(text) {
+  const t = text.trim();
+  if (/^SP1\./.test(t)) { $('#peer-code').value = t; $('#scan-out').textContent = 'Código de pareja leído: escribe su nombre y pulsa Emparejar.'; $('#peer-name').focus(); return 'PAIR'; }
+  if (/^SND2 |^SNA1 /.test(t)) { $('#inbox').value += `\n${t}`; $('#scan-out').textContent = t.startsWith('SNA1') ? 'Acuse leído: pulsa Abrir para comprobarlo.' : 'Línea leída: pulsa Abrir (si es un mensaje largo, escanea el resto).'; return t.startsWith('SNA1') ? 'ACK' : 'MSG'; }
+  return null;
+}
+window.SENDA_MENSAJE_SCAN = routeScanned;
+let stopCam = null;
+$('#scan').onclick = async () => {
+  try {
+    $('#scanner').hidden = false; $('#scan-msg').textContent = 'Apunta al QR del otro móvil';
+    stopCam = await scanQr($('#scan-video'), { accept: (t) => /^(SP1\.|SND2 |SNA1 )/.test(t.trim()), onText: (t) => { $('#scanner').hidden = true; routeScanned(t); }, onStatus: (m) => { $('#scan-msg').textContent = m; } });
+  } catch (e) { $('#scanner').hidden = true; $('#scan-out').textContent = 'No se pudo abrir la cámara (' + (e.message || e.name) + '). Puedes copiar y pegar el texto.'; }
+};
+$('#scan-close').onclick = () => { stopCam?.(); $('#scanner').hidden = true; };
 $('#add').onclick = async () => {
   try {
     const peer = jwkOf($('#peer-code').value), name = $('#peer-name').value.trim() || 'Contacto';
@@ -158,8 +180,9 @@ $('#seal').onclick = async () => {
   const enc = encodeShards(msg, k, n), id = crypto.getRandomValues(new Uint8Array(8));
   const lines = enc.shards.map((d, i) => PREFIX + b64u(packShard({ id, k, n, len: msg.length, index: i, data: d })));
   $('#seal-info').textContent = `${msg.length} B cifrados · ${n} línea${n > 1 ? 's' : ''}${k > 1 ? ` (basta con ${k} cualesquiera)` : ''}`;
-  $('#frames').innerHTML = lines.map((l, i) => `<div class="frame"><code>${esc(l)}</code><button data-i="${i}">Copiar</button></div>`).join('') + `<div class="row">${navigator.share ? '<button id="share">Compartir…</button>' : ''}<span class="m">Pega cada línea en la app del mensajero satelital, en un SMS o donde puedas. Cada línea tiene ${Math.max(...lines.map((l) => l.length))} caracteres como máximo.</span></div>`;
+  $('#frames').innerHTML = lines.map((l, i) => `<div class="frame"><code>${esc(l)}</code><button data-i="${i}">Copiar</button><button data-qr="${i}" aria-label="Ver como QR">▦</button></div><div class="qr" id="qr-line-${i}" hidden></div>`).join('') + `<div class="row">${navigator.share ? '<button id="share">Compartir…</button>' : ''}<span class="m">Pega cada línea en la app del mensajero satelital, en un SMS o donde puedas. Cada línea tiene ${Math.max(...lines.map((l) => l.length))} caracteres como máximo.</span></div>`;
   for (const b of $('#frames').querySelectorAll('button[data-i]')) b.onclick = () => navigator.clipboard?.writeText(lines[+b.dataset.i]);
+  for (const b of $('#frames').querySelectorAll('button[data-qr]')) b.onclick = async () => { const el = $(`#qr-line-${b.dataset.qr}`); el.hidden = !el.hidden; if (!el.hidden) await showQr(el, lines[+b.dataset.qr]); };
   const totalS = lines.reduce((t, l) => t + airtimeSeconds(unb64u(l.slice(5)).length), 0);
   $('#frames').insertAdjacentHTML('beforeend', `<div class="row"><button id="snd">🔊 Pasar por sonido a un móvil cercano (${Math.ceil(totalS)} s, a ~1 m)</button><span class="m">Útil para dárselas a quien tenga el mensajero satelital: él solo ve texto cifrado.</span></div>`);
   $('#snd').onclick = async () => { const b = $('#snd'); b.disabled = true; try { for (let i = 0; i < lines.length; i++) { b.textContent = `🔊 Emitiendo ${i + 1}/${lines.length}…`; await emit(unb64u(lines[i].slice(5))); } b.textContent = '✓ Emitido'; } catch (e) { b.textContent = 'No se pudo emitir: ' + e.message; } };
@@ -206,8 +229,9 @@ $('#open').onclick = async () => {
       c.seen = [...pair.seen]; await save();
       const ack = await ackLineFor(c);
       $('#opened').innerHTML = ackHtml + `<div class="msg"><b>De ${esc(c.name)}</b> <span class="m">· mensaje nº ${r.seq} · autenticidad verificada</span><p style="margin:6px 0 0;font-size:17px">${esc(r.text)}</p></div>
-        <div class="note"><b>Devuélvele el acuse</b> para que sepa que te ha llegado (por la misma vía, ${ack.line.length} caracteres):<div class="frame"><code id="ack-line">${esc(ack.line)}</code><button id="ack-copy">Copiar</button></div><div class="row"><button id="ack-snd">🔊 Pasar el acuse por sonido (${Math.ceil(airtimeSeconds(ack.bytes.length))} s)</button>${navigator.share ? '<button id="ack-share">Compartir…</button>' : ''}</div></div>`;
+        <div class="note"><b>Devuélvele el acuse</b> para que sepa que te ha llegado (por la misma vía, ${ack.line.length} caracteres):<div class="frame"><code id="ack-line">${esc(ack.line)}</code><button id="ack-copy">Copiar</button></div><div class="qr" id="ack-qr"></div><div class="row"><button id="ack-snd">🔊 Pasar el acuse por sonido (${Math.ceil(airtimeSeconds(ack.bytes.length))} s)</button>${navigator.share ? '<button id="ack-share">Compartir…</button>' : ''}</div></div>`;
       $('#ack-copy').onclick = () => navigator.clipboard?.writeText(ack.line);
+      showQr($('#ack-qr'), ack.line).catch(() => { $('#ack-qr').hidden = true; });
       $('#ack-snd').onclick = async () => { const b = $('#ack-snd'); b.disabled = true; try { await emit(ack.bytes); b.textContent = '✓ Acuse emitido'; } catch (e) { b.textContent = 'No se pudo emitir: ' + e.message; } };
       if ($('#ack-share')) $('#ack-share').onclick = () => navigator.share({ text: ack.line }).catch(() => {});
       return;

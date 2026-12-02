@@ -1,9 +1,9 @@
 {
  "kind": "senda-screens-e2e",
- "at": "2026-12-02T08:34:36.547Z",
+ "at": "2026-12-02T08:36:58.313Z",
  "durationS": 46,
- "passed": 44,
- "total": 44,
+ "passed": 47,
+ "total": 47,
  "results": [
   {
    "name": "mensaje: el número de seguridad coincide en los dos móviles",
@@ -50,6 +50,18 @@
   },
   {
    "name": "mensaje: un solo acuse confirma los 3 mensajes (✓✓)",
+   "ok": true
+  },
+  {
+   "name": "mensaje: el QR de emparejamiento se lee y da exactamente el código",
+   "ok": true
+  },
+  {
+   "name": "mensaje: el QR del acuse se lee y da exactamente la línea SNA1",
+   "ok": true
+  },
+  {
+   "name": "mensaje: lo escaneado va a su sitio (código → emparejar; ajeno → nada)",
    "ok": true
   },
   {
@@ -250,7 +262,7 @@
     "reached": 1149,
     "of": 1151,
     "p50": 74.63333333333334,
-    "ms": 2
+    "ms": 1.7999999999883585
    },
    "m100": {
     "origin": "2219",
@@ -310,7 +322,7 @@
     "relays": 3,
     "links": 2,
     "areaPct": 92.5,
-    "ms": 1126,
+    "ms": 1146,
     "hops": [
      0,
      1,
@@ -327,7 +339,7 @@
     "relays": 4,
     "links": 3,
     "areaPct": 73.2,
-    "ms": 1162,
+    "ms": 1150,
     "hops": [
      0,
      1,

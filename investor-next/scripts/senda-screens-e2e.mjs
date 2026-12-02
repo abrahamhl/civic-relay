@@ -77,6 +77,22 @@ try {
   await yo.evaluate(() => { document.querySelector('#opened').innerHTML = ''; });
   await yo.fill('#inbox', 'Su respuesta: ' + ackLine); await yo.click('#open'); await yo.waitForSelector('#opened [data-ack]');
   check('mensaje: un solo acuse confirma los 3 mensajes (✓✓)', /nº 3, 2, 1/.test(await yo.textContent('#opened')) && (await yo.$$eval('#sent [data-state=DELIVERED]', (e) => e.length)) === 3);
+  // QR de pantalla a cámara: lo dibujado se rasteriza y jsQR lo lee igual (la cámara real no se prueba aquí).
+  const qrRoundTrip = (page, sel) => page.evaluate(async (sel) => {
+    const { decodeRgba } = await import('/senda/qr-io.mjs');
+    const svg = document.querySelector(sel + ' svg'); if (!svg) return null;
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    await img.decode();
+    const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 600); x.drawImage(img, 0, 0, 600, 600);
+    return decodeRgba(x.getImageData(0, 0, 600, 600).data, 600, 600);
+  }, sel);
+  await yo.click('#show-qr'); await yo.waitForSelector('#my-qr svg');
+  check('mensaje: el QR de emparejamiento se lee y da exactamente el código', (await qrRoundTrip(yo, '#my-qr')) === (await yo.textContent('#mycode')));
+  await her.waitForSelector('#ack-qr svg');
+  check('mensaje: el QR del acuse se lee y da exactamente la línea SNA1', (await qrRoundTrip(her, '#ack-qr')) === ackLine);
+  const routed = await her.evaluate((t) => [window.SENDA_MENSAJE_SCAN(t), document.querySelector('#peer-code').value === t, window.SENDA_MENSAJE_SCAN('https://ejemplo.invalid')], await yo.textContent('#mycode'));
+  check('mensaje: lo escaneado va a su sitio (código → emparejar; ajeno → nada)', routed[0] === 'PAIR' && routed[1] && routed[2] === null);
   await yo.click('#quick button[data-q="Estoy bien."]');
   check('mensaje: la frase rápida «Estoy bien» rellena el texto', (await yo.inputValue('#text')) === 'Estoy bien.');
 
