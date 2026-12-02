@@ -3875,6 +3875,52 @@
       "senda/rendezvous.test.mjs"
      ],
      "tests": 8
+    },
+    {
+     "module": "seniority-buffer",
+     "inCore": true,
+     "what": "Antigüedad como moneda: inundación con identidades falsas, con DAÑO ACOTADO.",
+     "science": "Bloqueo real: sin una autoridad, impedir identidades falsas (Sybil) es imposible (Douceur, «The Sybil Attack», IPTPS 2002). En una red de móvil a móvil, quien quiera tumbarla crea mil claves y llena el almacén de cada relé: los mensajes de las familias se pierden.\n Reinterpretación: no intentamos saber quién es real; acotamos lo que puede ocupar quien acaba de aparecer. Cada relé recuerda cuándo vio por primera vez cada clave (en un encuentro verificado: eso lo hace quien llama). Las claves vistas hace menos de Δ son «nuevas» y comparten una partición de f·B mensajes; las «veteranas» comparten el resto. Dentro de cada partición, reparto max-min: al llenarse se desaloja el mensaje más antiguo de la clave que más ocupa.\n Garantías (tests/seniority-buffer.test.mjs, con adversario de 1000 claves): S1 Claves nuevas, sean cuantas sean, ocupan ≤ ⌊f·B⌋. S2 Toda clave veterana con demanda d conserva ≥ min(d, ⌊(B−⌊f·B⌋)/S⌋) mensajes (S veteranas activas). Lo que NO hace: frenar a un atacante paciente que siembra claves con encuentros reales durante Δ antes del ataque. Su coste pasa a ser tiempo y presencia física; esa es la reinterpretación.",
+     "bases": [],
+     "testFiles": [
+      "senda/five-blockers.test.mjs"
+     ],
+     "tests": 13
+    },
+    {
+     "module": "survival-relay",
+     "inCore": true,
+     "what": "Relé con suelo de supervivencia: ayudar a otros sin poner en riesgo tu propia petición de ayuda.",
+     "science": "Bloqueo real: una red de móvil a móvil solo funciona si mucha gente deja su móvil hacer de relé, y nadie lo hará si eso le vacía la batería justo cuando la necesita.\n Reinterpretación: el móvil reserva primero la energía para N peticiones de ayuda propias (con su coste declarado o medido) más un margen de reposo hasta el horizonte declarado. Solo lo que sobra es presupuesto de relé, y se reparte con prioridad: retiradas y alertas oficiales, después mensajes de quien antes te llevó los tuyos (reciprocidad demostrada con acuses), y por último el resto.\n Invariante (tests/survival-relay.test.mjs, 2000 cargas aleatorias): tras cualquier secuencia de relés, la energía restante ≥ reserva de supervivencia. Hacer de relé nunca te quita la capacidad de pedir ayuda. Sin valores por defecto: los costes en julios los declara quien llama o se miden en el móvil.",
+     "bases": [],
+     "testFiles": [
+      "senda/five-blockers.test.mjs"
+     ],
+     "tests": 13
+    },
+    {
+     "module": "welfare-census",
+     "inCore": true,
+     "what": "Censo «Estoy bien» sin servidor: ¿cuántas personas distintas de esta zona han dicho que están bien, aunque nadie tenga red?",
+     "science": "Bloqueo real: tras una catástrofe, el 112 se satura con llamadas de «¿sabéis algo de…?» y nadie sabe cuántos vecinos están a salvo. Contar sin servidor es difícil: el mismo «estoy bien» llega por diez caminos y se contaría diez veces.\n Reinterpretación: cada móvil lleva un boceto HyperLogLog (Flajolet et al., 2007) de 256 registros (256 B). Fusionar dos bocetos es tomar el máximo registro a registro: es idempotente, conmutativo y asociativo, así que da igual por cuántos caminos llegue cada «estoy bien»: nunca cuenta doble.\n Garantías (tests/welfare-census.test.mjs): H1 merge(a, a) = a; merge(a, b) = merge(b, a); merge(merge(a, b), c) = merge(a, merge(b, c)). H2 Error típico ≈ 1,04/√m (m = 256 → ≈ 6,5 %); comprobado en 200 ensayos. H3 Privacidad: se inserta un seudónimo HMAC(clave de campaña, identificador), no el identificador. Lo que NO hace: decir QUIÉN está bien (eso es el mensaje familiar), ni autenticar que cada «estoy bien» es de una persona real (ver seniority-buffer.mjs para acotar inundaciones).",
+     "bases": [
+      "PROBABILISTIC_SKETCH"
+     ],
+     "testFiles": [
+      "senda/five-blockers.test.mjs"
+     ],
+     "tests": 13
+    },
+    {
+     "module": "witness-clock",
+     "inCore": true,
+     "what": "Reloj de testigos: saber qué hora es sin red, aunque algunos mientan.",
+     "science": "Bloqueo real: sin NTP ni red celular, la hora del móvil deriva o se reinicia. Todo lo que depende de ella se rompe: la caducidad de las alertas, las citas secretas y el orden de los mensajes.\n Reinterpretación: cada móvil que te cruzas es un testigo de la hora. Su afirmación firmada llega con una incertidumbre conocida (desfase propio declarado + deriva × tiempo desde que la oíste). Con n intervalos y como mucho f testigos mentirosos, se toma la región cubierta por al menos n − f intervalos: el algoritmo de Marzullo (1984), aquí aplicado a encuentros de móvil a móvil.\n Garantía (tests/witness-clock.test.mjs, contra un oráculo por barrido de puntos): W1 Si como mucho f intervalos son falsos y la hora real está en todos los honestos, la hora real está en el intervalo devuelto. W2 Si no hay región cubierta por n − f intervalos, se devuelve NO_QUORUM (no se inventa una hora). Se usa como suelo y techo del reloj de offline-alert.mjs (G5) y para estrechar la guarda de las citas.",
+     "bases": [],
+     "testFiles": [
+      "senda/five-blockers.test.mjs"
+     ],
+     "tests": 13
     }
    ]
   },

@@ -84,6 +84,14 @@ for (const vp of [{ width: 1440, height: 900, tag: 'escritorio' }, { width: 390,
     for (const id of ['c1', 'c3', 'c4', 'c5', 'c6']) { const st = page.locator(`#${id} .stage`); await st.scrollIntoViewIfNeeded(); await page.waitForTimeout(1000); await st.screenshot({ path: `${shots}/${vp.tag}-${id}.png` }); }
     await page.goto(`${base}/sinred`); await page.screenshot({ path: `${shots}/${vp.tag}-portada.png` });
   }
+  await page.locator('#c7').scrollIntoViewIfNeeded();
+  await page.waitForSelector('#b-census [data-census-est]');
+  const est = +(await page.getAttribute('#b-census [data-census-est]', 'data-census-est')), truth = +(await page.getAttribute('#b-census [data-census-est]', 'data-census-truth'));
+  check(`${vp.tag}: censo sin contar doble (error ≤ 3σ ≈ 19,5 %)`, Math.abs(est - truth) / truth <= 0.195, { est, truth });
+  check(`${vp.tag}: con antigüedad las familias conservan sus 120 mensajes ante 1000 claves falsas`, (await page.getAttribute('#b-sybil [data-sybil-fam]', 'data-sybil-fam')) === '120');
+  check(`${vp.tag}: reloj de testigos: la hora real dentro del intervalo pese a 2 mentirosos`, (await page.getAttribute('#w-out', 'data-inside')) === 'true');
+  check(`${vp.tag}: el relé con suelo pasa primero la retirada y luego la reciprocidad`, (await page.getAttribute('#b-relay [data-relay-sent]', 'data-relay-sent')).startsWith('m0,m1'));
+  if (shots) { const st = page.locator('#c7 .stage'); await st.scrollIntoViewIfNeeded(); await page.waitForTimeout(1000); await st.screenshot({ path: `${shots}/${vp.tag}-c7.png` }); }
   check(`${vp.tag}: sin errores de JavaScript`, errors.length === 0, { errors });
   await ctx.close();
 }

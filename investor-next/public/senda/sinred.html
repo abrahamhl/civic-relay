@@ -62,6 +62,8 @@ footer{padding:60px 0 80px;color:var(--mute);font-size:13.5px;border-top:1px sol
 .phone p{margin:6px 0;color:#c4d1d7}.phone .cv{font-size:12.5px;color:var(--mute)}
 @media (max-width:760px){.phones{grid-template-columns:minmax(0,1fr)}}
 .log{font:500 12.5px "IBM Plex Mono",monospace;color:#b8c7ce;padding:10px 14px;border-top:1px solid var(--line);max-height:140px;overflow:auto;white-space:pre-wrap}
+.truth{flex-wrap:wrap;max-width:100%}#c7 .bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) minmax(0,10em)}#c7 .bar b{font-size:14px;line-height:1.3}
+.truth code{overflow-wrap:anywhere}
 .qr{background:#fff;border-radius:6px;padding:6px;width:150px}.qr svg{width:100%;height:auto;display:block}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px;border-top:1px solid var(--line)}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
@@ -212,6 +214,40 @@ footer{padding:60px 0 80px;color:var(--mute);font-size:13.5px;border-top:1px sol
   </div>
 </div></section>
 
+<section class="ch" id="c7"><div class="wrap">
+  <p class="num">07 · Cinco bloqueos</p>
+  <h2 class="rv">Lo que impedía descentralizar, convertido en garantías.</h2>
+  <p class="plain rv">Cada bloqueo es real y conocido. No lo hacemos desaparecer: lo acotamos con una garantía que se puede comprobar. Aquí corren los cinco módulos de verdad.</p>
+  <div class="split">
+    <div class="stage rv">
+      <div class="bars" id="b-census"><p style="margin:0;color:var(--mute)">Censo: pulsa «Contar».</p></div>
+      <div class="ctrl"><label>Personas <input type="range" id="cn" min="100" max="5000" step="100" value="1200"><b id="cnv">1200</b></label><label>Portadores <input type="range" id="ck" min="2" max="40" value="12"><b id="ckv">12</b></label><button class="pri" id="c-run">Contar</button></div>
+      <div class="bars" id="b-sybil" style="border-top:1px solid var(--line)"><p style="margin:0;color:var(--mute)">Ataque: pulsa «Atacar».</p></div>
+      <div class="ctrl"><button class="pri" id="s-run">Atacar con 1000 claves falsas</button></div>
+      <canvas id="clock" width="900" height="260" aria-label="Intervalos de hora de siete testigos, dos de ellos mentirosos, y el intervalo resultante"></canvas>
+      <p style="margin:0;padding:6px 12px;font-size:13px;color:var(--mute)"><span style="color:#91d7e8">■</span> testigo honesto · <span style="color:#ff5b6e">■</span> mentiroso · <span style="color:#fbbf24">|</span> hora real · <span style="color:#34d399">■</span> intervalo SENDA</p>
+      <div class="ctrl"><button class="pri" id="w-run">Otros testigos</button><span id="w-out" style="font-size:14px;color:var(--mute)"></span></div>
+      <div class="bars" id="b-relay" style="border-top:1px solid var(--line)"></div>
+    </div>
+    <div class="side rv">
+      <p><b>1 · Identidades falsas.</b> Impedirlas sin autoridad es imposible (Douceur, 2002). Lo que sí se puede: que quien aparece de golpe ocupe como mucho una fracción del almacén de cada relé. La antigüedad, ganada en encuentros reales, es la moneda.</p>
+      <p><b>2 · La hora sin red.</b> Cada móvil que te cruzas es un testigo. Con como mucho f mentirosos, la hora real cae en el intervalo (Marzullo).</p>
+      <p><b>3 · ¿Cuántos están bien?</b> Un boceto de 256 bytes se fusiona de mano en mano sin contar doble. El 112 recibe un número con su margen, no mil llamadas.</p>
+      <p><b>4 · Privacidad.</b> El buzón de cada familia cambia cada época. Quien lleva el mensaje no puede seguiros.</p>
+      <p><b>5 · Batería.</b> Hacer de relé nunca toca la reserva para tu propia petición de ayuda. Sin eso, nadie lo activaría.</p>
+      <p class="truth t-sim"><i></i>Escenarios inventados; cálculo con <code>welfare-census</code>, <code>seniority-buffer</code>, <code>witness-clock</code>, <code>rotating-mailbox</code> y <code>survival-relay</code></p>
+      <details class="sci"><summary>Ciencia: garantías y límites</summary>
+        <p class="f">S1: ocupación(claves nuevas) ≤ ⌊f·B⌋ · S2: veterana ≥ mín(d, ⌊(B − ⌊f·B⌋)/S⌋)</p>
+        <p class="f">W1: |falsos| ≤ f ⇒ t ∈ región cubierta por ≥ n − f intervalos</p>
+        <p class="f">H1: fusión = máx registro a registro (idempotente) · error ≈ 1,04/√256 ≈ 6,5 %</p>
+        <p class="f">buzón(e) = HMAC(k, e)[0..8] · energía ≥ mín(energía previa, reserva)</p>
+        <p>Límites: un atacante paciente que siembra claves con encuentros reales durante Δ sí gana antigüedad (su coste pasa a ser tiempo y presencia). El censo cuenta seudónimos, no autentica personas. Costes de energía declarados, no medidos. 13 pruebas con oráculos y contrapruebas en <code>five-blockers.test.mjs</code>.</p>
+      </details>
+    </div>
+  </div>
+</div></section>
+
 <footer><div class="wrap">Página con piezas vivas. La criptografía es real; las redes de móviles, los apagones y las vías son simulaciones calculadas con el código de SENDA y lo dicen. No es un ensayo de campo: falta medir el alcance real de Bluetooth y sonido, y la batería en móviles concretos.</div></footer>
 <script type="module" src="/senda/sinred.mjs"></script>
+<script type="module" src="/senda/sinred-bloqueos.mjs"></script>
 </body></html>
