@@ -2463,6 +2463,95 @@
     }
    ]
   },
+  "inteligencia": {
+   "description": "Cinco capacidades de investigación para emergencias: los que faltan por captura-recaptura, antenas falsas, IA que cita su fuente, campañas coordinadas y grafo de evidencia. Para revisión de un comité.",
+   "modules": [
+    {
+     "module": "analytic-dictamen",
+     "inCore": true,
+     "what": "Dictamen analítico normalizado: el formato en que un servicio de inteligencia exige que se presente un hallazgo, aplicado a las salidas de los módulos de investigación.",
+     "science": "Normas de oficio que sigue (referencias públicas; NO se afirma cumplimiento ni certificación de nadie):\n - Lenguaje de estimación con bandas de probabilidad fijas: ODNI, Intelligence Community Directive 203 «Analytic Standards» (2015). Se traducen las siete bandas al español.\n - Calificación de fuentes en la escala del Almirantazgo (fiabilidad A–F × credibilidad 1–6, doctrina OTAN), ya implementada en intel-core.mjs.\n - Supuestos explícitos, alternativas consideradas y decisiones reservadas a un comité.\n - Cadena de custodia: cada dictamen lleva SHA-256 de su contenido canónico y del anterior; alterar uno rompe la cadena desde ese punto. Reglas duras: sin fuentes no hay probabilidad (se devuelve SIN_BASE); la confianza se DERIVA de la calidad e independencia de las fuentes, no la elige quien redacta.",
+     "bases": [],
+     "testFiles": [
+      "senda/frontier-intel.test.mjs"
+     ],
+     "tests": 15
+    },
+    {
+     "module": "attribution-gate",
+     "inCore": true,
+     "what": "Puerta de atribución para extracciones hechas por IA: ¿cada dato está en la fuente?",
+     "science": "Problema: un modelo de lenguaje que resume reportes o boletines puede inventar una cifra, un lugar o una hora (alucinación). En emergencias eso es peligroso. Antecedente: la evaluación de atribución (AIS, Rashkin et al., 2021) y la generación con citas. Aquí la regla es mecánica y verificable, sin otra IA de juez: cada campo extraído debe traer un tramo [inicio, fin) del texto fuente que lo contenga literalmente (tras normalizar mayúsculas, acentos y separadores numéricos). Además, toda cifra que aparezca en la salida y no exista en la fuente se marca como cifra inventada.\n Funciona con cualquier modelo (local o en la nube): no confía en él, lo comprueba. Qué campos pueden publicarse con verificación parcial lo decide un comité (`committeeReview`).",
+     "bases": [],
+     "testFiles": [
+      "senda/frontier-intel.test.mjs"
+     ],
+     "tests": 15
+    },
+    {
+     "module": "capture-recapture",
+     "inCore": true,
+     "what": "Captura-recaptura sobre bocetos fusionables: ¿cuántas personas de la zona NO han dado señal?",
+     "science": "El censo «Estoy bien» (welfare-census.mjs) cuenta quién ha respondido. A un equipo de rescate le importa lo contrario: cuántos faltan. Con dos canales de registro independientes (p. ej. A = «estoy bien» por la red de móvil a móvil; B = registro con QR en un punto de acogida), la estadística de captura-recaptura estima el total, incluido quien no aparece en ninguno: Chapman (1951):  N̂ = (n₁+1)(n₂+1)/(m+1) − 1,   m = |A ∩ B| Varianza de Seber (1970): (n₁+1)(n₂+1)(n₁−m)(n₂−m) / ((m+1)²(m+2)) Aquí n₁, n₂ y m salen de bocetos HyperLogLog: m = |A| + |B| − |A ∪ B| (inclusión-exclusión), sin juntar nunca las listas de seudónimos. El error del boceto se suma a la varianza.\n Supuestos que DEBE valorar un comité (se devuelven en `committeeReview`):\n - Población cerrada durante la ventana; canales independientes (si quien usa la red también va al punto de acogida con más probabilidad, N̂ se subestima).\n - Con m pequeño la intersección por inclusión-exclusión es muy ruidosa: se devuelve LOW_OVERLAP. Lo que NO hace: decir quién falta ni dónde está. Es una cifra por zona para priorizar, no una lista.",
+     "bases": [
+      "PROBABILISTIC_ESTIMATE"
+     ],
+     "testFiles": [
+      "senda/frontier-intel.test.mjs"
+     ],
+     "tests": 15
+    },
+    {
+     "module": "coordination-detector",
+     "inCore": true,
+     "what": "Detector de campañas coordinadas en reportes ciudadanos (desinformación en una emergencia).",
+     "science": "Técnicas conocidas combinadas: MinHash (Broder, 1997) para estimar la similitud de Jaccard entre textos con firmas de 64 valores, LSH por bandas para no comparar todos con todos, verificación con la similitud exacta y una regla de sincronía: un grupo de textos casi iguales, enviados por al menos K claves distintas dentro de una ventana W, es una POSIBLE campaña coordinada.\n La salida es una bandera para revisión humana, nunca un bloqueo automático: un aviso real también se reenvía mucho y con textos parecidos. Umbral de similitud, K y W los decide el comité (`committeeReview`).",
+     "bases": [],
+     "testFiles": [
+      "senda/frontier-intel.test.mjs"
+     ],
+     "tests": 15
+    },
+    {
+     "module": "evidence-graph",
+     "inCore": true,
+     "what": "Grafo de evidencia: ¿por qué creemos algo, con cuántas fuentes independientes y quién lo contradice?",
+     "science": "Plataformas de análisis como Palantir Gotham organizan entidades, relaciones y documentos en una ontología. Lo que aquí se añade es explicabilidad verificable: cada afirmación (sujeto, predicado, objeto) se apoya en observaciones; cada observación tiene un linaje (de qué fuente original viene). Dos observaciones que comparten raíz NO son independientes (una agencia que copia a otra). Con eso:\n - support(afirmación): número de raíces independientes y una JUSTIFICACIÓN MÍNIMA (una observación por raíz), al estilo de los sistemas de mantenimiento de la verdad (ATMS, de Kleer, 1986).\n - Contradicciones: mismo sujeto y predicado funcional con objetos distintos; se muestran las dos versiones con su apoyo, sin elegir ganador.\n - Estado: CONFIRMED_INDEPENDENT (≥ k raíces, k lo fija el comité), SINGLE_ROOT o CONTESTED. No hay perfiles de personas: las entidades son lugares, infraestructuras, eventos y fuentes.",
+     "bases": [],
+     "testFiles": [
+      "senda/frontier-intel.test.mjs"
+     ],
+     "tests": 15
+    },
+    {
+     "module": "rogue-cell-detector",
+     "inCore": true,
+     "what": "Antenas falsas o clonadas a partir de medidas colaborativas y física de propagación.",
+     "science": "Problema: una estación base falsa (IMSI catcher) suele anunciar el identificador de una celda real para que los móviles se enganchen. Antecedente: SeaGlass (Ney et al., PETS 2017) detectó anomalías con sensores en vehículos. Aquí se añade un contraste FÍSICO con un modelo de pérdida log-distancia: RSRP(d) = P₀ − 10·η·log₁₀(d/d₀) + ruido(σ) Para cada identificador de celda se compara, por máxima verosimilitud en rejilla, la hipótesis «un transmisor» frente a «dos transmisores con el mismo identificador». Si el segundo explica las medidas mucho mejor (cociente de verosimilitud por encima del umbral DECLARADO), se marca como candidata a clon. También se marca la imposibilidad espacial: el mismo identificador oído en dos puntos separados más del doble del alcance máximo declarado.\n Todo resultado es una ALERTA PARA REVISIÓN, nunca una acusación: la confirmación exige al operador o al regulador. Umbrales, alcance y η los fija quien opera (`committeeReview`). Las medidas son de zona y anónimas; el módulo no recibe identificadores de personas.",
+     "bases": [
+      "MODEL_BASED_SCREENING"
+     ],
+     "testFiles": [
+      "senda/frontier-intel.test.mjs"
+     ],
+     "tests": 15
+    },
+    {
+     "module": "welfare-census",
+     "inCore": true,
+     "what": "Censo «Estoy bien» sin servidor: ¿cuántas personas distintas de esta zona han dicho que están bien, aunque nadie tenga red?",
+     "science": "Bloqueo real: tras una catástrofe, el 112 se satura con llamadas de «¿sabéis algo de…?» y nadie sabe cuántos vecinos están a salvo. Contar sin servidor es difícil: el mismo «estoy bien» llega por diez caminos y se contaría diez veces.\n Reinterpretación: cada móvil lleva un boceto HyperLogLog (Flajolet et al., 2007) de 256 registros (256 B). Fusionar dos bocetos es tomar el máximo registro a registro: es idempotente, conmutativo y asociativo, así que da igual por cuántos caminos llegue cada «estoy bien»: nunca cuenta doble.\n Garantías (tests/welfare-census.test.mjs): H1 merge(a, a) = a; merge(a, b) = merge(b, a); merge(merge(a, b), c) = merge(a, merge(b, c)). H2 Error típico ≈ 1,04/√m (m = 256 → ≈ 6,5 %); comprobado en 200 ensayos. H3 Privacidad: se inserta un seudónimo HMAC(clave de campaña, identificador), no el identificador. Lo que NO hace: decir QUIÉN está bien (eso es el mensaje familiar), ni autenticar que cada «estoy bien» es de una persona real (ver seniority-buffer.mjs para acotar inundaciones).",
+     "bases": [
+      "PROBABILISTIC_SKETCH"
+     ],
+     "testFiles": [
+      "senda/five-blockers.test.mjs",
+      "senda/frontier-intel.test.mjs"
+     ],
+     "tests": 28
+    }
+   ]
+  },
   "llamada": {
    "description": "Llamadas de voz y chat cifrados entre teléfonos sin Internet ni servidor: la conexión se intercambia por sonido o con un código corto.",
    "modules": [
@@ -3845,9 +3934,10 @@
       "SIMULATION"
      ],
      "testFiles": [
+      "senda/goal-systems.test.mjs",
       "senda/offline-alert.test.mjs"
      ],
-     "tests": 12
+     "tests": 18
     },
     {
      "module": "outage-tomography",
@@ -3907,9 +3997,10 @@
       "PROBABILISTIC_SKETCH"
      ],
      "testFiles": [
-      "senda/five-blockers.test.mjs"
+      "senda/five-blockers.test.mjs",
+      "senda/frontier-intel.test.mjs"
      ],
-     "tests": 13
+     "tests": 28
     },
     {
      "module": "witness-clock",

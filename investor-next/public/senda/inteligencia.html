@@ -1,0 +1,155 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04080b"><title>SENDA · Inteligencia</title>
+<meta name="description" content="Cinco capacidades de investigación para emergencias: los que faltan por captura-recaptura, antenas falsas, IA que cita su fuente, campañas coordinadas y grafo de evidencia. Para revisión de un comité.">
+<link rel="icon" href="/senda/icon.svg"><link rel="stylesheet" href="/senda/fonts/fonts.css">
+<script type="module" src="/senda/app-chrome.mjs"></script>
+<style>
+:root{--bg:#04080b;--ink:#eef3f4;--mute:#93a7b1;--line:#1b2a34;--panel:#0a1319;--ember:#ff7756;--mint:#34d399;--sky:#91d7e8;--sun:#fbbf24;--rose:#ff5b6e}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--sky)}
+.wrap{width:min(1180px,100% - 32px);margin:0 auto}
+.hero{position:relative;min-height:96svh;display:flex;align-items:flex-end;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 26s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.14) translate(-1.5%,-1%)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,8,11,.25) 0%,rgba(4,8,11,.55) 45%,#04080b 100%)}
+.hero .wrap{position:relative;z-index:2;padding:0 0 13vh}
+.kick{color:var(--mute);font-size:15px;margin:0 0 14px}
+h1{font-size:clamp(38px,6vw,82px);line-height:1.02;letter-spacing:-.035em;font-weight:650;margin:0 0 18px;max-width:15ch}
+.lede{font-size:clamp(18px,2vw,23px);color:#c9d6dc;max-width:52ch;margin:0}
+.credit{position:absolute;right:12px;bottom:10px;z-index:2;font-size:11px;color:rgba(238,243,244,.6)}.credit a{color:inherit}
+section.ch{padding:15vh 0;border-top:1px solid var(--line)}
+.num{font:500 14px "IBM Plex Mono",ui-monospace,monospace;color:var(--mute);margin:0 0 10px}
+h2{font-size:clamp(30px,4.2vw,56px);line-height:1.06;letter-spacing:-.03em;font-weight:620;margin:0 0 16px;max-width:20ch}
+.plain{font-size:clamp(17px,1.6vw,20px);color:#c4d1d7;max-width:60ch}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:34px}
+@media (max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative}
+.stage canvas{display:block;width:100%;touch-action:manipulation}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);align-items:center}
+.ctrl button{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:0 14px;border-radius:7px;border:1px solid #2a3c48;background:#0e1a21;color:var(--ink);cursor:pointer}
+.ctrl button.pri{background:#fff;color:#04080b;border-color:#fff}.ctrl button.on{border-color:var(--sky);color:var(--sky)}
+.ctrl label{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.ctrl input[type=range]{width:160px;accent-color:var(--ember)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.read div{background:var(--panel);padding:12px}.read b{display:block;font:600 22px "IBM Plex Mono",monospace;letter-spacing:-.02em}.read span{font-size:12.5px;color:var(--mute)}
+.truth{display:inline-flex;gap:7px;align-items:baseline;font-size:13px;color:var(--mute);margin-top:12px}.truth i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none;transform:translateY(1px)}
+.t-real i{background:var(--mint)}.t-calc i{background:var(--sky)}.t-sim i{background:var(--sun)}
+.side p{margin:0 0 14px;color:#c4d1d7}.side b{color:var(--ink)}
+details.sci{margin-top:16px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#071016}
+details.sci summary{cursor:pointer;font-weight:600;color:var(--sky)}
+details.sci .f{overflow-x:auto;font:500 14px "IBM Plex Mono",monospace;color:#dfe9ec;margin:10px 0;white-space:nowrap}
+details.sci p{font-size:14.5px;color:#aebec6;margin:8px 0}
+.bars{padding:18px}.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:10px 0;font-size:14px}
+.bar em{font-style:normal;color:var(--mute)}.bar .tr{height:22px;background:#0f1d25;border-radius:4px;overflow:hidden;position:relative}
+.bar .tr i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.bar b{font:600 15px "IBM Plex Mono",monospace;text-align:right}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:34px}
+@media (max-width:760px){.shots{grid-template-columns:minmax(0,1fr)}}
+.shots figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}.shots img{width:100%;display:block;aspect-ratio:9/16;object-fit:cover;object-position:top}
+.shots figcaption{padding:10px 12px;font-size:13.5px;color:#b9c8cf}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.cta a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:8px;text-decoration:none;font-weight:600}.cta a.pri{background:#fff;color:#04080b}.cta a.gh{border:1px solid #2a3c48;color:var(--ink)}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}.rv.in{opacity:1;transform:none}
+footer{padding:60px 0 80px;color:var(--mute);font-size:13.5px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.hero img{animation:none}.rv{opacity:1;transform:none;transition:none}.bar .tr i{transition:none}}
+</style>
+<style>
+.caps{list-style:none;margin:0;padding:0}.caps li{display:grid;grid-template-columns:1.4em minmax(0,1fr);gap:10px;padding:14px 16px;border-top:1px solid var(--line)}
+.caps li:first-child{border-top:0}.caps .ok{color:var(--mint)}.caps .no{color:var(--sun)}.caps small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line)}
+.phone{background:var(--panel);padding:14px;min-height:190px;font-size:14px}.phone h3{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:600}
+.phone .st{font-weight:650;font-size:15px}.phone .st.ok{color:var(--mint)}.phone .st.bad{color:var(--rose)}.phone .st.warn{color:var(--sun)}.phone .st.mute{color:var(--mute)}
+.phone p{margin:6px 0;color:#c4d1d7}.phone .cv{font-size:12.5px;color:var(--mute)}
+@media (max-width:760px){.phones{grid-template-columns:minmax(0,1fr)}}
+.log{font:500 12.5px "IBM Plex Mono",monospace;color:#b8c7ce;padding:10px 14px;border-top:1px solid var(--line);max-height:140px;overflow:auto;white-space:pre-wrap}
+.truth{flex-wrap:wrap;max-width:100%}#c7 .bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) minmax(0,10em)}#c7 .bar b{font-size:14px;line-height:1.3}
+.truth code{overflow-wrap:anywhere}
+.qr{background:#fff;border-radius:6px;padding:6px;width:150px}.qr svg{width:100%;height:auto;display:block}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px;border-top:1px solid var(--line)}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.form input{font:500 15px "IBM Plex Mono",monospace;background:#071016;border:1px solid #2a3c48;color:var(--ink);border-radius:6px;padding:8px;min-width:0}
+.strip{padding:14px}.strip .row{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-size:13px;color:var(--mute)}
+.strip .cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px}.strip .cells i{height:18px;background:#10202a;border-radius:1px}.strip .cells i.a{background:var(--mint)}.strip .cells i.x{background:var(--rose)}
+</style>
+<style>
+.bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) minmax(0,10.5em)}.bar b{font-size:14px;line-height:1.3}
+.tblw{overflow-x:auto;-webkit-overflow-scrolling:touch}.tblw .tbl{min-width:520px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl td,.tbl th{padding:8px 12px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{color:var(--mute);font-weight:600}.ok{color:var(--mint)}.bad{color:var(--rose)}.warn{color:var(--sun)}
+.committee{margin:0;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}.committee b{color:var(--sun);font-weight:600}
+textarea.src{width:100%;min-height:90px;font:14px/1.5 Inter,sans-serif;background:#071016;color:var(--ink);border:1px solid #2a3c48;border-radius:6px;padding:10px}
+</style>
+</head><body>
+<header class="hero">
+  <img src="/senda/fotos/dana-voluntarios.jpg" alt="Voluntarios de World Central Kitchen preparando comida en el puerto de Valencia tras la DANA (2024)">
+  <div class="wrap">
+    <p class="kick">Investigación · OSINT · telecomunicaciones · ciberseguridad · IA</p>
+    <h1>Inteligencia que se puede auditar.</h1>
+    <p class="lede">Cinco capacidades para coordinar mejor una emergencia. Cada una muestra su prueba y su antecedente, y deja escrito qué debe decidir un comité certificado.</p>
+  </div>
+  <p class="credit">Foto: Bgasco · <a href="https://commons.wikimedia.org/wiki/File:2024_nov_18_DANA_Valencia_ONG_World_Central_Kitchen_03.jpg">CC BY-SA 4.0</a></p>
+</header>
+<section class="ch" id="c1"><div class="wrap">
+  <p class="num">01 · Los que faltan</p>
+  <h2 class="rv">¿Cuántas personas no han dado señal todavía?</h2>
+  <p class="plain rv">El censo dice cuántos están bien. A un equipo de rescate le importa lo contrario: cuántos faltan. Con dos canales independientes de registro, la estadística de captura-recaptura lo estima sin juntar ninguna lista de personas.</p>
+  <div class="split">
+    <div class="stage rv"><div class="bars" id="cr-bars"></div><div class="ctrl"><label>Población real <input type="range" id="cr-n" min="500" max="5000" step="100" value="2000"><b id="cr-nv">2000</b></label><label>Canal A <input type="range" id="cr-a" min="10" max="80" value="45"><b id="cr-av">45 %</b></label><label>Canal B <input type="range" id="cr-b" min="10" max="80" value="50"><b id="cr-bv">50 %</b></label><button class="pri" id="cr-run">Estimar</button></div><p class="committee" id="cr-committee"></p></div>
+    <div class="side rv"><p><b>Canal A</b>: «estoy bien» por la red de móvil a móvil. <b>Canal B</b>: registro con QR en un punto de acogida. Quien aparece en los dos es la «recaptura». Solo viajan dos bocetos de 256 bytes, nunca la lista de seudónimos.</p>
+      <p class="truth t-sim"><i></i>Población simulada; estimador con <code>capture-recapture.mjs</code> sobre <code>welfare-census.mjs</code></p>
+      <details class="sci"><summary>Ciencia, antecedentes y límites</summary><p class="f">N̂ = (n₁+1)(n₂+1)/(m+1) − 1 (Chapman, 1951) · m = |A| + |B| − |A ∪ B|</p><p>Antecedente: Lincoln-Petersen, ecología (siglo XIX); estimación de víctimas en conflictos con varias listas (HRDAG). Aporte: aplicarlo sobre bocetos fusionables y sin red. Medido en 400 ensayos: sin sesgo relevante (+2,1 %) e intervalo calibrado (cobertura 99,8 %), pero <b>ancho</b> (±45 %) con bocetos de 256 B. Conclusión de diseño: para estimar a los que faltan conviene un boceto mayor en el punto de coordinación. Si los canales están correlacionados, el total se subestima, y la prueba lo documenta.</p></details>
+    </div>
+  </div>
+</div></section>
+<section class="ch" id="c2"><div class="wrap">
+  <p class="num">02 · Antenas falsas</p>
+  <h2 class="rv">¿Hay una estación base suplantada en la zona?</h2>
+  <p class="plain rv">Una antena falsa (IMSI catcher) imita el identificador de una celda real. Los móviles de la zona miden la señal; la física de la propagación delata cuándo un mismo identificador viene de dos sitios.</p>
+  <div class="split">
+    <div class="stage rv"><canvas id="rc" width="900" height="560" aria-label="Medidas de señal de dos celdas; una de ellas clonada"></canvas><div class="ctrl"><button class="pri" id="rc-run">Otra zona</button><label><input type="checkbox" id="rc-clone" checked> Incluir una antena clonada</label></div><div id="rc-out" style="padding:0 0 6px"></div><p class="committee" id="rc-committee"></p></div>
+    <div class="side rv"><p>Cada punto es una medida anónima de intensidad (RSRP). El detector compara «un transmisor» frente a «dos con el mismo identificador» con un modelo de pérdida log-distancia y marca para revisión cuando el segundo explica mucho mejor.</p>
+      <p class="truth t-sim"><i></i>Medidas simuladas con física declarada; cálculo con <code>rogue-cell-detector.mjs</code></p>
+      <details class="sci"><summary>Ciencia, antecedentes y límites</summary><p class="f">RSRP(d) = P₀ − 10·η·log₁₀(d) + 𝒩(0, σ²) · LLR = ℓ(dos) − ℓ(uno)</p><p>Antecedente: SeaGlass (Ney et al., PETS 2017). Aporte: contraste de verosimilitud con la física de propagación y asignación iterativa. Validación con una semilla distinta a la de las pruebas: detecta 91 de 100 clones con 0 falsas alarmas en 100 zonas honestas (simulación). La confirmación siempre es del operador o del regulador.</p></details>
+    </div>
+  </div>
+</div></section>
+<section class="ch" id="c3"><div class="wrap">
+  <p class="num">03 · IA que no inventa</p>
+  <h2 class="rv">Cada dato que extrae la IA, con su cita en la fuente.</h2>
+  <p class="plain rv">Un modelo de lenguaje que resume boletines puede inventar una cifra. Esta puerta no confía en la IA: exige que cada campo señale el trozo exacto del texto que lo contiene y marca toda cifra que no esté en la fuente.</p>
+  <div class="split">
+    <div class="stage rv"><div style="padding:12px"><textarea class="src" id="ag-src" aria-label="Texto fuente"></textarea></div><div id="ag-out"></div><div class="ctrl"><button class="pri" id="ag-run">Comprobar la extracción</button><span style="font-size:13px;color:var(--mute)">La extracción de ejemplo tiene una cifra cambiada y un dato sin cita.</span></div><p class="committee" id="ag-committee"></p></div>
+    <div class="side rv"><p>Funciona con cualquier modelo, local o en la nube, porque no le pide nada: comprueba. Una extracción solo es publicable si <b>todos</b> sus campos están apoyados y no hay cifras inventadas.</p>
+      <p class="truth t-calc"><i></i>Extracción de ejemplo escrita a mano (no corre ningún modelo aquí); comprobación con <code>attribution-gate.mjs</code></p>
+      <details class="sci"><summary>Ciencia, antecedentes y límites</summary><p>Antecedente: evaluación de atribución AIS (Rashkin et al., 2021) y generación con citas. Aporte: regla mecánica sin otra IA de juez. Prueba: 500 alteraciones aleatorias de una cifra, detectadas todas.</p></details>
+    </div>
+  </div>
+</div></section>
+<section class="ch" id="c4"><div class="wrap">
+  <p class="num">04 · Campañas coordinadas</p>
+  <h2 class="rv">Separar un aviso real de una campaña de bulos.</h2>
+  <p class="plain rv">En una emergencia circulan bulos («se ha roto la presa»). Un aviso real también se reenvía mucho; lo que delata a una campaña es muchas claves distintas enviando casi el mismo texto en una ventana corta.</p>
+  <div class="split">
+    <div class="stage rv"><div class="bars" id="cd-out"></div><div class="ctrl"><button class="pri" id="cd-run">Analizar 145 reportes</button></div><p class="committee" id="cd-committee"></p></div>
+    <div class="side rv"><p>Se comparan los textos con firmas MinHash y bandas LSH (no hace falta comparar todos con todos). Se verifica con la similitud exacta y se mide la sincronía. El resultado es una bandera para revisión humana, nunca un borrado.</p>
+      <p class="truth t-sim"><i></i>Reportes inventados; cálculo con <code>coordination-detector.mjs</code></p>
+      <details class="sci"><summary>Ciencia, antecedentes y límites</summary><p class="f">J(A, B) = |A ∩ B| / |A ∪ B| · P[minhash igual] = J</p><p>Antecedente: MinHash (Broder, 1997) y la detección de comportamiento inauténtico coordinado. Aporte: aplicado a reportes ciudadanos sin red, con regla de sincronía por claves distintas. Prueba: LSH recupera ≥ 95 % de los pares similares del cálculo exacto.</p></details>
+    </div>
+  </div>
+</div></section>
+<section class="ch" id="c5"><div class="wrap">
+  <p class="num">05 · Grafo de evidencia</p>
+  <h2 class="rv">¿Por qué creemos algo, y quién lo contradice?</h2>
+  <p class="plain rv">Como en las plataformas de análisis (Palantir es la referencia), aquí hay entidades, fuentes y afirmaciones. La diferencia: cada afirmación muestra cuántas fuentes <b>independientes</b> la apoyan. Dos periódicos que copian a la misma agencia cuentan como una.</p>
+  <div class="split">
+    <div class="stage rv"><div id="eg-out"></div><div class="ctrl"><button class="pri" id="eg-add">Añadir la cámara de la DGT</button><button id="eg-contra">Añadir un tuit que dice «abierto»</button><button id="eg-reset">Reiniciar</button></div><p class="committee" id="eg-committee"></p></div>
+    <div class="side rv"><p>Se muestra la <b>justificación mínima</b>: una observación por cada raíz independiente. Si hay versiones contradictorias, se enseñan las dos con su apoyo, sin elegir ganador. No hay perfiles de personas: las entidades son lugares, infraestructuras, eventos y fuentes.</p>
+      <p class="truth t-sim"><i></i>Escenario inventado; cálculo con <code>evidence-graph.mjs</code></p>
+      <details class="sci"><summary>Ciencia, antecedentes y límites</summary><p>Antecedente: ontologías de análisis (Palantir Gotham) y sistemas de mantenimiento de la verdad (ATMS, de Kleer, 1986). Aporte: independencia por linaje de la fuente y estado CONFIRMED_INDEPENDENT / SINGLE_ROOT / CONTESTED. Prueba: 100 grafos aleatorios contra un cálculo por fuerza bruta.</p></details>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">Página de investigación con piezas vivas: los escenarios son simulados y lo dicen; el cálculo es el código real de SENDA. Los límites de uso los fija un comité certificado: cada capítulo enumera las decisiones que le corresponden. Nada aquí identifica ni rastrea a personas.</div></footer>
+<script type="module" src="/senda/inteligencia.mjs"></script>
+</body></html>
