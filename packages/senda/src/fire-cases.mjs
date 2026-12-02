@@ -183,6 +183,7 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; re
 const minutesBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 60000;
 
 /** Tamaño medio del píxel GOES en la zona (km²), a partir de la separación real entre centros vecinos. */
+import { coverageReport } from './calibration-stats.mjs';
 export function goesPixelAreaKm2(frames, origin) {
   const seen = new Map();
   for (const f of frames) for (const d of f.det) seen.set(`${d[0].toFixed(4)},${d[1].toFixed(4)}`, localKm(origin, d[0], d[1]));
@@ -440,5 +441,6 @@ export function looCoverage(points, { level = 0.8 } = {}) {
     const train = points.filter((p) => p.caso !== c); if (train.length < 2) continue; const cal = calibrateRule(train);
     for (const p of points.filter((q) => q.caso === c)) { const I = cal.interval(p.u10Kmh, level), ok = p.rosKmh >= I.lo && p.rosKmh <= I.hi; inside += ok; n++; rows.push({ caso: c, obs: p.rosKmh, lo: +I.lo.toFixed(2), mediana: +I.mediana.toFixed(2), hi: +I.hi.toFixed(2), dentro: ok }); }
   }
-  return { nivel: level, cobertura: +(inside / Math.max(1, n)).toFixed(2), n, rows };
+  // Veredicto estadístico de la cobertura (Wilson + binomial exacto): con pocos casos, NO_CONCLUYENTE.
+  return { nivel: level, cobertura: +(inside / Math.max(1, n)).toFixed(2), n, rows, calibracion: n ? coverageReport(inside, n, level) : null };
 }
