@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,8 +15,9 @@ test('el repositorio pasa el gate de afirmaciones', () => {
   assert.equal(r.status, 0, r.stderr);
 });
 
-test('contraprueba: afirmaciones sin matizar se detectan; las matizadas no', () => {
+test('contraprueba: afirmaciones sin matizar se detectan; las matizadas no', (t) => {
   const dir = mkdtempSync(join(ROOT, 'investor-next/.claims-lint-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(join(dir, 'malo.md'), 'SENDA está en TRL 7 y es production-ready.\nEntrega garantizada en cualquier apagón.\n');
   writeFileSync(join(dir, 'bueno.md'), 'Objetivo: TRL 6 cuando haya ensayo de campo.\nNo existe entrega garantizada: es probabilística.\n');
   const r = run({ CLAIMS_LINT_DIRS: relative(ROOT, dir) });
