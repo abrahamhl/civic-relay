@@ -263,7 +263,7 @@ button.on{background:#1b2732;border-color:#5b7a92;color:#e6eef4}
       </div>
       <div class="side rv">
         <h3>Ahora mismo sobre <span id="sky-where">—</span>: <span id="sky-n" class="mono">—</span> satélites</h3>
-        <p>Posiciones calculadas en tu navegador con <span class="mono">orbital.mjs</span> a partir de los elementos orbitales reales que publica AMSAT (época 19-11-2026, 97 satélites, todas las sumas de control válidas): satélites de radioaficionado y la ISS, que SENDA puede usar para mensajes públicos firmados.</p>
+        <p>Posiciones calculadas en tu navegador con <span class="mono">orbital.mjs</span> a partir de los elementos orbitales reales que publica AMSAT (época 19-11-2026, 97 satélites, todas las sumas de control válidas): satélites de radioaficionado y la ISS. Un operador con licencia de radioaficionado puede usarlos para mensajes públicos firmados (sin cifrar, como exige esa banda y según las normas de cada repetidor); SENDA no los usa sin esa licencia.</p>
         <ul class="units" id="sky-list"></ul>
         <p class="cap"><span class="truth t-real">TLE reales AMSAT</span><span class="truth t-calc">Posición calculada</span> El error crece con los días desde la época.</p>
       </div>
@@ -285,7 +285,7 @@ button.on{background:#1b2732;border-color:#5b7a92;color:#e6eef4}
     <div class="split" style="margin-top:8vh">
       <div class="side rv">
         <h3>Si no tiene móvil: la respiración altera el Wi-Fi</h3>
-        <p>Una placa ESP32 de unos 10 € mide cómo el cuerpo y la respiración (10–30 veces por minuto) alteran el Wi-Fi. <span class="mono">through-wall.mjs</span> busca ese ritmo. Abajo, una señal sintética de una persona que respira 14 veces por minuto y otra de una sala vacía.</p>
+        <p>Una placa ESP32 de bajo coste (precio no verificado) mide cómo el cuerpo y la respiración (10–30 veces por minuto) alteran el Wi-Fi. <span class="mono">through-wall.mjs</span> busca ese ritmo. Abajo, una señal sintética de una persona que respira 14 veces por minuto y otra de una sala vacía.</p>
         <canvas id="csi-cv" width="560" height="220" style="width:100%;border-radius:12px;background:#071018" aria-label="Señal Wi-Fi sintética con y sin persona"></canvas>
         <p id="csi-out" class="m" style="font-size:14.5px"></p>
       </div>

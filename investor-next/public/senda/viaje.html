@@ -9,7 +9,7 @@
 <link rel="icon" href="/senda/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/senda/fonts/fonts.css">
 <style>
-:root{--bg:#0c0e11;--p:#13161a;--p2:#181c21;--line:#252a31;--line2:#30363e;--t:#e8eaed;--m:#8f97a1;--d:#646c77;--acc:#f0a73a;--red:#e5484d;--blue:#4f8cff;--ok:#3fb27f}
+:root{--bg:#0c0e11;--p:#13161a;--p2:#181c21;--line:#252a31;--line2:#30363e;--t:#e8eaed;--m:#8f97a1;--d:#7f8792;--acc:#f0a73a;--red:#e5484d;--blue:#4f8cff;--ok:#3fb27f}
 *{box-sizing:border-box}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 body{margin:0;background:var(--bg);color:var(--t);font:16px/1.6 "Inter",system-ui,sans-serif;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
 a{color:#8fb4ff}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -110,8 +110,8 @@ footer{padding:40px 20px;color:var(--d);font-size:13px;text-align:center;border-
   <div class="grid2" style="margin-top:18px">
     <div class="panel"><p class="n" style="margin-bottom:6px">Lo que ve el vecino que ayuda (primeros bytes del trozo que lleva)</p><pre id="dz-hex">—</pre></div>
     <div class="panel"><p class="n" style="margin-bottom:6px">¿Cuánto tarda en encontrar a alguien? (escenario de ejemplo, Poisson espacial)</p>
-      <label style="font-size:14px;color:var(--m)">Habitantes por km²: <b id="dz-dv">60</b></label><input id="dz-d" type="range" min="20" max="8000" step="10" value="60" style="width:100%">
-      <label style="font-size:14px;color:var(--m)">Alcance de radio: <b id="dz-rv">40</b> m</label><input id="dz-r" type="range" min="10" max="200" step="5" value="40" style="width:100%">
+      <label for="dz-d" style="font-size:14px;color:var(--m)">Habitantes por km²: <b id="dz-dv">60</b></label><input id="dz-d" type="range" min="20" max="8000" step="10" value="60" style="width:100%">
+      <label for="dz-r" style="font-size:14px;color:var(--m)">Alcance de radio: <b id="dz-rv">40</b> m</label><input id="dz-r" type="range" min="10" max="200" step="5" value="40" style="width:100%">
       <div id="dz-math" style="margin-top:6px"></div>
       <p class="note">Ejemplo declarado, sin fuente: 5 % de las personas con SENDA, datos y permiso; andando a 1,2 m/s; k = 3 de 6 trozos, 2 por vecino, 80 % de entregas bien. Lo decisivo en un pueblo es el alcance: una pasarela fija (bar, ayuntamiento) pesa al cuadrado.</p></div>
   </div>
@@ -123,8 +123,8 @@ footer{padding:40px 20px;color:var(--d);font-size:13px;text-align:center;border-
   <h2>El mismo mensaje, en cinco formas. <span>La esencia no cambia.</span></h2>
   <p class="t">Lo que viaja no es «un texto», sino un sobre de bytes cifrados y firmados. Cada camino lo transporta en su propio idioma: caracteres en un SMS, fragmentos en la radio LoRa, tonos en el aire, destellos de luz. Al llegar, los trozos se juntan, la firma se comprueba y tu hermano lee tu mensaje. Si un solo bit cambia, la firma falla y el mensaje se descarta.</p>
   <div class="forms">
-    <div class="panel form"><h3>Texto SMS (también por satélite al móvil)</h3><p id="f-sms-h">—</p><pre id="f-sms"></pre></div>
-    <div class="panel form"><h3>Radio LoRa 868 MHz</h3><p id="f-lora-h">—</p><pre id="f-lora"></pre></div>
+    <div class="panel form"><h3>Texto SMS (también por satélite al móvil)</h3><p id="f-sms-h">—</p><pre id="f-sms" tabindex="0"></pre></div>
+    <div class="panel form"><h3>Radio LoRa 868 MHz</h3><p id="f-lora-h">—</p><pre id="f-lora" tabindex="0"></pre></div>
     <div class="panel form"><h3>Sonido (altavoz → micrófono)</h3><p id="f-snd-h">—</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="f-snd-play">▶ Oír el primer tramo</button></div></div>
     <div class="panel form"><h3>Luz (linterna o pantalla) · prototipo</h3><p id="f-light-h">—</p><div class="light" id="f-light"></div><button id="f-light-play">▶ Emitir el primer byte</button><p class="note">Codificación Manchester de esta página; aún no está en el núcleo de SENDA.</p></div>
   </div>
@@ -151,7 +151,7 @@ footer{padding:40px 20px;color:var(--d);font-size:13px;text-align:center;border-
   <p class="n">6 · Módulos opcionales</p>
   <h2>El móvil basta. <span>Estos accesorios amplían el alcance.</span></h2>
   <p class="t">Lista sacada del propio código (<span class="mono">bearers.mjs</span> y el accesorio ESP32 del repositorio). Precios: no verificados, por eso no se muestran.</p>
-  <div class="panel" style="margin-top:16px;overflow-x:auto"><table id="modt"><thead><tr><th>Módulo</th><th>Qué añade</th><th>Hardware</th><th>Límites legales o técnicos</th></tr></thead><tbody></tbody></table></div>
+  <div class="panel" style="margin-top:16px;overflow-x:auto" tabindex="0"><table id="modt"><thead><tr><th>Módulo</th><th>Qué añade</th><th>Hardware</th><th>Límites legales o técnicos</th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
 <section class="step" id="integra"><div class="wrap">

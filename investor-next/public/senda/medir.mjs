@@ -41,8 +41,12 @@ function solve() {
     : locateJoint(S.pts, { minPlaces: 5, minSpreadM: 3, stepM: 0.5, nMin: 1.5, nMax: 6, searchM: 14 });
   const r = S.res, ok = r.state === 'LOCALIZADO' || r.state === 'FUERA_DE_ALCANCE';
   $('#rPts').textContent = new Set(S.pts.map((p) => `${p.x.toFixed(1)}:${p.y.toFixed(1)}`)).size;
-  $('#rErr').textContent = ok ? `${fmt(Math.hypot(r.x - S.hidden.x, r.y - S.hidden.y))} m` : (r.state === 'MIDIENDO' ? `faltan ${r.needPlaces - r.places}` : '–');
-  $('#rReg').textContent = ok ? `${fmt(r.ellipse.a)} m` : '–';
+  // Qué falta, en llano: más puntos o más separación (antes podía decir «faltan 0»).
+  const need = r.state === 'MIDIENDO' || r.state === 'SOLO_DISTANCIA'
+    ? (r.places < (r.needPlaces ?? 3) ? `faltan ${(r.needPlaces ?? 3) - r.places} pt` : 'sepáralos más') : null;
+  $('#rErr').textContent = ok ? `${fmt(Math.hypot(r.x - S.hidden.x, r.y - S.hidden.y))} m` : (need ?? (r.state === 'SIN_SOLUCION_FISICA' ? 'sin solución' : '–'));
+  $('#rReg').textContent = ok ? `${r.ellipse.clipped ? '≥ ' : ''}${fmt(r.ellipse.a)} m` : '–';
+  $('#rReg').nextElementSibling.textContent = ok && r.ellipse.clipped ? 'región 95 % abierta: mide desde más sitios' : 'región 95 % (semieje mayor)';
   $('#rN').textContent = r.model ? fmt(r.model.n, 2) : (S.mode === 'rtt' ? 'no aplica' : '–');
 }
 const toPx = (x, y) => [x / RW * room.width, room.height - y / RH * room.height];
@@ -58,7 +62,7 @@ function drawRoom(t) {
     rx.fillStyle = 'rgba(145,215,232,.10)'; rx.strokeStyle = 'rgba(145,215,232,.85)'; rx.lineWidth = 2;
     rx.beginPath(); rx.ellipse(0, 0, r.ellipse.a * sx, r.ellipse.b * sx, 0, 0, 7); rx.fill(); rx.stroke(); rx.restore();
     rx.fillStyle = '#91d7e8'; rx.beginPath(); rx.arc(cx, cy, 9, 0, 7); rx.fill();
-    rx.font = '600 22px "IBM Plex Mono",monospace'; rx.fillText('estimado', cx + 14, cy - 10);
+    rx.font = '600 22px "IBM Plex Mono",monospace'; rx.fillText(r.state === 'FUERA_DE_ALCANCE' ? 'fuera del área' : r.ellipse.clipped ? 'estimado · región abierta' : 'estimado', cx + 14, cy - 10);
   }
   // círculos de medida (intensidad: radio ∝ distancia con el modelo estimado; RTT: distancia medida)
   const places = new Map(); for (const p of S.pts) { const k = `${p.x.toFixed(1)}:${p.y.toFixed(1)}`; const v = places.get(k) ?? { x: p.x, y: p.y, rssi: 0, dM: 0, n: 0 }; v.rssi += p.rssi; v.dM += p.dM; v.n++; places.set(k, v); }

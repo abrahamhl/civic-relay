@@ -180,9 +180,9 @@ footer{padding:0 18px 30px;max-width:1600px;margin:0 auto;color:var(--d);font-si
         <div class="hint" data-i18n="mapHint">Pulsa en el mapa para mover el foco</div>
       </div>
       <div class="controls">
-        <div class="ctl"><label>Viento <b id="v-wind">30 km/h</b></label><input id="wind" type="range" min="0" max="60" value="30"></div>
-        <div class="ctl"><label>Viento hacia <b id="v-dir">15°</b></label><input id="dir" type="range" min="0" max="359" value="15"></div>
-        <div class="ctl"><label>Tormenta: lluvia máx. <b id="v-rain">50 mm/h</b></label><input id="rain" type="range" min="0" max="100" value="50"></div>
+        <div class="ctl"><label for="wind">Viento <b id="v-wind">30 km/h</b></label><input id="wind" type="range" min="0" max="60" value="30"></div>
+        <div class="ctl"><label for="dir">Viento hacia <b id="v-dir">15°</b></label><input id="dir" type="range" min="0" max="359" value="15"></div>
+        <div class="ctl"><label for="rain">Tormenta: lluvia máx. <b id="v-rain">50 mm/h</b></label><input id="rain" type="range" min="0" max="100" value="50"></div>
       </div>
       <div class="kv-grid" id="zone-summary"></div>
       <p class="muted" style="margin:10px 0 0">Propagación con viento, pendiente y combustible (<span class="mono">wildfire.mjs</span>). Para inspeccionar perímetros históricos <b>OBSERVADOS</b> (GeoMAC 2018, DANA EMSR773, EFFIS), abre <a href="/senda/visor">Visor Científico Temporal / 4D</a>.</p>
@@ -206,8 +206,8 @@ footer{padding:0 18px 30px;max-width:1600px;margin:0 auto;color:var(--d);font-si
       <h2>Nodos cooperativos, rutas y cortes SRLG <span class="tag sim">HIPÓTESIS · NO PROBADO EN RF</span></h2>
       <p class="muted" style="margin:0">Evalúa elegibilidad fail-closed (<span class="mono">assessCanonicalRouteGate</span>), comparativa CGR vs portadores correlacionados y enumeración exacta N-1/N-2 de cortes de causa común (<span class="mono">failure-domain-cuts.mjs</span>). Los reflejos pasivos y nodos sin consentimiento se rechazan.</p>
       <div class="rowb">
-        <label style="font-size:12px;color:var(--m)">Escenario de topología:
-          <select id="srlg-mode" aria-label="Escenario de topología cooperativa">
+        <label style="font-size:12px;color:var(--m);max-width:100%;min-width:0">Escenario de topología:
+          <select id="srlg-mode" style="max-width:100%" aria-label="Escenario de topología cooperativa">
             <option value="shared_power">Red compartiendo alimentación eléctrica (corte común)</option>
             <option value="disjoint_declared">Rutas con dominios disjuntos declarados (sin prueba física)</option>
             <option value="passive_blocked">Enlace pasivo / nodo sin consentimiento (rechazo fail-closed)</option>
@@ -232,7 +232,7 @@ footer{padding:0 18px 30px;max-width:1600px;margin:0 auto;color:var(--d);font-si
         <button class="btn" id="src-check">Comprobar independencia</button>
       </div>
       <div id="src-indep" style="margin-top:8px"></div>
-      <div class="table-scroll" id="src-catalog" style="margin-top:10px"></div>
+      <div class="table-scroll" id="src-catalog" tabindex="0" style="margin-top:10px"></div>
     </section>
 
     <!-- 6 · Recepción, confirmación, revisión y cierre de informes ciudadanos -->

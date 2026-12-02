@@ -46,7 +46,7 @@ export function deliveryProbability(groups, k) {
  * `publicCleartext`: true si el mensaje es un estado público firmado (puede ir por bandas de aficionado).
  */
 export function planMultiBearer(lengthBytes, available, { target = 0.99, publicCleartext = false, maxShards = 60 } = {}) {
-  const usable = available.map((a) => ({ id: a.id, ...BEARERS[a.id], p: a.p ?? BEARERS[a.id]?.p, messages: a.messages ?? BEARERS[a.id]?.perWindow ?? 1 }))
+  const usable = available.map((a) => ({ id: a.id, ...BEARERS[a.id], p: a.p ?? BEARERS[a.id]?.p, pBasis: a.p != null ? 'MEASURED' : 'PLANNING_PRIOR_UNSOURCED', messages: a.messages ?? BEARERS[a.id]?.perWindow ?? 1 }))
     .filter((b) => b.label && (b.encryptionAllowed || publicCleartext));
   const excluded = available.filter((a) => BEARERS[a.id] && !BEARERS[a.id].encryptionAllowed && !publicCleartext).map((a) => ({ id: a.id, reason: 'Banda de radioaficionado: no admite contenido cifrado' }));
   if (!usable.length) return { feasible: false, reason: 'NO_BEARER', excluded };
@@ -88,7 +88,11 @@ export function planMultiBearer(lengthBytes, available, { target = 0.99, publicC
   }
   if (!best) return { feasible: false, reason: 'TOO_LARGE', excluded };
   const single = usable.map((b) => ({ id: b.id, p: b.mtu >= lengthBytes ? b.p : 0 })).sort((a, b) => b.p - a.p)[0];
-  return { ...best, excluded, bestSingleBearer: single, gainOverSingle: +(best.pDelivery - single.p).toFixed(4) };
+  // CLAUDE.md §1: los `p` de BEARERS son previos de planificación SIN fuente. Si alguno entra en el plan, el
+  // resultado se declara como simulación; solo es MEASURED cuando quien llama aporta todas las p medidas.
+  const used = new Set((best.messages || []).map((m) => m.id));
+  const basis = usable.filter((b) => used.has(b.id)).every((b) => b.pBasis === 'MEASURED') && used.size ? 'MEASURED' : 'SIMULATION';
+  return { ...best, excluded, bestSingleBearer: single, gainOverSingle: +(best.pDelivery - single.p).toFixed(4), basis };
 }
 
 /** Tiempo mínimo en el que la probabilidad de tener k fragmentos supera el objetivo. */

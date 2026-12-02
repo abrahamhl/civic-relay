@@ -95,12 +95,12 @@ footer{padding:60px 0 80px;color:var(--mute);font-size:13.5px;border-top:1px sol
     </div>
     <div class="side rv">
       <p><b>Lo que hace el código:</b> para cada posición posible ajusta la potencia a 1 m y el exponente de pérdida por regresión exacta, y se queda con la que mejor explica todas las lecturas. Nada se supone: el modelo sale de las medidas.</p>
-      <p><b>La incertidumbre es honesta:</b> en 244 casos aleatorios, la región que dice ser del 95 % contuvo la posición real el 98 % de las veces.</p>
-      <p><b>Con tiempo de vuelo</b> (routers 802.11mc), un router de prueba quedó a 0,21 m de su sitio real; solo con intensidad, a 2,9 m.</p>
-      <span class="truth t-sim"><i></i>Simulación: aparato y lecturas generados aquí (P1m −47 dBm, n 2,8, σ 4 dB; RTT σ 1 m). El cálculo es el de la app.</span>
+      <p><b>La incertidumbre es honesta:</b> en 194 casos simulados con 10 puntos al azar, la región que dice ser del 95 % contuvo la posición real 185 veces (95,4 %). Con pocos puntos la región sale abierta y la pieza lo dice, en vez de fingir precisión.</p>
+      <p><b>Con tiempo de vuelo</b> (routers 802.11mc), en 100 simulaciones del recorrido en L el error mediano bajó de 3 m (solo intensidad, 79 casos situados) a 0,4 m (RTT con σ 1 m, 100 casos).</p>
+      <span class="truth t-sim"><i></i>Simulación: aparato y lecturas generados aquí (P1m −47 dBm, n 2,8, σ 4 dB; RTT σ 1 m). El cálculo es el de la app; las cifras de arriba las recalcula la prueba <code>calibration-audit-rf.test.mjs</code>.</span>
       <details class="sci"><summary>Ciencia</summary>
         <p class="f">RSSI(d) = P₁ₘ − 10·n·log₁₀(d) + ε,  ε ~ N(0, σ²)</p>
-        <p>Para cada (x, y): P₁ₘ y n por mínimos cuadrados lineales en −10·log₁₀(d). Región del 95 % por test F: SSE ≤ SSEₘᵢₙ·(1 + 2·F₂,ᵥ/ν), ν = lugares − 4. Con distancias medidas: χ² ponderado por 1/σ² y Δχ² ≤ 5,99. Módulo <code>rf-hud.mjs</code> (<code>locateJoint</code>, <code>locateByRanges</code>).</p>
+        <p>Para cada (x, y): P₁ₘ y n por mínimos cuadrados lineales en −10·log₁₀(d). Región del 95 % por test F: SSE ≤ SSEₘᵢₙ·(1 + 2·F₂,ᵥ/ν), ν = lugares − 4, con F₂,ᵥ exacta = ν/2·(0,05^(−2/ν) − 1). Si la región toca el borde de la búsqueda se declara abierta. Con distancias medidas: χ² ponderado por 1/σ² y Δχ² ≤ 5,99. Módulo <code>rf-hud.mjs</code> (<code>locateJoint</code>, <code>locateByRanges</code>).</p>
       </details>
     </div>
   </div>

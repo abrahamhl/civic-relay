@@ -18,7 +18,7 @@
   <div class="g2" style="margin-top:0">
     <div><canvas id="cv-p" aria-label="Vista cenital de una carretera: la nube de error del GPS se reduce paso a paso al sumar la vía, el rumbo a un aerogenerador, dos puntos Wi-Fi y la distancia al coche de delante"></canvas></div>
     <div>
-      <div class="tw"><table><thead><tr><th>Se suma</th><th>Error previsto (1σ)</th><th>Error real</th></tr></thead><tbody id="p-tb"></tbody></table></div>
+      <div class="tw"><table tabindex="0"><thead><tr><th>Se suma</th><th>Error previsto (1σ)</th><th>Error real</th></tr></thead><tbody id="p-tb"></tbody></table></div>
       <p class="m" style="font-size:14px">Mínimos cuadrados ponderados con medidas de distinto tipo:</p>
       <ul class="m" style="font-size:14px">
         <li>la posición del <b>GNSS</b> (±8 m);</li>
@@ -35,7 +35,7 @@
 
 <section class="card" style="margin-top:14px" aria-labelledby="h-s">
   <h2 id="h-s">🔌 Fuentes, con su base legal</h2>
-  <div class="tw"><table><thead><tr><th>Fuente</th><th>Qué aporta</th><th>Base legal</th><th>Latencia</th><th>Acceso</th></tr></thead><tbody id="s-tb"></tbody></table></div>
+  <div class="tw"><table tabindex="0"><thead><tr><th>Fuente</th><th>Qué aporta</th><th>Base legal</th><th>Latencia</th><th>Acceso</th></tr></thead><tbody id="s-tb"></tbody></table></div>
 </section>
 
 <div class="g2">
@@ -43,12 +43,12 @@
     <h2 id="h-v">📈 Velocidad de un tramo, fusionando fuentes</h2>
     <p class="m" style="margin-top:0">Cada fuente tiene su precisión y su edad: estación de aforo ±3 km/h, coche conectado ±4, cámara ±6, teléfono ±8, Waze ±10, y más incertidumbre cuanto más viejo es el dato. Un filtro de Kalman las une y dice cuánto pesó cada una.</p>
     <div class="kv" id="v-kv" style="grid-template-columns:repeat(2,1fr)"></div>
-    <div class="tw"><table><thead><tr><th>Fuente</th><th>Medida</th><th>Peso en la fusión</th></tr></thead><tbody id="v-tb"></tbody></table></div>
+    <div class="tw"><table tabindex="0"><thead><tr><th>Fuente</th><th>Medida</th><th>Peso en la fusión</th></tr></thead><tbody id="v-tb"></tbody></table></div>
   </section>
   <section class="card" aria-labelledby="h-g">
     <h2 id="h-g">🛡️ Privacidad por diseño</h2>
     <p class="m" style="margin-top:0">Antes de salir del relé, las observaciones se agregan por <b>celda de vía (500 m) y franja de 5 min</b>. Una celda solo se publica si la ven <b>al menos 5 fuentes distintas</b> (k-anonimato). Nunca salen identificadores ni trayectorias.</p>
-    <div class="tw"><table><thead><tr><th>Celda</th><th>Fuentes</th><th>Velocidad media</th><th>¿Se publica?</th></tr></thead><tbody id="g-tb"></tbody></table></div>
+    <div class="tw"><table tabindex="0"><thead><tr><th>Celda</th><th>Fuentes</th><th>Velocidad media</th><th>¿Se publica?</th></tr></thead><tbody id="g-tb"></tbody></table></div>
     <div class="note">Seguir un vehículo concreto entre cámaras, leer matrículas o interceptar el eCall del coche es <span class="chip no">NUNCA</span>. SENDA es un canal secundario: el eCall y el 112 siguen siendo el camino oficial.</div>
   </section>
 </div>

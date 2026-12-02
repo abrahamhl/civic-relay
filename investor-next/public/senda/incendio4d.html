@@ -14,6 +14,8 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 #title b{display:block;font-size:15px}#title small{color:var(--l2);font-size:12px}
 .badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 6px;margin-right:4px}
 .badge.real{background:rgba(52,199,89,.18);color:var(--real)}.badge.model{background:rgba(255,159,10,.18);color:var(--model)}.badge.scen{background:rgba(191,90,242,.18);color:var(--scen)}
+/* Hoja #info blanca: tinta oscura para contraste ≥ 4,5:1 (axe color-contrast) */
+#info .badge.real{color:#1a7333}#info .badge.model{color:#8a5200}#info .badge.scen{color:#7b2aa8}
 .tb{pointer-events:auto;width:42px;height:42px;border-radius:12px;background:rgba(20,20,22,.86);backdrop-filter:blur(14px);display:grid;place-items:center;font-size:18px}
 #panel{position:absolute;left:0;right:0;bottom:0;z-index:6;background:rgba(18,18,20,.94);backdrop-filter:blur(18px);border-radius:20px 20px 0 0;padding:8px 14px calc(12px + env(safe-area-inset-bottom));max-height:58vh;overflow-y:auto}
 #panel .grab{width:56px;height:6px;border-radius:3px;background:#636366;margin:0 auto 8px;display:block;cursor:pointer}
