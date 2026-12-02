@@ -304,5 +304,13 @@ export async function openAck(pair, bytes) {
   const claimed = highest ? [highest] : [];
   for (let i = 1; i < ACK_WINDOW; i++) if (bitmap & (1 << (i - 1)) && highest - i >= 1) claimed.push(highest - i);
   const sent = pair.seq ?? 0;
-  return { ok: true, ackSeq: dv.getUint32(5), acked: claimed.filter((s) => s <= sent), ignoredUnsent: claimed.filter((s) => s > sent) };
+  const acked = claimed.filter((s) => s <= sent);
+  // Huecos dentro de la ventana: el otro móvil recibió un mensaje POSTERIOR pero no este → se perdió
+  // por el camino (evidencia positiva de pérdida). Fuera de la ventana o sin acuse no se sabe nada.
+  const lostInWindow = [];
+  for (let i = 1; i < ACK_WINDOW && highest - i >= 1; i++) {
+    const s = highest - i;
+    if (s <= sent && !(bitmap & (1 << (i - 1)))) lostInWindow.push(s);
+  }
+  return { ok: true, ackSeq: dv.getUint32(5), acked, lostInWindow, ignoredUnsent: claimed.filter((s) => s > sent) };
 }

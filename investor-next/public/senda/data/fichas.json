@@ -1496,7 +1496,7 @@
       "senda/courier-ack.test.mjs",
       "senda/courier.test.mjs"
      ],
-     "tests": 13
+     "tests": 14
     },
     {
      "module": "hazard-reports",
@@ -2535,7 +2535,7 @@
       "senda/courier-ack.test.mjs",
       "senda/courier.test.mjs"
      ],
-     "tests": 13
+     "tests": 14
     },
     {
      "module": "delivery-state",

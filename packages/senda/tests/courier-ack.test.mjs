@@ -71,3 +71,17 @@ test('bytes basura o cortos: rechazo sin lanzar', async () => {
     assert.equal((await openAck(ab, junk)).ok, false);
   }
 });
+
+test('huecos: si llegó el 3 y no el 2, el 2 se perdió (no es «sin acuse todavía»)', async () => {
+  const { ab, ba } = await couple();
+  const m1 = await sealCompact(ab, 'uno'), m2 = await sealCompact(ab, 'dos'), m3 = await sealCompact(ab, 'tres');
+  await openCompact(ba, m1); await openCompact(ba, m3); // el 2 se pierde por el camino
+  const r = await openAck(ab, await sealAck(ba));
+  assert.deepEqual(r.acked, [3, 1]);
+  assert.deepEqual(r.lostInWindow, [2]);
+  // reenviar los mismos bytes: el receptor lo abre (no lo había visto) y el siguiente acuse ya no tiene hueco
+  assert.equal((await openCompact(ba, m2)).ok, true);
+  const r2 = await openAck(ab, await sealAck(ba));
+  assert.deepEqual(r2.acked, [3, 2, 1]);
+  assert.deepEqual(r2.lostInWindow, []);
+});

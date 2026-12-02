@@ -127,7 +127,19 @@ const ACK_PREFIX = 'SNA1 ';
 const when = (t) => new Date(t).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 function renderSent() {
   const rows = contacts.flatMap((c) => (c.sent ?? []).map((m) => ({ c, m }))).sort((a, b) => b.m.at - a.m.at).slice(0, 12);
-  $('#sent').innerHTML = rows.length ? rows.map(({ c, m }) => `<div class="frame" data-sent-seq="${m.seq}" data-state="${m.ackedAt ? 'DELIVERED' : 'PREPARED'}"><span style="flex:1;min-width:0"><b>${esc(c.name)}</b> · nº ${m.seq} · ${esc(m.text.slice(0, 60))}</span><span class="${m.ackedAt ? 'ok' : 'm'}">${m.ackedAt ? `✓✓ ${DELIVERY_STATES.DELIVERED.label} · ${when(m.ackedAt)}` : 'Preparado · sin acuse todavía'}</span></div>`).join('') : '<p class="m">Aún no has enviado nada.</p>';
+  const st = (m) => (m.ackedAt ? 'DELIVERED' : m.lostAt ? 'LOST' : 'PREPARED');
+  const label = (m) => m.ackedAt ? `<span class="ok">✓✓ ${DELIVERY_STATES.DELIVERED.label} · ${when(m.ackedAt)}</span>`
+    : m.lostAt ? `<span class="bad">Se perdió por el camino (llegó uno posterior)</span>${m.lines ? ` <button data-resend="${m.seq}" data-to="${esc(m.to)}">Reenviar</button>` : ''}`
+    : '<span class="m">Preparado · sin acuse todavía</span>';
+  $('#sent').innerHTML = rows.length ? rows.map(({ c, m }) => `<div class="frame" data-sent-seq="${m.seq}" data-state="${st(m)}"><span style="flex:1;min-width:0"><b>${esc(c.name)}</b> · nº ${m.seq} · ${esc(m.text.slice(0, 60))}</span>${label(m)}</div>`).join('') : '<p class="m">Aún no has enviado nada.</p>';
+  for (const b of $('#sent').querySelectorAll('button[data-resend]')) b.onclick = () => {
+    const c = contacts.find((x) => x.peer.x === b.dataset.to), m = c?.sent?.find((x) => x.seq === +b.dataset.resend);
+    if (!m?.lines) return;
+    // Mismos bytes: el receptor no lo había abierto, así que lo acepta; si ya lo tuviera, lo descarta como repetido.
+    $('#frames').innerHTML = `<p class="m">Reenvío del mensaje nº ${m.seq} para ${esc(c.name)}:</p>` + m.lines.map((l) => `<div class="frame"><code>${esc(l)}</code><button data-copy>Copiar</button></div>`).join('');
+    for (const x of $('#frames').querySelectorAll('button[data-copy]')) x.onclick = () => navigator.clipboard?.writeText(x.previousElementSibling.textContent);
+    $('#frames').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 }
 async function ackLineFor(c) {
   const pair = await pairFor(c), bytes = await sealAck(pair); c.ackSeq = pair.ackSeq; await save();
@@ -175,10 +187,11 @@ $('#seal').onclick = async () => {
   const c = contacts[+$('#to').value]; if (!c) return;
   const text = $('#text').value.trim(); if (!text) return;
   const pair = await pairFor(c), msg = await sealCompact(pair, text); c.seq = pair.seq;
-  c.sent = [...(c.sent ?? []), { seq: pair.seq, text, at: Date.now(), ackedAt: null }].slice(-200); await save();
+  c.sent = [...(c.sent ?? []), { seq: pair.seq, text, at: Date.now(), ackedAt: null, lostAt: null, to: c.peer.x }].slice(-200);
   const k = Math.ceil(msg.length / SHARD_DATA), n = k === 1 ? 1 : Math.min(255, Math.ceil(k * 1.5));
   const enc = encodeShards(msg, k, n), id = crypto.getRandomValues(new Uint8Array(8));
   const lines = enc.shards.map((d, i) => PREFIX + b64u(packShard({ id, k, n, len: msg.length, index: i, data: d })));
+  c.sent[c.sent.length - 1].lines = lines; await save();
   $('#seal-info').textContent = `${msg.length} B cifrados · ${n} línea${n > 1 ? 's' : ''}${k > 1 ? ` (basta con ${k} cualesquiera)` : ''}`;
   $('#frames').innerHTML = lines.map((l, i) => `<div class="frame"><code>${esc(l)}</code><button data-i="${i}">Copiar</button><button data-qr="${i}" aria-label="Ver como QR">▦</button></div><div class="qr" id="qr-line-${i}" hidden></div>`).join('') + `<div class="row">${navigator.share ? '<button id="share">Compartir…</button>' : ''}<span class="m">Pega cada línea en la app del mensajero satelital, en un SMS o donde puedas. Cada línea tiene ${Math.max(...lines.map((l) => l.length))} caracteres como máximo.</span></div>`;
   for (const b of $('#frames').querySelectorAll('button[data-i]')) b.onclick = () => navigator.clipboard?.writeText(lines[+b.dataset.i]);
@@ -204,8 +217,11 @@ async function applyAcks(text) {
       const r = await openAck(await pairFor(c), bytes);
       if (r.ok) {
         const now = Date.now(); let fresh = 0;
-        for (const m of c.sent ?? []) if (r.acked.includes(m.seq) && !m.ackedAt) { m.ackedAt = now; fresh++; }
-        res = { ok: true, name: c.name, acked: r.acked, fresh }; break;
+        for (const m of c.sent ?? []) {
+          if (r.acked.includes(m.seq) && !m.ackedAt) { m.ackedAt = now; m.lostAt = null; fresh++; }
+          else if (r.lostInWindow.includes(m.seq) && !m.ackedAt && !m.lostAt) m.lostAt = now;
+        }
+        res = { ok: true, name: c.name, acked: r.acked, lost: r.lostInWindow, fresh }; break;
       }
       if (r.reason === 'BAD_TAG') { res = { ok: false, reason: 'BAD_TAG', name: c.name }; break; }
     }
@@ -216,7 +232,7 @@ async function applyAcks(text) {
 }
 $('#open').onclick = async () => {
   const acks = await applyAcks($('#inbox').value);
-  const ackHtml = acks.map((a) => a.ok ? `<p class="ok" data-ack="ok">✓✓ Acuse de ${esc(a.name)} comprobado: le han llegado los mensajes nº ${a.acked.join(', ')}${a.fresh ? '' : ' (ya estaban marcados)'}.</p>` : `<p class="bad" data-ack="bad">${a.reason === 'BAD_TAG' ? `Acuse de ${esc(a.name)} alterado: no se tiene en cuenta.` : 'Acuse que no es de ningún contacto emparejado.'}</p>`).join('');
+  const ackHtml = acks.map((a) => a.ok ? `<p class="ok" data-ack="ok">✓✓ Acuse de ${esc(a.name)} comprobado: le han llegado los mensajes nº ${a.acked.join(', ')}${a.fresh ? '' : ' (ya estaban marcados)'}.${a.lost.length ? ` <b class="bad">Se perdieron por el camino: nº ${a.lost.join(', ')}</b> (reenvíalos desde «¿Le ha llegado?»).` : ''}</p>` : `<p class="bad" data-ack="bad">${a.reason === 'BAD_TAG' ? `Acuse de ${esc(a.name)} alterado: no se tiene en cuenta.` : 'Acuse que no es de ningún contacto emparejado.'}</p>`).join('');
   const tokens = [...$('#inbox').value.matchAll(/SND2 ([A-Za-z0-9_-]+)/g)].map((m) => m[1]);
   if (!tokens.length && acks.length) { $('#opened').innerHTML = ackHtml; return; }
   const re = createReassembler(); let out = null;

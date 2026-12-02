@@ -93,6 +93,20 @@ try {
   check('mensaje: el QR del acuse se lee y da exactamente la línea SNA1', (await qrRoundTrip(her, '#ack-qr')) === ackLine);
   const routed = await her.evaluate((t) => [window.SENDA_MENSAJE_SCAN(t), document.querySelector('#peer-code').value === t, window.SENDA_MENSAJE_SCAN('https://ejemplo.invalid')], await yo.textContent('#mycode'));
   check('mensaje: lo escaneado va a su sitio (código → emparejar; ajeno → nada)', routed[0] === 'PAIR' && routed[1] && routed[2] === null);
+  // Pérdida detectada por hueco: llega el nº 5 pero no el nº 4 → el 4 «se perdió»; reenviar lo cierra.
+  const sealOne = async (t) => { await yo.fill('#text', t); await yo.click('#seal'); await yo.waitForFunction((t) => document.querySelector('#sent')?.textContent.includes(t), t); return yo.$$eval('#frames code', (e) => e.map((x) => x.textContent)); };
+  await sealOne('Cuatro: se pierde'); const L5 = await sealOne('Cinco: llega');
+  await her.fill('#inbox', L5.join('\n')); await open();
+  const gapAck = await her.textContent('#ack-line');
+  await yo.evaluate(() => { document.querySelector('#opened').innerHTML = ''; });
+  await yo.fill('#inbox', gapAck); await yo.click('#open'); await yo.waitForSelector('#opened [data-ack]');
+  check('mensaje: el hueco en el acuse marca el nº 4 como perdido (no como «sin acuse»)', (await yo.getAttribute('#sent [data-sent-seq="4"]', 'data-state')) === 'LOST' && /Se perdieron por el camino: nº 4/.test(await yo.textContent('#opened')));
+  await yo.click('#sent button[data-resend="4"]');
+  const L4 = await yo.$$eval('#frames code', (e) => e.map((x) => x.textContent));
+  await her.fill('#inbox', L4.join('\n')); check('mensaje: el reenvío se abre en el otro móvil', /Cuatro: se pierde/.test(await open()));
+  await yo.evaluate(() => { document.querySelector('#opened').innerHTML = ''; });
+  await yo.fill('#inbox', await her.textContent('#ack-line')); await yo.click('#open'); await yo.waitForSelector('#opened [data-ack]');
+  check('mensaje: tras el reenvío, el nº 4 pasa a ✓✓', (await yo.getAttribute('#sent [data-sent-seq="4"]', 'data-state')) === 'DELIVERED');
   await yo.click('#quick button[data-q="Estoy bien."]');
   check('mensaje: la frase rápida «Estoy bien» rellena el texto', (await yo.inputValue('#text')) === 'Estoy bien.');
 
