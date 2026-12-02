@@ -1,0 +1,40 @@
+{
+  "basis": "SIMULATION",
+  "scenario": {
+    "declared": {
+      "sat": 0.9,
+      "lora": 0.8,
+      "sonido-salto": 0.7
+    },
+    "trueP": {
+      "sat": 0.4,
+      "lora": 0.35,
+      "sonido-salto": 0.3
+    },
+    "k": 2,
+    "target": 0.95,
+    "messages": 400,
+    "seeds": 40,
+    "label": "ESCENARIO_DECLARADO_SIN_FUENTE_DE_CAMPO"
+  },
+  "results": {
+    "static": {
+      "promisedMean": 0.962,
+      "keptMean": 0.766,
+      "gap": 0.196,
+      "shardsPerMessage": 6
+    },
+    "auditorOnly": {
+      "promisedMean": 0.955,
+      "keptMean": 0.948,
+      "gap": 0.006,
+      "shardsPerMessage": 10.82
+    },
+    "acksPlusAuditor": {
+      "promisedMean": 0.959,
+      "keptMean": 0.97,
+      "gap": -0.011,
+      "shardsPerMessage": 11.824
+    }
+  }
+}
