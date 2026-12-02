@@ -1,5 +1,24 @@
 # Changelog
 
+## SENDA · 02-12-2026 (III) · Cinco bloqueos de la descentralización sin red, auditoría de DeepSeek y reenfoque
+
+**Entrada (fundador):** auditar lo que DeepSeek había subido y atacar con conceptos nuevos los grandes bloqueos de la descentralización offline, con capturas reales y un reenfoque de alcance y retorno.
+
+**Auditoría de los PR #146 y #147 (DeepSeek):** llegaron por PR y no borraron ni tocaron nada anterior. Suites en verde y más pruebas (núcleo 1515). El flujo máximo temporal coincide con un corte mínimo exhaustivo en 300 de 300 casos. Pero sus commits **no tienen despliegue registrado** (el último en producción era `224bc49`), los límites físicos siguen abiertos y los conceptos son conocidos (Bundle Protocol, grafos de tiempo expandido).
+
+**Procesamiento:** cinco módulos, cada uno con una garantía comprobada:
+- `seniority-buffer.mjs`: antigüedad como moneda contra identidades falsas, con daño acotado.
+- `witness-clock.mjs`: reloj de testigos (Marzullo) tolerante a mentirosos.
+- `welfare-census.mjs`: censo «Estoy bien» HyperLogLog de 256 B sin contar doble.
+- `rotating-mailbox.mjs`: buzones que rotan por época.
+- `survival-relay.mjs`: relé con suelo de supervivencia.
+
+Integración en `/senda/sinred`, capítulo 07, con piezas vivas. Reenfoque en `docs/negocio/REENFOQUE_SENDA_2026-12-02.md`.
+
+**Validación:** núcleo 1528/1528 (13 pruebas nuevas con oráculos y contrapruebas); investor-next 198/198; type-check 0; E2E «Sin red» en escritorio y móvil, en verde; `claims-lint` PASS; `prove` 21/21.
+
+**Límites:** sin campo ni búsqueda de patentes. Los costes de energía son declarados. Un atacante paciente gana antigüedad. La confianza global no es del 99 %: dos dimensiones siguen sin medir. — Firma: Claude (Asistente de Orquestación Senior)
+
 ## SENDA · 02-12-2026 (II) · Sin red: alertas oficiales firmadas de móvil a móvil, citas a ciegas, mapa del apagón y promesas auditadas
 
 **Entrada (fundador):** propuestas de verdadero valor, que unan conceptos no hilados; que un móvil sin Internet, cobertura, wifi ni SIM pueda recibir y emitir alertas, ser relé, portador o quedar a la espera, sin convertirse en un pisapapeles; reducir al máximo los falsos positivos y la falsa seguridad.
