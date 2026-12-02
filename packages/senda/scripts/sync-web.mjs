@@ -37,3 +37,6 @@ if (existsSync(replanJson)) cpSync(replanJson, resolve(arrDst, 'results/replan-v
 const fireJson = resolve(here, '../../../experimental/senda-fire-physics/results/fire-physics-eval.json');
 if (existsSync(fireJson)) cpSync(fireJson, resolve(arrDst, 'results/fire-physics-eval.json'));
 console.log(`núcleo sincronizado: ${files.length} módulos civiles + ${vault.length} de la bóveda de defensa → ${dst}`);
+// La ficha técnica de cada pantalla («Ciencia» en la guía) se deriva del núcleo: se regenera con él.
+const fichas = resolve(here, '../../../investor-next/scripts/build-fichas.mjs');
+if (existsSync(fichas)) { const { execFileSync } = await import('node:child_process'); execFileSync(process.execPath, [fichas], { stdio: 'inherit' }); }
