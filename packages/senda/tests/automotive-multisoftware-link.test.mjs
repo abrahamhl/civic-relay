@@ -336,11 +336,22 @@ test('Reflejo Zero-Latency V16: decodificación BLE Coded PHY directa y ventaja 
   assert.equal(reflex.hazardType, 'VEHICULO_AVERIADO_ARCEN');
   assert.ok(reflex.distanceM > 1000 && reflex.distanceM < 1600);
   assert.equal(reflex.isAhead, true);
-  assert.ok(reflex.reflexLatencyMs < 50.0, 'Reflejo local ultra-rápido < 50 ms');
-  assert.ok(reflex.cloudLatencySavedS >= 100.0, 'Ahorra más de 100 segundos frente a la nube');
-  assert.ok(reflex.distanceAdvantageM > 3000, 'Ahorra más de 3 km de avance a ciegas a 120 km/h');
-  assert.ok(reflex.humanReactionWindowS > 30.0);
+  // Veracidad: antes estas latencias eran constantes (38 ms / 115 s) presentadas como resultado.
+  assert.equal(reflex.reflexLatencyMs, null, 'sin medición no hay latencia de reflejo');
+  assert.equal(reflex.latency.reflexBasis, 'NO_MEDIDO');
+  assert.equal(reflex.cloudLatencySavedS, null);
+  assert.equal(reflex.distanceAdvantageM, null);
+  assert.ok(reflex.humanReactionWindowS > 30.0, 'distancia y velocidad reales → ventana calculada');
   assert.ok(reflex.audioWarningText.includes('Baliza V16 detectada'));
+  // Con un escenario de nube DECLARADO con fuente, la ventaja en metros se calcula y se etiqueta.
+  const scen = v16ZeroLatencyReflex(rawBleBytes, egoGps, { cloudLatencyScenarioS: 100, cloudLatencySource: 'escenario declarado en la prueba' });
+  assert.equal(scen.latency.cloudBasis, 'ESCENARIO_DECLARADO');
+  assert.equal(scen.distanceAdvantageM, Math.round((120 / 3.6) * 100));
+  assert.equal(v16ZeroLatencyReflex(rawBleBytes, egoGps, { cloudLatencyScenarioS: 100 }).cloudLatencySavedS, null, 'sin fuente no se acepta');
+  // Trama incompleta: ni posición ni estado inventados; sin GPS propio: sin distancia.
+  assert.deepEqual(v16ZeroLatencyReflex([0x18, 0x08, 0x16]), { valid: false, reason: 'TRAMA_V16_INCOMPLETA_O_INVALIDA', bytes: 3 });
+  const noGps = v16ZeroLatencyReflex(rawBleBytes);
+  assert.equal(noGps.distanceM, null); assert.equal(noGps.alertLevel, 'UNKNOWN_EGO_POSITION');
 });
 
 test('Distancia de Parada Calibrada: Norma 3.1-IC Trazado, rozamiento dependiente de velocidad e intervalos al 95%', () => {
