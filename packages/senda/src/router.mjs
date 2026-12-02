@@ -110,9 +110,10 @@ export function routeMessage({ contacts, source, dest, t0, sizeBytes = 512, k = 
       explanation: 'No existe ninguna cadena de contactos hasta el destinatario. El mensaje queda cifrado en el emisor y se reintenta cuando aparezca una.' };
   }
   const eta = Math.min(...routes.map((r) => r.eta));
-  const pDelivery = 1 - routes.reduce((p, r) => p * (1 - r.confidence), 1);
+  // Auditoría P2-2: las rutas comparten contactos (al menos el primer salto); no son independientes.
+  const pDelivery = unionSuccessProbability(routes);
   const faster = routes.filter((r) => baseline === null || r.eta < baseline);
-  const pBeforeBaseline = 1 - faster.reduce((p, r) => p * (1 - r.confidence), 1);
+  const pBeforeBaseline = unionSuccessProbability(faster);
   return {
     status: 'DELIVERABLE', routes, eta, etaSeconds: eta - t0,
     baselineEta: baseline, baselineSeconds: baseline === null ? null : baseline - t0,
@@ -121,4 +122,26 @@ export function routeMessage({ contacts, source, dest, t0, sizeBytes = 512, k = 
     probabilityBeforeBaseline: pBeforeBaseline,
     explanation: `Carrera por ${routes.length} ruta(s) en paralelo; la primera en entregar gana y el receptor deduplica.`,
   };
+}
+
+/**
+ * P(al menos una ruta entrega) con contactos que fallan de forma independiente entre sí, pero
+ * rutas que COMPARTEN contactos. Inclusión–exclusión exacta sobre la unión de contactos.
+ * Para más de 12 rutas devuelve la cota inferior max(confianza) (nunca sobreestima).
+ */
+export function unionSuccessProbability(routes) {
+  const sets = routes.map((r) => new Map(r.hops.map((h) => [h.contact.id, h.contact.confidence])));
+  const n = sets.length;
+  if (n === 0) return 0;
+  if (n > 12) return Math.max(...routes.map((r) => r.confidence));
+  let total = 0;
+  for (let mask = 1; mask < (1 << n); mask++) {
+    const union = new Map();
+    let bits = 0;
+    for (let i = 0; i < n; i++) if (mask & (1 << i)) { bits++; for (const [id, c] of sets[i]) union.set(id, c); }
+    let p = 1;
+    for (const c of union.values()) p *= c;
+    total += (bits % 2 === 1 ? 1 : -1) * p;
+  }
+  return Math.min(1, Math.max(0, total));
 }

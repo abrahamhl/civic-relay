@@ -207,7 +207,7 @@ function drawAR() {
 }
 
 /* ---------- Visión por capas (motor de fusión + capas sobre la cámara) ---------- */
-const fin = fusionInputFromBuildingSim(sim), fusion = fuseOccupancy(fin);
+const fin = fusionInputFromBuildingSim(sim), fusion = fuseOccupancy(fin, { parametersBasis: 'HYPOTHETICAL_DECLARED' }); // parámetros hipotéticos declarados (auditoría P2-4)
 const CLS = { CONFIRMADO_POR_RESPUESTA: 'confirmado por respuesta', MUY_PROBABLE: 'muy probable', PROBABLE: 'probable', POSIBLE: 'posible', IMPROBABLE: 'improbable' };
 const pct = (x) => Math.round(x * 100) + ' %';
 $('#fusion-sum').textContent = `${fusion.summary.cells} viviendas · ${fusion.summary.byClass.CONFIRMADO_POR_RESPUESTA ?? 0} confirmadas por respuesta · ${fusion.summary.badge98} con ≥98 % corroborado · ${fin.cellEvidence.length} sensores (CSI, escucha, búsqueda)`;

@@ -172,7 +172,7 @@ paths:
               properties:
                 status:
                   type: string
-                  enum: [NEW, DISPATCHED, EN_ROUTE, ON_SCENE, RESOLVED, CLOSED]
+                  enum: [PENDING, DISPATCHED, EN_ROUTE, ON_SCENE, RESOLVED]
                   example: DISPATCHED
                 notes:
                   type: string
@@ -228,7 +228,7 @@ paths:
                         additionalProperties:
                           type: integer
                         example:
-                          NEW: 5
+                          PENDING: 5
                           DISPATCHED: 12
                           EN_ROUTE: 8
                           ON_SCENE: 10
@@ -244,7 +244,8 @@ paths:
                           LOW: 6
                       avgResponseTime:
                         type: string
-                        example: "4.2 min"
+                        nullable: true
+                        description: "no medido (CAD simulado)"
                       unitsDispatched:
                         type: integer
                         example: 28
@@ -252,60 +253,41 @@ paths:
 components:
   schemas:
     MessageEnvelope:
+      # Generado a mano a partir de packages/schemas/src/message.ts (MessageEnvelopeSchema, .strict()).
+      # La conformidad se comprueba en packages/api/tests/openapi-contract.test.ts.
       type: object
-      required:
-        - id
-        - payloadType
-        - payload
-        - priority
-        - ttl
-        - createdAt
-        - sender
+      additionalProperties: false
+      required: [id, incidentId, createdAt, priority, origin, payloadType, payload, approximateLocation, ttl, verificationState, deliveryHistory]
       properties:
-        id:
-          type: string
-          example: "msg-uuid-123"
-        payloadType:
-          type: string
-          enum: [EMERGENCY_ALERT, RESOURCE_REQUEST, STATUS_UPDATE, COORDINATION, GENERAL]
-          example: EMERGENCY_ALERT
-        payload:
+        id: { type: string, format: uuid }
+        incidentId: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+        priority: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }
+        origin: { type: string, minLength: 1, description: userId o deviceId }
+        payloadType: { type: string, enum: [SAFE, SOS, MEDICAL, FIRE, MISSING_PERSON, INFRASTRUCTURE, ROAD_BLOCKED, RESOURCE_REQUEST, GENERAL_REPORT] }
+        payload: { type: object, additionalProperties: true }
+        approximateLocation:
           type: object
-          description: Payload específico según el tipo de mensaje
-          example:
-            type: FIRE
-            location:
-              lat: 40.4168
-              lon: -3.7038
-            severity: EXTREME
-            description: "Incendio forestal activo - Evacuación inmediata"
-        priority:
-          type: string
-          enum: [CRITICAL, HIGH, MEDIUM, LOW]
-          example: CRITICAL
-        ttl:
-          type: integer
-          description: Time to live en segundos
-          example: 300
-        maxHops:
-          type: integer
-          example: 5
-        createdAt:
-          type: string
-          format: date-time
-        sender:
-          type: object
+          nullable: true
+          description: Sin ubicación es null; el ticket CAD resultante lleva location null (nunca 0,0).
+          required: [lat, lon, confidence, source]
           properties:
-            deviceId:
-              type: string
-            userId:
-              type: string
-            organizationId:
-              type: string
-        verificationState:
-          type: string
-          enum: [UNVERIFIED, PENDING, VERIFIED, REJECTED]
-          example: VERIFIED
+            lat: { type: number, minimum: -90, maximum: 90 }
+            lon: { type: number, minimum: -180, maximum: 180 }
+            confidence: { type: string, enum: [HIGH, MEDIUM, LOW] }
+            source: { type: string, enum: [GPS, CELL_TOWER, IP, MANUAL, ESTIMATED] }
+        ttl: { type: integer, minimum: 1, description: segundos }
+        verificationState: { type: string, enum: [UNVERIFIED, CORROBORATED, OFFICIAL, DISPUTED] }
+        deliveryHistory:
+          type: array
+          items:
+            type: object
+            required: [transportId, attemptedAt, status]
+            properties:
+              transportId: { type: string }
+              attemptedAt: { type: string, format: date-time }
+              status: { type: string, enum: [QUEUED, IN_TRANSIT, DELIVERED, FAILED] }
+              error: { type: string }
 
     CADTicket:
       type: object
@@ -329,7 +311,7 @@ components:
           example: CRITICAL
         status:
           type: string
-          enum: [NEW, DISPATCHED, EN_ROUTE, ON_SCENE, RESOLVED, CLOSED]
+          enum: [PENDING, DISPATCHED, EN_ROUTE, ON_SCENE, RESOLVED]
           example: DISPATCHED
         location:
           type: object

@@ -29,7 +29,7 @@ import { validateEnvelopeShape } from '../senda/src/envelope.mjs';
 import { syncWithRelay, parseRelayList } from '../senda/src/relay-client.mjs';
 import { createNostrRelay } from './nostr-ws.mjs';
 
-export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBody = +(process.env.MAX_BODY ?? 2 * 1024 * 1024), allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '*').split(','), ratePerMin = 120, now = () => Date.now(), peers = parseRelayList(process.env.PEERS ?? ''), peerIntervalMs = 1000 * +(process.env.PEER_INTERVAL_S ?? 60), fetchImpl = globalThis.fetch, pushOnIngest = (process.env.PUSH_ON_INGEST ?? 'true') !== 'false', pushDebounceMs = +(process.env.PUSH_DEBOUNCE_MS ?? 25), sseHeartbeatMs = 25_000, maxSseClients = +(process.env.MAX_SSE_CLIENTS ?? 256), trustProxy = process.env.TRUST_PROXY === '1', ingestBytesPerIpHour = +(process.env.INGEST_BYTES_PER_IP_HOUR ?? 32 * 1024 * 1024), maxPerRecipient = +(process.env.MAX_PER_RECIPIENT ?? 2000), peerTokens = (process.env.PEER_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean), peerToken = process.env.PEER_TOKEN ?? '' } = {}) {
+export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBody = +(process.env.MAX_BODY ?? 2 * 1024 * 1024), allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '*').split(','), ratePerMin = 120, now = () => Date.now(), peers = parseRelayList(process.env.PEERS ?? ''), peerIntervalMs = 1000 * +(process.env.PEER_INTERVAL_S ?? 60), fetchImpl = globalThis.fetch, pushOnIngest = (process.env.PUSH_ON_INGEST ?? 'true') !== 'false', pushDebounceMs = +(process.env.PUSH_DEBOUNCE_MS ?? 25), sseHeartbeatMs = 25_000, maxSseClients = +(process.env.MAX_SSE_CLIENTS ?? 256), trustProxy = process.env.TRUST_PROXY === '1', ingestBytesPerIpHour = +(process.env.INGEST_BYTES_PER_IP_HOUR ?? 32 * 1024 * 1024), maxPerRecipient = +(process.env.MAX_PER_RECIPIENT ?? 2000), peerTokens = (process.env.PEER_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean), peerToken = process.env.PEER_TOKEN ?? '', infraTokens = (process.env.INFRA_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean) } = {}) {
   mkdirSync(dataDir, { recursive: true });
   const file = resolve(dataDir, 'store.json');
   const store = createBundleStore({ owner: 'senda-relay', quotaBytes: 256 * 1024 * 1024, initialCopies: 64 });
@@ -45,7 +45,8 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
     if (nostr.count() !== nostrCount) { nostr.purge(); const tmp = nostrFile + '.tmp'; writeFileSync(tmp, JSON.stringify(nostr.snapshot())); renameSync(tmp, nostrFile); nostrCount = nostr.count(); }
     if (!dirty) return; const tmp = file + '.tmp'; writeFileSync(tmp, JSON.stringify(store.snapshot())); renameSync(tmp, file); dirty = false;
   };
-  const timer = setInterval(() => { store.purgeExpired(now()); flush(); }, 5000); timer.unref();
+  // Auditoría P2-6: la purga Nostr es periódica aunque no haya actividad (antes solo al cambiar el recuento).
+  const timer = setInterval(() => { store.purgeExpired(now()); nostr.purge(); flush(); }, 5000); timer.unref();
   const buckets = new Map();
   /** IP del cliente; con TRUST_PROXY, la última de X-Forwarded-For (la que añade nuestro proxy). */
   const clientIp = (req) => {
@@ -74,7 +75,18 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
     }
   }
 
-  const server = createServer(async (req, res) => {
+  // Auditoría P1-1: ninguna entrada adversarial puede tumbar el proceso; un fallo interno es un 500.
+  const server = createServer((req, res) => {
+    handle(req, res).catch(() => {
+      if (!res.headersSent) { try { res.writeHead(500); } catch { /* */ } }
+      try { res.end(); } catch { /* */ }
+    });
+  });
+  /** Tokens que acreditan infraestructura (relé par o pasarela). Sin token válido, el rol se ignora. */
+  const infraAllowed = new Set([...peerTokens, ...infraTokens]);
+  const bearer = (req) => String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+  const strArr = (v, n) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.length <= 256).slice(0, n) : []);
+  async function handle(req, res) {
     const origin = req.headers.origin;
     const cors = allowedOrigins.includes('*') ? '*' : allowedOrigins.includes(origin) ? origin : null;
     if (cors) { res.setHeader('access-control-allow-origin', cors); res.setHeader('access-control-allow-headers', 'content-type'); res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS'); }
@@ -133,8 +145,9 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
     let size = 0; const chunks = [];
     for await (const c of req) { size += c.length; if (size > maxBody) { res.writeHead(413); return res.end(); } chunks.push(c); }
     let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { res.writeHead(400); return res.end(); }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) { res.writeHead(400); return res.end(); }
     const t = now();
-    let envelopes = (Array.isArray(body.envelopes) ? body.envelopes : []).filter((x) => validEnv(x?.env, t)).slice(0, 500);
+    let envelopes = (Array.isArray(body.envelopes) ? body.envelopes : []).filter((x) => { try { return validEnv(x?.env, t); } catch { return false; } }).slice(0, 500);
     // Cuota por destinatario y presupuesto por IP (SEC-05). Lo rechazado no se guarda; la descarga sigue.
     let throttled = 0;
     if (envelopes.length) {
@@ -150,11 +163,12 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
     const broadcasts = (Array.isArray(body.broadcasts) ? body.broadcasts : []).filter(validB).slice(0, 50);
     const receipts = (Array.isArray(body.receipts) ? body.receipts : []).filter((r) => typeof r?.id === 'string' && typeof r?.ackSecret === 'string').slice(0, 1000);
     const summary = {
-      owner: String(body.summary?.owner ?? ''),
-      ids: (Array.isArray(body.summary?.ids) ? body.summary.ids : []).slice(0, 5000),
-      receipts: (Array.isArray(body.summary?.receipts) ? body.summary.receipts : []).slice(0, 5000),
-      pendingReceipts: (Array.isArray(body.summary?.pendingReceipts) ? body.summary.pendingReceipts : []).slice(0, 5000),
-      broadcasts: (Array.isArray(body.summary?.broadcasts) ? body.summary.broadcasts : []).slice(0, 500),
+      owner: typeof body.summary?.owner === 'string' ? body.summary.owner.slice(0, 128) : '',
+      aliases: strArr(body.summary?.aliases, 200),
+      ids: strArr(body.summary?.ids, 5000),
+      receipts: strArr(body.summary?.receipts, 5000),
+      pendingReceipts: strArr(body.summary?.pendingReceipts, 5000),
+      broadcasts: strArr(body.summary?.broadcasts, 500),
     };
     const clientId = String(body.clientId ?? req.headers['x-senda-client'] ?? '').slice(0, 64);
     const ingested = await store.ingest({ envelopes, receipts, broadcasts }, { now: t });
@@ -167,13 +181,15 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
     }
     // Otro relé (federación) o una pasarela con enlace troncal reciben también con 1 sola copia:
     // son infraestructura, no inundan y el relé conserva su última copia (no se vacía).
-    const infrastructure = body.role === 'relay' || body.role === 'gateway';
+    // Auditoría P2-6: el privilegio de infraestructura ya no es autodeclarado; exige token de par/pasarela.
+    const claimsInfra = body.role === 'relay' || body.role === 'gateway';
+    const infrastructure = claimsInfra && infraAllowed.size > 0 && infraAllowed.has(bearer(req));
     const out = store.prepareFor(summary, { now: t, maxBytes: 1024 * 1024, infrastructure });
     if (body.wantSummary === true) out.summary = store.summary();
     if (throttled) out.throttled = throttled;
     res.writeHead(200, { 'content-type': 'application/json', ...(throttled ? { 'x-senda-throttled': String(throttled) } : {}) });
     res.end(JSON.stringify(out));
-  });
+  }
   /* ---------- federación con otros relés ---------- */
   const federation = { peers, last: null, runs: 0 };
   let federationChain = Promise.resolve();
@@ -184,7 +200,7 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
     return next;
   }
   async function syncPeerHttp(url) {
-    const r = await syncWithRelay({ store, url, role: 'relay', fetchImpl, now });
+    const r = await syncWithRelay({ store, url, role: 'relay', fetchImpl, now, token: peerToken });
     return { url, ok: r.ok, error: r.error, uploaded: r.uploaded, downloaded: r.downloaded, rttMs: r.rttMs };
   }
   function recordFederation(results) {

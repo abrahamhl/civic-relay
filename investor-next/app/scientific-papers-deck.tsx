@@ -166,11 +166,11 @@ export default function ScientificPapersDeck({ locale }: { locale: Locale }) {
       id: 'paper-v16-c-its',
       category: 'CITS',
       tag: 'Paper IV · C-ITS & Vehicular',
-      trl: 'TRL 6',
+      trl: 'TRL 4-5', // alineado con la madurez que declara el propio paper (antes «TRL 6»)
       doi: 'SENDA-RESEARCH-V16-CITS-2026-V1',
       title: 'Arquitectura de Telecomunicaciones Vehiculares de Resiliencia Extrema: Reflejo V16 C-ITS de 38 ms, Física de Aquaplaning Horne y Conectividad Multisoftware',
       authors: 'Abraham Haddioui (SENDA) y SENDA Engineering Corps (2026)',
-      abstract: 'Disrupción frente al paradigma de nube celular comercial (180 s de latencia = 6.000 m a 120 km/h a ciegas) mediante Reflejo V16 Local Directo vía BLE y LoRa (38 ms = 1,27 m de avance). Integración con la velocidad de aquaplaning dinámica de Horne v_p = 6.36·√(p_tire) e interoperabilidad multisoftware (Android Auto, Apple CarPlay, Waze y Google Maps).',
+      abstract: 'Disrupción frente al paradigma de nube celular comercial (180 s de latencia = 6.000 m a 120 km/h a ciegas) mediante Reflejo V16 Local Directo vía BLE y LoRa (38 ms era un valor de diseño, no medido; fe de erratas 2026-12-02). Integración con la velocidad de aquaplaning dinámica de Horne v_p = 6.36·√(p_tire) e interoperabilidad multisoftware (Android Auto, Apple CarPlay, Waze y Google Maps).',
       formula: 'v_p = 6.36 · √(p_tire [kPa])  ||  Δt_reflex = 38 ms (1.27 m @ 120 km/h)',
       url: '/senda/papers/paper-v16-c-its.html',
       bibtex: `@article{senda2026v16cits,

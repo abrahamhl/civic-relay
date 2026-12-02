@@ -1,3 +1,4 @@
+const HYP = { parametersBasis: 'HYPOTHETICAL_DECLARED' };
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cellsFromBuilding, fuseOccupancy } from '../src/occupancy.mjs';
@@ -17,27 +18,27 @@ test('celdas: una por vivienda y planta, en los cuadrantes de unitOf', () => {
 
 test('una sola familia de evidencia nunca alcanza la insignia ≥98 %, por fuerte que sea', () => {
   const persons = [{ id: 'p', homeCell: '2A', phoneFix: { ...cell('2A').center, errorM: 1, baroZ: cell('2A').center.z } }];
-  const f = fuseOccupancy({ cells, persons }).cells.find((c) => c.id === '2A');
+  const f = fuseOccupancy({ cells, persons }, HYP).cells.find((c) => c.id === '2A');
   assert.ok(f.families.length === 1 && f.badge98 === false);
 });
 
 test('«atrapado» + respiración por CSI en la misma vivienda → ≥98 % corroborado por 2 familias', () => {
   const persons = [{ id: 'p', homeCell: '4D', status: 'TRAPPED', reportedCell: '4D' }];
   const cellEvidence = [{ family: 'BODY_RF', at: cell('4D').center, radiusM: 4, detected: true }];
-  const f = fuseOccupancy({ cells, persons, cellEvidence }).cells.find((c) => c.id === '4D');
+  const f = fuseOccupancy({ cells, persons, cellEvidence }, HYP).cells.find((c) => c.id === '4D');
   assert.ok(f.p >= 0.98 && f.lo >= 0.98 && f.badge98 && f.cls === 'CONFIRMADO_POR_RESPUESTA', JSON.stringify(f));
 });
 
 test('la búsqueda sin hallazgo baja la probabilidad y «a salvo» retira a la persona', () => {
-  const base = fuseOccupancy({ cells, persons: [{ id: 'p', homeCell: '1C' }] }).cells.find((c) => c.id === '1C').p;
-  const searched = fuseOccupancy({ cells, persons: [{ id: 'p', homeCell: '1C' }], cellEvidence: [{ family: 'SEARCH', at: cell('1C').center, radiusM: 4, detected: false }] }).cells.find((c) => c.id === '1C').p;
-  const safe = fuseOccupancy({ cells, persons: [{ id: 'p', homeCell: '1C', status: 'SAFE' }] }).cells.find((c) => c.id === '1C').p;
+  const base = fuseOccupancy({ cells, persons: [{ id: 'p', homeCell: '1C' }] }, HYP).cells.find((c) => c.id === '1C').p;
+  const searched = fuseOccupancy({ cells, persons: [{ id: 'p', homeCell: '1C' }], cellEvidence: [{ family: 'SEARCH', at: cell('1C').center, radiusM: 4, detected: false }] }, HYP).cells.find((c) => c.id === '1C').p;
+  const safe = fuseOccupancy({ cells, persons: [{ id: 'p', homeCell: '1C', status: 'SAFE' }] }, HYP).cells.find((c) => c.id === '1C').p;
   assert.ok(searched < base - 0.2 && safe < base / 2, `${base} ${searched} ${safe}`);
 });
 
 test('el intervalo [lo, hi] contiene siempre el valor central y es determinista', () => {
   const s = simulateRescueTruth({ seed: 5 });
-  const a = fuseOccupancy(s), b = fuseOccupancy(s);
+  const a = fuseOccupancy(s, HYP), b = fuseOccupancy(s, HYP);
   assert.deepEqual(a, b);
   for (const c of a.cells) assert.ok(c.lo <= c.p + 1e-12 && c.p <= c.hi + 1e-12, c.id);
 });
@@ -55,14 +56,14 @@ test('robustez: con la realidad distinta de los parámetros del motor sigue mejo
 });
 
 test('edificio 14: la vivienda con «atrapado» encabeza la prioridad y las plantas dañadas pesan más', () => {
-  const f = fuseOccupancy(fusionInputFromBuildingSim(simulateBuildingIncident()));
+  const f = fuseOccupancy(fusionInputFromBuildingSim(simulateBuildingIncident()), HYP);
   assert.equal(f.ranked[0].cls, 'CONFIRMADO_POR_RESPUESTA');
   assert.ok(f.ranked.slice(0, 6).every((c) => c.floor >= 1 && c.floor <= 4));
 });
 
 test('planificador: elige la medida que más información da por minuto, no la más cercana', () => {
   const s = simulateRescueTruth({ seed: 9 });
-  const f = fuseOccupancy({ cells: s.cells, persons: s.persons.map(({ id, homeCell }) => ({ id, homeCell })) });
+  const f = fuseOccupancy({ cells: s.cells, persons: s.persons.map(({ id, homeCell }) => ({ id, homeCell })) }, HYP);
   const plan = planNextSensing(f, [
     { id: 'csi-p2', at: cellsFromBuilding(s.building).find((c) => c.id === '2B').center, radiusM: 6, pd: 0.8, pfa: 0.05, costMin: 5 },
     { id: 'perro-p2', at: cellsFromBuilding(s.building).find((c) => c.id === '2B').center, radiusM: 6, pd: 0.8, pfa: 0.05, costMin: 20 },
@@ -87,7 +88,7 @@ test('catálogo: todo lo no permitido queda fuera de alcance y lo hecho apunta a
 
 test('capas: cada capa produce primitivas visibles y la leyenda dice lo que NO es', () => {
   const s = simulateRescueTruth({ seed: 2 });
-  const fusion = fuseOccupancy(s);
+  const fusion = fuseOccupancy(s, HYP);
   const cx = 10, cy = 10;
   const cam = { pos: { x: cx - 30, y: cy, z: 1.6 }, yaw: 0, pitch: 0.35, hfovRad: 1.15, width: 800, height: 600 };
   const out = composeLayers({ building: s.building, fusion, persons: s.persons, cellEvidence: s.cellEvidence, damagedFloors: [2, 3] }, cam, { PROBABILIDAD: 0.8, ESPECTRO: 1, ESTRUCTURA: 1, TOPOGRAFIA: 0.5 });
@@ -105,4 +106,9 @@ test('térmica real: encuentra el punto caliente de una persona en un fotograma 
   const hs = thermalHotspots({ w, h, data });
   assert.equal(hs.length, 1); assert.deepEqual(hs[0].box, { x: 22, y: 10, w: 5, h: 10 });
   assert.equal(probabilityColor(0).css, 'rgb(8,6,30)');
+});
+
+test('auditoría P2-4: sin parametersBasis declarado no se fusiona (sin defaults silenciosos)', () => {
+  assert.throws(() => fuseOccupancy({ cells: [], persons: [] }), /parametersBasis/);
+  assert.throws(() => fuseOccupancy({ cells: [], persons: [] }, { parametersBasis: 'CALIBRATED' }), /falta pHome/);
 });

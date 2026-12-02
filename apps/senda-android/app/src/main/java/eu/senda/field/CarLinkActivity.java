@@ -61,7 +61,8 @@ public final class CarLinkActivity extends Activity {
         DriveController c = DriveController.get(this);
         status.setText("Arranque automático: " + (c.autoStartConsented() ? "ACTIVADO" : "desactivado")
                 + "\nCoche vinculado: " + (c.carAddress() == null ? "ninguno" : c.carAddress())
-                + "\nEstado: " + c.state() + (c.sessionActive() ? " (en ruta)" : ""));
+                + "\nEstado: " + c.state() + (c.sessionActive() ? " (en ruta)" : "")
+                + (c.trackingBlockedReason() != null ? "\nSeguimiento NO activo: " + c.trackingBlockedReason() : ""));
     }
 
     private boolean granted(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }

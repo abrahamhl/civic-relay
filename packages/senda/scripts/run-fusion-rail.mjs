@@ -10,7 +10,7 @@ import { runRailWatchDemo } from '../src/rail-watch-scenario.mjs';
 const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../evidence/senda');
 mkdirSync(dir, { recursive: true });
 const calib = { wellSpecified: runCalibration({ runs: 200 }), misspecified: runCalibration({ runs: 200, misspecified: true }) };
-const f = fuseOccupancy(fusionInputFromBuildingSim(simulateBuildingIncident()));
+const f = fuseOccupancy(fusionInputFromBuildingSim(simulateBuildingIncident()), { parametersBasis: 'HYPOTHETICAL_DECLARED' });
 const fusion = { kind: 'DETERMINISTIC_SIMULATION', calibration: calib, building14: { summary: f.summary, top: f.ranked.slice(0, 8).map(({ id, p, lo, hi, cls, families, badge98, priority }) => ({ id, p: +p.toFixed(3), lo: +lo.toFixed(3), hi: +hi.toFixed(3), cls, families, badge98, priority: +priority.toFixed(3) })) } };
 writeFileSync(resolve(dir, 'fusion-calibration.json'), JSON.stringify(fusion, null, 2) + '\n');
 const rail = runRailWatchDemo(); delete rail.circuit.samples; delete rail.geometry.segments;

@@ -56,7 +56,8 @@ test('sin tiempo de viaje ni sentido único inventados', () => {
   const r = planRoute(buildGraph(net, 'car'), { from: coords[0], to: coords[2] });
   assert.equal(r.etaS, undefined);
   assert.match(LIMITS.travelTime, /no disponible/);
-  assert.match(LIMITS.oneway, /no disponible/);
+  // Auditoría P2-4: oneway se respeta si el dato existe; si no, se declara (no se inventa).
+  assert.match(LIMITS.oneway, /solo se respeta/);
 });
 
 test('enlaces: Google con paradas (máx. 9) y Waze solo destino', () => {

@@ -886,7 +886,7 @@ export function tunnelDeadReckoningEKF(
  *   audioWarningText: string
  * }}
  */
-export function v16ZeroLatencyReflex(beaconBleBytes, egoVehicleGps = null) {
+export function v16ZeroLatencyReflex(beaconBleBytes, egoVehicleGps = null, { measuredReflexLatencyMs = null, latencySource = null, cloudLatencyScenarioS = null, cloudLatencySource = null } = {}) {
   let bytes = [];
   if (typeof beaconBleBytes === 'string') {
     bytes = beaconBleBytes.replace(/[^0-9a-fA-F]/g, '').match(/.{1,2}/g)?.map((h) => parseInt(h, 16)) || [];
@@ -903,21 +903,18 @@ export function v16ZeroLatencyReflex(beaconBleBytes, egoVehicleGps = null) {
   // [9..11] Longitude packed 24-bit
   // [12] Incident Cause Code (1: Avería, 2: Accidente, 3: Obstáculo, 4: Balsa)
   // [13..15] CRC / Reservado
-  const beaconId = `V16-${((bytes[3] || 0) << 8 | (bytes[4] || 1)).toString(16).padStart(4, '0').toUpperCase()}`;
-  const statusByte = bytes[5] ?? 0x01;
-  const isActive = Boolean(statusByte & 0x01);
+  // Veracidad (regla 1 CLAUDE.md): una trama incompleta NO produce posición ni estado inventados.
+  if (bytes.length < 13 || bytes.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) {
+    return { valid: false, reason: 'TRAMA_V16_INCOMPLETA_O_INVALIDA', bytes: bytes.length };
+  }
+  const beaconId = `V16-${((bytes[3] << 8) | bytes[4]).toString(16).padStart(4, '0').toUpperCase()}`;
+  const isActive = Boolean(bytes[5] & 0x01);
 
   // Decodificación de coordenadas WGS84 compactadas
-  let lat = 40.2315;
-  let lon = -3.3512;
-  if (bytes.length >= 12) {
-    const rawLat = ((bytes[6] << 16) | (bytes[7] << 8) | bytes[8]) - 0x800000;
-    const rawLon = ((bytes[9] << 16) | (bytes[10] << 8) | bytes[11]) - 0x800000;
-    lat = rawLat / 100000.0;
-    lon = rawLon / 100000.0;
-  }
+  const lat = (((bytes[6] << 16) | (bytes[7] << 8) | bytes[8]) - 0x800000) / 100000.0;
+  const lon = (((bytes[9] << 16) | (bytes[10] << 8) | bytes[11]) - 0x800000) / 100000.0;
 
-  const causeCode = bytes[12] ?? 1;
+  const causeCode = bytes[12];
   const causeNames = {
     1: 'VEHICULO_AVERIADO_ARCEN',
     2: 'ACCIDENTE_COLISION',
@@ -927,9 +924,10 @@ export function v16ZeroLatencyReflex(beaconBleBytes, egoVehicleGps = null) {
   const hazardType = causeNames[causeCode] || 'PELIGRO_GENERICO';
 
   // Evaluación frente al vehículo propio si se proporcionan coordenadas
-  let distanceM = 850.0;
-  let relativeBearingDeg = 0.0;
-  let isAhead = true;
+  // Sin posición propia no hay distancia ni rumbo: null, nunca un valor por defecto.
+  let distanceM = null;
+  let relativeBearingDeg = null;
+  let isAhead = null;
 
   if (egoVehicleGps && finite(egoVehicleGps.lat) && finite(egoVehicleGps.lon)) {
     // Cálculo de distancia ortodrómica (Haversine)
@@ -957,28 +955,38 @@ export function v16ZeroLatencyReflex(beaconBleBytes, egoVehicleGps = null) {
     isAhead = Math.abs(relativeBearingDeg) <= 50;
   }
 
-  const speedKmh = finite(egoVehicleGps?.speedKmh) ? egoVehicleGps.speedKmh : 120.0;
-  const vMs = Math.max(1.0, speedKmh / 3.6);
+  // Velocidad solo si el GPS la da; latencias solo si se MIDEN o se declaran como escenario con fuente.
+  const speedKmh = finite(egoVehicleGps?.speedKmh) && egoVehicleGps.speedKmh > 0 ? egoVehicleGps.speedKmh : null;
+  const vMs = speedKmh === null ? null : speedKmh / 3.6;
+  const reflexLatencyMs = finite(measuredReflexLatencyMs) && measuredReflexLatencyMs >= 0 ? measuredReflexLatencyMs : null;
+  const cloudLatencySavedS = finite(cloudLatencyScenarioS) && cloudLatencyScenarioS >= 0 && typeof cloudLatencySource === 'string' && cloudLatencySource.trim() ? cloudLatencyScenarioS : null;
+  const distanceAdvantageM = vMs !== null && cloudLatencySavedS !== null ? Math.round(vMs * cloudLatencySavedS) : null;
+  const humanReactionWindowS = vMs !== null && distanceM !== null ? Math.round((distanceM / vMs) * 10) / 10 : null;
+  const latency = {
+    reflexLatencyMs,
+    reflexBasis: reflexLatencyMs === null ? 'NO_MEDIDO' : 'MEDIDO',
+    reflexSource: reflexLatencyMs === null ? null : (latencySource ?? 'medición aportada sin fuente declarada'),
+    cloudLatencySavedS,
+    cloudBasis: cloudLatencySavedS === null ? 'NO_DECLARADO' : 'ESCENARIO_DECLARADO',
+    cloudSource: cloudLatencySavedS === null ? null : cloudLatencySource,
+  };
 
-  // Latencia del reflejo local SENDA (35 a 45 ms) frente a nube DGT 3.0 (115 a 145 s)
-  const reflexLatencyMs = 38.0;
-  const cloudLatencySavedS = 115.0; // Segundos ahorrados frente a la cola de ingesta centralizada
-  const distanceAdvantageM = Math.round(vMs * cloudLatencySavedS); // Distancia que recorre el coche en ese tiempo
-  const humanReactionWindowS = Math.round((distanceM / vMs) * 10) / 10;
-
-  let alertLevel = 'INFORMATIONAL';
-  if (distanceM <= 500 && isAhead) {
+  let alertLevel = distanceM === null ? 'UNKNOWN_EGO_POSITION' : 'INFORMATIONAL';
+  if (distanceM !== null && distanceM <= 500 && isAhead) {
     alertLevel = 'CRITICAL';
-  } else if (distanceM <= 1800 && isAhead) {
+  } else if (distanceM !== null && distanceM <= 1800 && isAhead) {
     alertLevel = 'WARNING';
   }
 
   const audioWarningText =
     alertLevel === 'CRITICAL'
       ? `¡PELIGRO INMEDIATO! ${hazardType.replace(/_/g, ' ')} a ${distanceM} metros frente a usted. Reduzca velocidad inmediatamente.`
-      : `Atención: Baliza V16 detectada a ${distanceM} metros (${hazardType.replace(/_/g, ' ')}). Tiempo de aproximación: ${humanReactionWindowS} segundos.`;
+      : distanceM === null
+        ? `Atención: Baliza V16 detectada (${hazardType.replace(/_/g, ' ')}). Posición propia desconocida: distancia no calculable.`
+        : `Atención: Baliza V16 detectada a ${distanceM} metros (${hazardType.replace(/_/g, ' ')}).${humanReactionWindowS === null ? '' : ` Tiempo de aproximación: ${humanReactionWindowS} segundos.`}`;
 
   return {
+    valid: true,
     beaconId,
     isActive,
     hazardType,
@@ -989,6 +997,7 @@ export function v16ZeroLatencyReflex(beaconBleBytes, egoVehicleGps = null) {
     reflexLatencyMs,
     cloudLatencySavedS,
     distanceAdvantageM,
+    latency,
     alertLevel,
     humanReactionWindowS,
     audioWarningText,

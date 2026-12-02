@@ -91,3 +91,13 @@ test('Puente Catastrófico Multimodal: tren accidentado en sombra celular alerta
   assert.ok(sim.totalLatencyTo112RoomS < 90, 'El aviso completo al 112 debe llegar en menos de 90 segundos');
   assert.ok(sim.dtnVehicleTransport.travelTimeS > 70 && sim.dtnVehicleTransport.travelTimeS < 90, 'Tiempo de viaje vehicular físico realista');
 });
+
+test('veracidad 2026-12-02: el puente tren→coche→112 se declara SIMULATION, con supuestos y sin comparación inventada', async () => {
+  const mod = await import('../src/vehicle-doppler-gateway.mjs');
+  const fn = Object.values(mod).find((f) => typeof f === 'function' && /traditionalTimeWithoutSendaHours/.test(String(f)));
+  assert.ok(fn, 'función del escenario localizada');
+  const r = fn();
+  assert.equal(r.basis, 'SIMULATION');
+  assert.equal(r.traditionalTimeWithoutSendaHours, null);
+  assert.ok(r.assumptions.every((a) => a.basis === 'ASSUMED_NO_SOURCE'));
+});

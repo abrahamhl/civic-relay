@@ -109,7 +109,8 @@ export function computeFmcwRangeDoppler(targets = [], radarParams = {}) {
     // y ganancia de compresión de pulso y procesado 2D FFT (~35 dB)
     const geomLossDb = 40 * Math.log10(Math.max(1, tgt.rangeM));
     const rcsGainDb = 10 * Math.log10(Math.max(1e-4, tgt.rcsM2));
-    const radarGainConstantDb = 95; // Constante de enlace FMCW automotriz calibrada
+    // SUPUESTO sin calibración (auditoría de veracidad 2026-12-02): antes se rotulaba «calibrada».
+    const radarGainConstantDb = 95; // constante de enlace FMCW SUPUESTA (G_tx + G_rx + procesado); no medida
     const estimatedSnrDb = Math.max(-10, +(txPowerDbm + radarGainConstantDb + rcsGainDb - geomLossDb - noiseFigureDb).toFixed(1));
 
     return {
@@ -255,13 +256,19 @@ export function simulateCrossModalRailRoadIncident(params = {}) {
   const offloadTimeS = handoff.totalTransmissionTimeMs / 1000;
 
   // 5. Inyección a la red de fibra/satélite del Gateway hacia el 112
-  const backboneLatencyS = 0.45; // Fibra troncal de la DGT al centro de emergencias
+  // SUPUESTO de escenario: no existe (verificado) una pasarela radar DGT conectada al 112; latencia no medida.
+  const backboneLatencyS = 0.45;
 
   const totalRescueLatencyS = +(ingestTimeS + travelTimeS + offloadTimeS + backboneLatencyS).toFixed(1);
 
   return {
     success: true,
-    scenario: 'Accidente ferroviario aislado sin cobertura celular resuelto mediante mula vehicular',
+    basis: 'SIMULATION',
+    scenario: 'Accidente ferroviario aislado sin cobertura celular resuelto mediante mula vehicular (ESCENARIO SIMULADO)',
+    assumptions: [
+      { name: 'backboneLatencyS', value: backboneLatencyS, basis: 'ASSUMED_NO_SOURCE', note: 'Enlace pasarela radar → 112 hipotético: no hay integración DGT↔112 acreditada' },
+      { name: 'radarGatewayExists', value: true, basis: 'ASSUMED_NO_SOURCE', note: 'Pasarela V2I en el radar de tramo: no desplegada' },
+    ],
     acousticMetrics: {
       beaconPowerDba: trainAcousticBeaconPowerDba,
       distanceM: roadParallelDistanceM,
@@ -281,6 +288,8 @@ export function simulateCrossModalRailRoadIncident(params = {}) {
     },
     gatewayOffload: handoff,
     totalLatencyTo112RoomS: totalRescueLatencyS,
-    traditionalTimeWithoutSendaHours: '> 2.5 horas (hasta rescate presencial o patrulla visual)',
+    // Antes: '> 2.5 horas' sin fuente. No hay medición del tiempo sin SENDA: no se compara.
+    traditionalTimeWithoutSendaHours: null,
+    traditionalTimeNote: 'no medido: sin fuente sobre el tiempo de detección sin SENDA',
   };
 }
