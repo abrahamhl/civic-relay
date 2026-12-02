@@ -1,9 +1,9 @@
 {
  "format": "senda-proof/1",
- "gitSha": "5a8f9b441d39660c34d69f1280c3f0e3263621d1",
+ "gitSha": "a29403bc3d749ce78923e24577f68e811caee0d0",
  "gitDirty": true,
  "node": "v22.23.5",
- "generatedAt": "2026-12-02T22:14:15.211Z",
+ "generatedAt": "2026-12-02T22:29:17.554Z",
  "note": "Cifras recalculadas con packages/senda/src. Las marcadas SIMULATED en la película proceden de modelos y escenarios sintéticos, no de ensayos de campo.",
  "claims": [
   {
@@ -155,5 +155,5 @@
   }
  ],
  "suite": null,
- "sha256": "7cb2a8fb17afcd6a8e73e7784bd90122eb5ebc9d7b2a78778f7c2ce24667f0d8"
+ "sha256": "8e7eee495d6ddd37b29a4cdf3d82ab629c866e19e22675165d1c8db4bcb7c3f6"
 }

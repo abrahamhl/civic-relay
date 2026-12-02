@@ -443,6 +443,11 @@ export const GUIDES = Object.freeze({
     ['Mira las barras del capítulo 01: avisos del feed real antes y después de la corrección.', 'En 02 toca el plano o pulsa «Recorrido en L» y cambia a tiempo de vuelo para comparar.', 'En 03 mueve la distancia y pulsa «Emitir»; quita el termómetro para ver el intervalo.'],
     'Los capítulos 02 y 03 son simulaciones con el cálculo real; solo el 01 son datos medidos.', 'escaner'),
 
+  inteligencia: g('mando', 'lab', 'CALCULO', 'Inteligencia auditable',
+    'Cinco capacidades de investigación con dictamen analítico normalizado (ICD 203, Almirantazgo, cadena SHA-256): los que faltan por captura-recaptura, antenas falsas, IA que cita su fuente, campañas coordinadas y grafo de evidencia.',
+    ['En 01 mueve los canales y pulsa Estimar: compara el intervalo con la verdad simulada.', 'En 02 quita y pon la antena clonada; en 03 comprueba la extracción de la IA.', 'En 05 añade la cámara de la DGT y después el tuit contradictorio; mira la cadena de dictámenes.'],
+    'Escenarios simulados; los límites de uso los fija un comité certificado. Nada identifica ni rastrea personas.', 'sinred'),
+
   sinred: g('mando', 'core', 'CALCULO', 'Sin red: el móvil sigue sirviendo',
     'Qué hace un móvil sin Internet, cobertura ni SIM: recibir y comprobar alertas oficiales firmadas (y su retirada), pedir ayuda, hacer de relé y portador, esperar días a la familia con citas secretas y dibujar el mapa del apagón con los acuses.',
     ['En 01 mira qué puede hacer este móvil y qué le falta.', 'En 02 pulsa Emitir, A se cruza con B, Retirarla, Retirada falsa y Pasan 3 h.', 'En 03 sube los puntos de siembra y compara el tiempo con la predicción; en 06 pulsa Comprobar.'],

@@ -1,5 +1,29 @@
 # Changelog
 
+## SENDA · 02-12-2026 (IV) · Investigación de frontera para un comité: cinco capacidades y dictamen analítico normalizado
+
+**Entrada (fundador):** investigación en OSINT, telecomunicaciones, ciberseguridad e IA de frontera aplicable al censo y al alcance de SENDA, con el rigor de un comité interno del máximo nivel; los límites los pone un comité certificado; calidad sin defectos.
+
+**Procesamiento:**
+- `analytic-dictamen.mjs`: bandas ICD 203, fuentes calificadas en la escala del Almirantazgo, confianza derivada (la disputa limita a MODERADA), tipos probabilidad, intervalo y determinista, y cadena SHA-256.
+- `capture-recapture.mjs`: los que faltan.
+- `rogue-cell-detector.mjs`: antenas falsas o clonadas.
+- `attribution-gate.mjs`: IA que cita su fuente.
+- `coordination-detector.mjs`: campañas coordinadas.
+- `evidence-graph.mjs`: raíces independientes, justificación mínima y contradicciones.
+- Pantalla `/senda/inteligencia` y dossier `docs/research/INVESTIGACION_FRONTERA_2026-12-02.md`.
+
+**Defectos encontrados y corregidos en el ciclo:**
+- varianza de la captura-recaptura infravalorada (cobertura del 71 %, corregida con el método delta);
+- detector de clones débil (19/25, mejorado y validado fuera de muestra: 91/100 detecciones y 0/100 falsas alarmas);
+- confianza ALTA en una afirmación en disputa;
+- dictámenes de intervalo o deterministas rotulados como «sin base»;
+- tabla recortada en móvil.
+
+**Validación:** núcleo 1543/1543 (15 pruebas nuevas); investor-next 198/198; type-check 0; E2E de «Inteligencia» y de «Sin red» en verde en escritorio y móvil; `claims-lint` PASS; `prove` 21/21.
+
+**Límites:** escenarios simulados; sin revisión independiente, sin EIPD y sin búsqueda de patentes. No se afirma conformidad con ninguna norma. — Firma: Claude (Asistente de Orquestación Senior)
+
 ## SENDA · 02-12-2026 (III) · Cinco bloqueos de la descentralización sin red, auditoría de DeepSeek y reenfoque
 
 **Entrada (fundador):** auditar lo que DeepSeek había subido y atacar con conceptos nuevos los grandes bloqueos de la descentralización offline, con capturas reales y un reenfoque de alcance y retorno.
