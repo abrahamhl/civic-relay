@@ -1,11 +1,12 @@
 /** Validación de la auditoría 7c7f8a9 — API CAD (P1-1, P1-2, P2-1). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/app.js';
 
-const KEY = 'clave-de-prueba-0123456789';
+// Clave generada en cada ejecución: ningún literal con forma de secreto en el repositorio.
+const KEY = randomBytes(18).toString('base64url');
 const envelope = (over: Record<string, unknown> = {}) => ({
   id: randomUUID(), incidentId: null, createdAt: new Date().toISOString(), priority: 'HIGH', origin: 'device-1',
   payloadType: 'SOS', payload: { text: 'prueba' }, approximateLocation: null, ttl: 3600,

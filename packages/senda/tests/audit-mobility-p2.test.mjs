@@ -1,5 +1,6 @@
 /** Auditoría 7c7f8a9 — P2-4 (movilidad). Datos SINTÉTICOS de prueba. */
 import test from 'node:test';
+import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { buildGraph, onewayOf } from '../src/route-planner.mjs';
 import { buildRailEmergencyBeacon, verifyRailEmergencyBeacon } from '../src/rail-advanced-safety.mjs';
@@ -27,7 +28,7 @@ test('P2-4: la baliza ferroviaria exige clave explícita y rechaza la publicada'
   assert.throws(() => buildRailEmergencyBeacon(data), /obligatoria/);
   assert.throws(() => buildRailEmergencyBeacon({ ...data, sharedKey: 'SENDA-RAIL-AUTH-KEY-2026' }), /publicada/);
   assert.throws(() => buildRailEmergencyBeacon({ ...data, sharedKey: 'corta' }), /16 bytes/);
-  const key = 'clave-de-prueba-ferroviaria-001';
+  const key = randomBytes(24).toString('base64url'); // generada en ejecución (sin literal tipo secreto)
   const b = buildRailEmergencyBeacon({ ...data, sharedKey: key });
   assert.equal(b.security.macBits, 32);
   assert.equal(verifyRailEmergencyBeacon(b.rawHex, key, 1).valid, true);
