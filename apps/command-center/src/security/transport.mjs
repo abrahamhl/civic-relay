@@ -72,7 +72,9 @@ export function createOutbox({ now = () => new Date(), maxItems = 512, verifyRec
       });
   }
 
-  function ack(id, { by = 'peer', at = now(), receipt = null, simulated = false } = {}) {
+  // Asíncrona: un verificador criptográfico real (WebCrypto) devuelve una Promise. Antes se
+  // comparaba de forma síncrona y ningún recibo real podía llegar a ACKNOWLEDGED.
+  async function ack(id, { by = 'peer', at = now(), receipt = null, simulated = false } = {}) {
     const item = items.get(id);
     if (!item) return { ok: false, reason: 'NOT_FOUND' };
     if (item.state !== 'QUEUED') return { ok: false, reason: 'NOT_PENDING' };
@@ -84,7 +86,16 @@ export function createOutbox({ now = () => new Date(), maxItems = 512, verifyRec
       return { ok: true, basis: 'SIMULATION_LOCAL' };
     }
     if (!receipt) return { ok: false, reason: 'RECEIPT_REQUIRED' };
-    if (typeof verifyReceipt !== 'function' || verifyReceipt(id, receipt) !== true) return { ok: false, reason: 'RECEIPT_INVALID' };
+    if (typeof verifyReceipt !== 'function') return { ok: false, reason: 'RECEIPT_INVALID' };
+    let verdict = false;
+    try {
+      verdict = await verifyReceipt(id, receipt);
+    } catch {
+      verdict = false;
+    }
+    if (verdict !== true) return { ok: false, reason: 'RECEIPT_INVALID' };
+    // Recomprobación tras el await: otro acuse concurrente pudo cerrar el mensaje.
+    if (item.state !== 'QUEUED') return { ok: false, reason: 'NOT_PENDING' };
     item.state = 'ACKNOWLEDGED';
     item.ackedAtUTC = at.toISOString();
     item.ackedBy = by;

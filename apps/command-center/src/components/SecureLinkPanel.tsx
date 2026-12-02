@@ -109,7 +109,7 @@ export function SecureLinkPanel() {
     });
   };
 
-  const acknowledge = () => {
+  const acknowledge = async () => {
     if (!outboxRef.current) return;
     const next = outboxRef.current.pending()[0];
     if (!next) {
@@ -117,7 +117,7 @@ export function SecureLinkPanel() {
       return;
     }
     // Auditoría P1-2: aquí no hay par real; el acuse se registra como SIMULACIÓN local y no cuenta como recepción.
-    outboxRef.current.ack(next.id, { by: 'peer-demo', simulated: true });
+    await outboxRef.current.ack(next.id, { by: 'peer-demo', simulated: true });
     const stats = outboxRef.current.stats();
     setOutboxState({
       queued: stats.QUEUED,
