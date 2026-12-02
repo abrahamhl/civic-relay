@@ -1,5 +1,26 @@
 # Changelog
 
+## SENDA · 02-12-2026 (II) · Sin red: alertas oficiales firmadas de móvil a móvil, citas a ciegas, mapa del apagón y promesas auditadas
+
+**Entrada (fundador):** propuestas de verdadero valor, que unan conceptos no hilados; que un móvil sin Internet, cobertura, wifi ni SIM pueda recibir y emitir alertas, ser relé, portador o quedar a la espera, sin convertirse en un pisapapeles; reducir al máximo los falsos positivos y la falsa seguridad.
+
+**Procesamiento (antes, búsqueda de estado del arte con fuentes en `docs/research/ALERTAS_SIN_RED.md`):**
+- **A · `offline-alert.mjs` (OAL1):** alerta y retirada firmadas (ECDSA P-256) en ≤ 223 B, verificadas sin red contra claves ancladas. Lápida; tráfico de seguridad primero, de modo que la retirada llega en el viaje más temprano (demostrado y comprobado); caducidad ≤ 6 h como cota determinista; reloj de suelo. `77ef101`.
+- **B · `rendezvous.mjs`:** calendario de escucha secreto por pareja (HMAC sobre la clave del emparejamiento), cita garantizada en ≤ 2 ventanas y guarda por deriva; Disco para desconocidos (p·q comprobado por fuerza bruta); autonomía solo con consumos medidos; capacidades reales sin red. `1f41377`.
+- **C · `outage-tomography.mjs`:** tomografía booleana con acuses autenticados como prueba (cero falsos «operativo»), posterior exacto, grupos ambiguos y privacidad diferencial. `dbc4d7e`.
+- **D · `assurance-loop.mjs`:** bucle cerrado DP de redundancia con plazo, posterior Beta y acuses, más un auditor de promesas (Wilson y binomial exacto) que se vuelve prudente solo cuando promete de más. `e7eee97`.
+- **Pantalla `/senda/sinred`** (dirección cinematográfica): seis capítulos con piezas vivas del núcleo real; E2E en Chromium escritorio y móvil, añadido a la CI.
+
+**Validación:** senda 1430/1430; investor-next 187/187; E2E «Sin red» 28/28 (escritorio y móvil); `claims-lint` PASS; `prove.mjs` 21/21.
+
+**Hallazgos honestos (simulación declarada):**
+- Con lápida, priorizar la retirada sobre la alerta no cambia nada; lo decisivo es no ir detrás del tráfico ordinario.
+- La retirada no alcanza a una alerta que salió antes; la palanca es sembrarla en k puntos (t½(k) predice 159/110/66 min; simulado, 175/113/66 min).
+- Mapa del apagón: precisión y sensibilidad de Bayes 1,00/0,97 frente a 0,65/1,00 de la regla de la mayoría.
+- Sin auditor el sistema promete un 96,2 % y cumple un 76,6 %; con acuses y auditor, 95,9 % frente a 97,0 %, con el doble de fragmentos.
+
+**Límites:** sin validación de campo. No se han medido el alcance Bluetooth y de sonido, la batería ni la deriva del reloj. Las claves de organismos reales requieren convenio. Desde la web no se emite por Bluetooth. — Firma: Claude (Asistente de Orquestación Senior)
+
 ## SENDA · 02-12-2026 · Auditoría independiente `7c7f8a9`: residuos de P1-2, P1-3 y P1-4 cerrados sobre el PR #141
 
 **Entrada (fundador):** contrastar el estado real del repositorio con la auditoría de Manus del commit `7c7f8a9` y actuar solo sobre lo que siga abierto (seguridad, entrega/ACK, procedencia, firmas, evidencia de campo).

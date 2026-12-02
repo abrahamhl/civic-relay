@@ -443,6 +443,11 @@ export const GUIDES = Object.freeze({
     ['Mira las barras del capítulo 01: avisos del feed real antes y después de la corrección.', 'En 02 toca el plano o pulsa «Recorrido en L» y cambia a tiempo de vuelo para comparar.', 'En 03 mueve la distancia y pulsa «Emitir»; quita el termómetro para ver el intervalo.'],
     'Los capítulos 02 y 03 son simulaciones con el cálculo real; solo el 01 son datos medidos.', 'escaner'),
 
+  sinred: g('mando', 'core', 'CALCULO', 'Sin red: el móvil sigue sirviendo',
+    'Qué hace un móvil sin Internet, cobertura ni SIM: recibir y comprobar alertas oficiales firmadas (y su retirada), pedir ayuda, hacer de relé y portador, esperar días a la familia con citas secretas y dibujar el mapa del apagón con los acuses.',
+    ['En 01 mira qué puede hacer este móvil y qué le falta.', 'En 02 pulsa Emitir, A se cruza con B, Retirarla, Retirada falsa y Pasan 3 h.', 'En 03 sube los puntos de siembra y compara el tiempo con la predicción; en 06 pulsa Comprobar.'],
+    'Criptografía real; las redes de móviles, apagones y vías son simulaciones declaradas. Falta medir alcance Bluetooth y sonido y la batería en móviles concretos.', 'mensaje'),
+
   'primera-vez': g('mando', 'core', 'SIMULACION', 'Primera vez con SENDA',
     'Recorrido de 4 pasos para quien no conoce SENDA: para qué existe, tres cosas que puedes hacer ya y un ejercicio seguro de mensaje sin red.',
     ['Lee el paso 1: el problema que resuelve SENDA cuando falla la red.', 'Haz el ejercicio «avisa a Lucía»: el cifrado y el rechazo de un mensaje alterado son reales.', 'En el último paso crea tu identidad o abre «SENDA explicado».'],

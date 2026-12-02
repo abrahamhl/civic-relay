@@ -156,6 +156,7 @@ export function simulateAlertRace(p) {
     alertMeanLatencyMin: reachedA ? +(latencySum / reachedA).toFixed(2) : null,
     reachedAlertBeforeRetraction: reachedBeforeR,
     retractionArrival: rArrival,
+    alertArrival: firstA.slice(),
     worstCaseStaleBoundMin: alert.ttlMin, // G4: cota determinista por móvil
   };
 }
