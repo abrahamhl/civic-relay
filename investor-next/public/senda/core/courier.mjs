@@ -244,3 +244,73 @@ export async function openCompact(pair, bytes) {
     pair.seen.add(seq); return { ok: true, seq, text: td.decode(pt) };
   } catch { return { ok: false, reason: 'BAD_TAG' }; }
 }
+
+/* ───────────── Acuse familiar compacto (SNA1) ─────────────
+ * Quien envía «Estoy bien» por un mensajero satelital o un SMS necesita saber si llegó. El acuse
+ * cabe en una línea y confirma varios mensajes a la vez:
+ *   [ver=2][pairId 4][ackSeq 4][highest 4][bitmap 4][etiqueta GCM 16] = 33 B
+ * - highest + bitmap: el número más alto recibido y, bit a bit, los 32 anteriores (acuse selectivo,
+ *   como SACK de TCP, RFC 2018). Un solo acuse cubre hasta ACK_WINDOW = 33 mensajes: en un canal que
+ *   se paga por mensaje (Iridium) es una línea en lugar de 33.
+ * - Autenticado con la clave AES-GCM de la pareja (texto vacío, todo en los datos adicionales).
+ * - Nonce: [etiqueta propia 4][ackSeq 4][0x02 0 0 0]. Los mensajes usan [etiqueta 4][seq 4][0 0 0 0],
+ *   así que los dos espacios no se tocan, y ackSeq crece en cada acuse: nunca se repite un nonce GCM
+ *   (repetirlo filtraría la clave de autenticación y permitiría falsificar).
+ * - Ligado a la dirección: la etiqueta del nonce es la del que acusa; el emisor no puede fabricar un
+ *   acuse «del otro» con su propia dirección.
+ * Qué NO dice: que la persona lo haya leído; solo que su móvil lo abrió y verificó.
+ */
+export const ACK_WINDOW = 33;
+export const ACK_BYTES = 33;
+
+/** Ventana de acuse a partir del conjunto de secuencias recibidas. */
+export function ackWindow(seen) {
+  const all = [...(seen ?? [])].filter((s) => Number.isInteger(s) && s > 0 && s <= 0xffffffff);
+  if (!all.length) return { highest: 0, bitmap: 0, covered: [] };
+  const highest = Math.max(...all);
+  let bitmap = 0;
+  const covered = [highest];
+  for (let i = 1; i < ACK_WINDOW; i++) {
+    if (highest - i >= 1 && all.includes(highest - i)) { bitmap |= 1 << (i - 1); covered.push(highest - i); }
+  }
+  return { highest, bitmap: bitmap >>> 0, covered };
+}
+
+/** El que recibió genera el acuse de todo lo que ha abierto de esta pareja. */
+export async function sealAck(pair) {
+  const { highest, bitmap } = ackWindow(pair.seen);
+  const ackSeq = (pair.ackSeq ?? 0) + 1;
+  if (ackSeq > 0xffffffff) throw new Error('contador de acuses agotado: emparejad de nuevo');
+  pair.ackSeq = ackSeq;
+  const head = new Uint8Array(17); const dv = new DataView(head.buffer);
+  head[0] = 2; head.set(pair.pairId, 1); dv.setUint32(5, ackSeq); dv.setUint32(9, highest); dv.setUint32(13, bitmap);
+  const iv = new Uint8Array(12); iv.set(pair.myTag, 0); iv.set(head.subarray(5, 9), 4); iv[8] = 0x02;
+  const tag = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: head }, pair.key, new Uint8Array(0)));
+  const out = new Uint8Array(ACK_BYTES); out.set(head); out.set(tag, 17); return out;
+}
+
+/** El que envió comprueba el acuse; solo devuelve secuencias que de verdad envió (≤ pair.seq). */
+export async function openAck(pair, bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 1) return { ok: false, reason: 'MALFORMED' };
+  if (bytes[0] !== 2) return { ok: false, reason: 'NOT_AN_ACK' };
+  if (bytes.length !== ACK_BYTES) return { ok: false, reason: 'MALFORMED' };
+  if (hex(bytes.subarray(1, 5)) !== hex(pair.pairId)) return { ok: false, reason: 'NOT_FOR_THIS_PAIR' };
+  const iv = new Uint8Array(12); iv.set(pair.peerTag, 0); iv.set(bytes.subarray(5, 9), 4); iv[8] = 0x02;
+  try {
+    await subtle.decrypt({ name: 'AES-GCM', iv, additionalData: bytes.subarray(0, 17) }, pair.key, bytes.subarray(17));
+  } catch { return { ok: false, reason: 'BAD_TAG' }; }
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  const highest = dv.getUint32(9), bitmap = dv.getUint32(13);
+  const claimed = highest ? [highest] : [];
+  for (let i = 1; i < ACK_WINDOW; i++) if (bitmap & (1 << (i - 1)) && highest - i >= 1) claimed.push(highest - i);
+  const sent = pair.seq ?? 0;
+  const acked = claimed.filter((s) => s <= sent);
+  // Huecos dentro de la ventana: el otro móvil recibió un mensaje POSTERIOR pero no este → se perdió
+  // por el camino (evidencia positiva de pérdida). Fuera de la ventana o sin acuse no se sabe nada.
+  const lostInWindow = [];
+  for (let i = 1; i < ACK_WINDOW && highest - i >= 1; i++) {
+    const s = highest - i;
+    if (s <= sent && !(bitmap & (1 << (i - 1)))) lostInWindow.push(s);
+  }
+  return { ok: true, ackSeq: dv.getUint32(5), acked, lostInWindow, ignoredUnsent: claimed.filter((s) => s > sent) };
+}

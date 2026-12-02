@@ -1508,9 +1508,10 @@
       "SIMULATION"
      ],
      "testFiles": [
+      "senda/courier-ack.test.mjs",
       "senda/courier.test.mjs"
      ],
-     "tests": 8
+     "tests": 14
     },
     {
      "module": "hazard-reports",
@@ -2547,9 +2548,21 @@
       "SIMULATION"
      ],
      "testFiles": [
+      "senda/courier-ack.test.mjs",
       "senda/courier.test.mjs"
      ],
-     "tests": 8
+     "tests": 14
+    },
+    {
+     "module": "delivery-state",
+     "inCore": true,
+     "what": "Contrato de estado de entrega para una UI tipo WhatsApp, sin ticks falsos.",
+     "science": "El usuario ve como mucho: 0 ticks      → guardado, sin camino, caducado o fallido (no se ha entregado) 1 tick gris  → en cola con camino o custodia aceptada (no es entrega final) 2 ticks azules → SOLO con acuse criptográfico verificado del destinatario\n Reglas duras:\n - No se pasa a DELIVERED sin `ackVerified === true`.\n - No se pasa a CUSTODY sin `custodyVerified === true`.\n - No se pasa a QUEUED_PATH sin `pathFeasible === true`.\n - DELIVERED es terminal; no se rebaja ni se caduca después.\n Esto no crea caminos: solo impide que la interfaz mienta sobre lo que el motor sabe.",
+     "bases": [],
+     "testFiles": [
+      "senda/delivery-state.test.mjs"
+     ],
+     "tests": 10
     },
     {
      "module": "erasure",
@@ -2784,9 +2797,10 @@
       "SIMULATION"
      ],
      "testFiles": [
+      "senda/courier-ack.test.mjs",
       "senda/courier.test.mjs"
      ],
-     "tests": 8
+     "tests": 14
     }
    ]
   },
