@@ -479,8 +479,10 @@
      "what": "Contrato Canónico de Evidencias, Procedencia y Riesgos.",
      "science": "Separa estrictamente hechos OBSERVADOS, ejecuciones SIMULADAS, salidas PREDICHAS, parámetros HIPÓTESIS y fuentes NO VERIFICADAS. Impide que una simulación o reporte ciudadano no anclado genere avisos públicos o autoridad institucional.",
      "bases": [],
-     "testFiles": [],
-     "tests": 0
+     "testFiles": [
+      "senda/evidence-routing-contract.test.mjs"
+     ],
+     "tests": 6
     },
     {
      "module": "hazard-reports",
@@ -588,8 +590,10 @@
      "what": "Motor de Enrutamiento Canónico y Adaptadores para Comparadores.",
      "science": "Consolida bajo un único contrato fail-closed:\n - Puerta de autorización y roles (equivalente a `route-truth.mjs` y `arr-core.mjs`).\n - Enrutador canónico CGR (`router.mjs`).\n - Planificador de garantía de entrega con fallos correlacionados (`delivery-assurance.mjs`).\n - Cortes físicos SRLG N-1/N-2 (`failure-domain-cuts.mjs`) y consejo de evidencias H15 (`resilience-council.mjs`).\n - Registro de adaptadores externos (ARR ensemble, Dijkstra visor inversor, etc.) para comparación reproducible.\n Ninguna salida de este módulo emite radio ni confirma entrega física real.",
      "bases": [],
-     "testFiles": [],
-     "tests": 0
+     "testFiles": [
+      "senda/evidence-routing-contract.test.mjs"
+     ],
+     "tests": 6
     },
     {
      "module": "telecom-mathematical-physics",
@@ -3940,8 +3944,10 @@
      "what": "Contrato Canónico de Evidencias, Procedencia y Riesgos.",
      "science": "Separa estrictamente hechos OBSERVADOS, ejecuciones SIMULADAS, salidas PREDICHAS, parámetros HIPÓTESIS y fuentes NO VERIFICADAS. Impide que una simulación o reporte ciudadano no anclado genere avisos públicos o autoridad institucional.",
      "bases": [],
-     "testFiles": [],
-     "tests": 0
+     "testFiles": [
+      "senda/evidence-routing-contract.test.mjs"
+     ],
+     "tests": 6
     },
     {
      "module": "failure-domain-cuts",
