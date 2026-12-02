@@ -62,6 +62,14 @@ await B.page.evaluate((c) => window.SENDA_TEST.receiveText(c), await card(A));
 await A.page.evaluate((c) => window.SENDA_TEST.receiveText(c), await card(B));
 check('Tarjetas intercambiadas sin red', (await A.page.evaluate(() => window.SENDA_TEST.state.contacts.length)) === 1 && (await B.page.evaluate(() => window.SENDA_TEST.state.contacts.length)) === 1);
 
+// Número de seguridad: el mismo en los dos móviles; se marca como verificado en persona (sin red).
+const safety = async (p) => { await p.page.click('[data-tab="contacts"]'); await p.page.click('[data-verify]'); await p.page.waitForSelector('.safety-num'); return p.page.textContent('.safety-num'); };
+const [snA, snB] = [await safety(A), await safety(B)];
+await A.page.click('[data-verify-ok]'); await A.page.waitForSelector('#contact-list .ok');
+await A.page.screenshot({ path: resolve(outDir, 'e2e-01b-numero-seguridad.png') });
+check('Número de seguridad idéntico en los dos móviles (60 dígitos) y contacto marcado como verificado', snA === snB && /^(\s*\d{5}){12}\s*$/.test(snA) && await A.page.isVisible('#contact-list .ok'), { snA, snB });
+await A.page.click('[data-tab="home"]').catch(() => {}); await B.page.click('[data-tab="home"]').catch(() => {});
+
 async function compose(p, text, prio = '3') {
   await p.page.click('[data-tab="messages"]');
   // Mensajes es un chat: se abre la conversación con el (único) contacto antes de escribir.

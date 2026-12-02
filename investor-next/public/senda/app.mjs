@@ -12,6 +12,7 @@ import { parseUsgs, SOURCES } from './core/feeds.mjs';
 import { zoneFromQuake, relayActivation, createConsentProfile } from './core/zones.mjs';
 import { detectCrash, crashResponsePolicy, buildIncidentReport, fuseIncidentReports, emergencyBrief, G } from './core/rail-incident.mjs';
 import * as kv from './db.mjs';
+import { safetyNumber } from './core/safety-number.mjs';
 import { createEfsSession, acceptBundleMessage, sealToContact, BUNDLE_PREFIX } from './core/efs-session.mjs';
 import { emit, listen, decodeSamples } from './audio.mjs';
 import { initCoordination } from './coord.mjs';
@@ -419,7 +420,7 @@ function renderChats() {
   $('#thread-name').textContent = open.c.name; $('#to').value = open.c.fingerprint;
   const carried = new Set(S.store.list().map((i) => i.id));
   const delivered = new Set(S.store.summary().receipts); // recibos verificados criptográficamente (el destinatario abrió el sobre)
-  $('#bubbles').innerHTML = open.msgs.map((m) => `<li class="${m.dir}${m.kind === 'SOS' ? ' sos' : ''}">${m.img ? `<img class="bimg" src="${esc(m.img)}" alt="Foto adjunta">` : ''}${esc(m.body)}<span class="meta">${hhmm(m.at)}${m.dir === 'out' ? (delivered.has(m.id) ? ' · ✓✓ entregado' : carried.has(m.id) ? ' · ✓ en camino' : ' · salió de este móvil') : ` · vía ${esc(m.via ?? '')}`}${m.forwardSecrecy === 'EPOCH' ? ' · 🔒 secreto hacia delante' : m.forwardSecrecy === 'NONE' ? ' · clave estática (sin secreto hacia delante)' : ''}</span></li>`).join('')
+  $('#bubbles').innerHTML = open.msgs.map((m) => `<li class="${m.dir}${m.kind === 'SOS' ? ' sos' : ''}">${m.img ? `<img class="bimg" src="${esc(m.img)}" alt="Foto adjunta">` : ''}${esc(m.body)}<span class="meta">${hhmm(m.at)}${m.dir === 'out' ? (delivered.has(m.id) ? ' · ✓✓ entregado' : carried.has(m.id) ? ' · ✓ en camino' : ' · salió de este móvil') : ` · vía ${esc(m.via ?? '')}`}${m.forwardSecrecy === 'EPOCH' ? ' · 🔒 reforzado' : m.forwardSecrecy === 'NONE' ? ' · 🔐 cifrado' : ''}</span></li>`).join('')
     || '<li class="in">Escribe el primer mensaje. Viaja cifrado: solo lo abre su destinatario.</li>';
 }
 
@@ -474,7 +475,7 @@ function render() {
   NEXUS?.renderNexus();
   $('#me-name').textContent = S.name; $('#me-fp').textContent = S.me.publicIdentity.fingerprint;
   $('#st-inbox').textContent = S.inbox.length; $('#st-carry').textContent = S.store.count(); $('#st-contacts').textContent = S.contacts.length;
-  $('#contact-list').innerHTML = S.contacts.map((c) => `<li><b>${esc(c.name)}</b><div class="meta">${c.fingerprint} · vía ${esc(c.addedVia ?? '')}</div></li>`).join('') || '<li class="fine">Sin contactos. Intercambiad tarjetas por sonido o código.</li>';
+  $('#contact-list').innerHTML = S.contacts.map((c) => `<li><b>${esc(c.name)}</b>${verifiedFor(c) ? ' <span class="ok">✔ verificado en persona</span>' : ''}<div class="meta">${c.epochBundle ? '🔒 protección reforzada activa' : 'protección reforzada: se activa sola al recibir su próximo mensaje'} · añadido por ${esc(c.addedVia ?? '')}</div><button type="button" data-verify="${esc(c.fingerprint)}">${verifiedFor(c) ? 'Ver número de seguridad' : 'Verificar'}</button><div class="safety" data-safety="${esc(c.fingerprint)}" hidden></div></li>`).join('') || '<li class="fine">Sin contactos. Intercambiad tarjetas por sonido o código.</li>';
   $('#to').innerHTML = S.contacts.map((c) => `<option value="${c.fingerprint}">${esc(c.name)}</option>`).join('');
   $('#inbox').innerHTML = S.inbox.map((m) => `<li class="${m.kind === 'SOS' ? 'is-sos' : ''}"><b>${esc(m.from)}</b> <span class="meta">${m.kind} · vía ${esc(m.via)} · ${new Date(m.at).toLocaleString()}</span><div>${esc(m.body)}</div></li>`).join('') || '<li class="fine">Nada todavía.</li>';
   $('#carry').innerHTML = S.store.list().map((i) => `<li><span class="meta">para ${esc(nameOf(i.to))} · prioridad ${i.priority} · ${i.kind} · copias ${i.copies} · caduca ${new Date(i.expiresAt).toLocaleDateString()}</span></li>`).join('') || '<li class="fine">Nada en tránsito.</li>';
@@ -578,6 +579,24 @@ Object.assign(window.SENDA_TEST, {
 
 /* ---------------- fotos y registro de pruebas ---------------- */
 /** Guarda un sobre propio con su evento exterior ya preparado (sin red): quien llegue antes a Internet lo publica tal cual. */
+/** «Verificado» solo vale para las claves con las que se comprobó: si cambian, deja de estarlo. */
+const keyStamp = (c) => `${c.signPub.x}.${c.boxPub.x}`;
+const verifiedFor = (c) => !!c.verified && c.verified.keys === keyStamp(c);
+
+/** Número de seguridad: se compara en persona o por voz; si coincide, nadie se puso en medio al intercambiar tarjetas. */
+document.addEventListener('click', async (e) => {
+  const fp = e.target.closest?.('[data-verify]')?.dataset.verify; if (!fp) return;
+  const c = S.contacts.find((x) => x.fingerprint === fp); const box = document.querySelector(`[data-safety="${CSS.escape(fp)}"]`); if (!c || !box) return;
+  box.hidden = !box.hidden; if (box.hidden) return;
+  box.innerHTML = '<p class="fine">Calculando…</p>';
+  const n = await safetyNumber(S.me.publicIdentity, c);
+  box.innerHTML = `<p class="fine">Comparad este número en persona o por llamada. Es el mismo en los dos móviles. Si coincide, nadie ha podido ponerse en medio.</p>
+    <p class="safety-num" aria-label="Número de seguridad: ${n.spoken}">${n.groups.map((g) => `<span>${g}</span>`).join(' ')}</p>
+    ${verifiedFor(c) ? `<p class="fine">Verificado el ${new Date(c.verified.at).toLocaleString()}.</p>` : '<div class="row"><button type="button" data-verify-ok>Coincide: marcar como verificado</button><button type="button" data-verify-bad>No coincide</button></div>'}`;
+  box.querySelector('[data-verify-ok]')?.addEventListener('click', async () => { c.verified = { at: now(), keys: keyStamp(c) }; logEv({ ev: 'CONTACTO_VERIFICADO', name: c.name }); await persist(); render(); toast(`${c.name} verificado en persona`); });
+  box.querySelector('[data-verify-bad]')?.addEventListener('click', () => { logEv({ ev: 'NUMERO_NO_COINCIDE', name: c.name }); toast('No envíes nada sensible: borra este contacto e intercambiad las tarjetas de nuevo, en persona.', 6000); });
+});
+
 /** Reparte mi lote de claves de época (cifrado, por la propia red) a los contactos indicados. */
 async function shareEpochBundle(contacts = S.contacts) {
   if (!S.efs || !contacts.length) return;
@@ -600,7 +619,7 @@ async function onEpochBundle(m, env, via) {
   await S.store.acceptReceipt({ ...m.receipt, own: true }, { now: now() });
   logEv({ ev: 'LOTE_EPOCAS_RECIBIDO', from: sender.name, epochs: v.bundle.entries.length, via });
   await persist(); render();
-  return toast(`${sender.name}: secreto hacia delante activado (${v.bundle.entries.length} épocas)`);
+  return toast(`Protección reforzada activada con ${sender.name}`);
 }
 
 async function putOwn(env, contact, copies) {

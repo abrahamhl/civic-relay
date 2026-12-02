@@ -1,6 +1,6 @@
 /* SENDA Campo · service worker (raíz, alcance /senda): la app entera queda instalada en el teléfono y abre sin red.
    Está en la raíz porque el sitio usa URL limpias (/senda sin barra final). */
-const VERSION = 'senda-campo-v74'; // v74: secreto hacia delante por épocas (epoch-keys, efs-session)
+const VERSION = 'senda-campo-v75'; // v74: secreto hacia delante por épocas (epoch-keys, efs-session)
 const ASSETS = [
   '/senda/onboard-hint.js', '/senda/escaner', '/senda/escaner.mjs', '/senda/medir', '/senda/medir.mjs', '/senda/fotos/app-dashcam-delante.jpg', '/senda/fotos/app-ajustes-fuentes.jpg', '/senda/fotos/app-escaner-ficha.jpg', '/senda/core/rf-hud.mjs', '/senda/core/acoustic-ranging.mjs', '/senda/conducir', '/senda/conducir.mjs', '/senda/dashcam-rec.mjs', '/senda/save-file.mjs', '/senda/core/blackbox.mjs', '/senda/core/waze-compare.mjs', '/senda/core/drive-autocal.mjs', '/senda/core/traffic-feeds.mjs', '/senda/core/drive-corridor.mjs',
   '/senda/redundancia', '/senda/redundancia.mjs', '/senda/data/research/deadline-redundancy.json',
@@ -8,7 +8,7 @@ const ASSETS = [
   '/senda', '/senda/app', '/senda/app.css', '/senda/app.mjs', '/senda/nexus-ui.mjs', '/senda/app-shell.mjs', '/senda/app-chrome.mjs', '/senda/db.mjs', '/senda/audio.mjs', '/senda/icon.svg', '/senda/manifest.webmanifest',
   '/senda/vendor/qrcode-generator-1.4.4.js', '/senda/vendor/jsqr-1.4.0.js',
   '/senda/core/app-roles.mjs', '/senda/core/app-catalog.mjs', '/senda/core/app-guide.mjs', '/senda/core/echo-gateway.mjs', '/senda/core/physical-transcoders.mjs', '/senda/core/multimodal-nexus.mjs',
-  '/senda/core/b64.mjs', '/senda/core/envelope.mjs', '/senda/core/epoch-keys.mjs', '/senda/core/efs-session.mjs', '/senda/core/message-media.mjs', '/senda/core/bundle.mjs', '/senda/core/relay-client.mjs', '/senda/core/ar-view.mjs', '/senda/alrededor', '/senda/alrededor.mjs', '/senda/core/nostr-mailbox.mjs', '/senda/core/nostr-client.mjs', '/senda/core/noble-secp256k1.mjs', '/senda/nostr-link.mjs', '/senda/core/acoustic-modem.mjs', '/senda/core/zones.mjs', '/senda/core/feeds.mjs',
+  '/senda/core/b64.mjs', '/senda/core/envelope.mjs', '/senda/core/epoch-keys.mjs', '/senda/core/efs-session.mjs', '/senda/core/safety-number.mjs', '/senda/core/message-media.mjs', '/senda/core/bundle.mjs', '/senda/core/relay-client.mjs', '/senda/core/ar-view.mjs', '/senda/alrededor', '/senda/alrededor.mjs', '/senda/core/nostr-mailbox.mjs', '/senda/core/nostr-client.mjs', '/senda/core/noble-secp256k1.mjs', '/senda/nostr-link.mjs', '/senda/core/acoustic-modem.mjs', '/senda/core/zones.mjs', '/senda/core/feeds.mjs',
   '/senda/core/orbital.mjs', '/senda/core/router.mjs', '/senda/core/channels.mjs', '/senda/core/ladder.mjs', '/senda/core/brand.mjs', '/senda/core/rail-incident.mjs', '/senda/incidente', '/senda/core/rail-scenario.mjs',
   '/senda/edificios', '/senda/vendor/three-0.158.0.min.js', '/senda/core/building-twin.mjs', '/senda/core/building-scenario.mjs', '/senda/core/remote-command.mjs', '/senda/core/rubble.mjs', '/senda/core/roles.mjs',
   '/senda/coord.mjs', '/senda/organismo', '/senda/core/beacon.mjs',

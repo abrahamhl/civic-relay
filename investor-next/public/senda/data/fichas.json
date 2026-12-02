@@ -455,10 +455,11 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/nostr-mailbox.test.mjs",
       "senda/remote-command-hardening.test.mjs",
+      "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
       "senda/stranger-gateway.test.mjs"
      ],
-     "tests": 124
+     "tests": 126
     },
     {
      "module": "erasure",
@@ -2248,10 +2249,11 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/nostr-mailbox.test.mjs",
       "senda/remote-command-hardening.test.mjs",
+      "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
       "senda/stranger-gateway.test.mjs"
      ],
-     "tests": 124
+     "tests": 126
     },
     {
      "module": "erasure",
@@ -2403,6 +2405,17 @@
       "senda/security-rescue.test.mjs"
      ],
      "tests": 36
+    },
+    {
+     "module": "safety-number",
+     "inCore": true,
+     "what": "Número de seguridad entre dos contactos (verificación humana del cifrado de extremo a extremo).",
+     "science": "El cifrado protege el contenido, pero si alguien sustituye la tarjeta de contacto durante el intercambio (QR, archivo, SMS) podría ponerse en medio. Comparar en persona o por voz un número derivado de las claves de AMBOS lo detecta: si una sola clave cambia, el número cambia.\n Construcción (misma idea que el «safety number» de Signal, no es una primitiva nueva): código(id) = SHA-256 iterado 5200 veces sobre (versión ‖ claveFirma ‖ claveCaja) → 30 dígitos (6 grupos de 5) número(A,B) = código(menor) ‖ código(mayor)   → 60 dígitos, IGUAL en los dos móviles. Las iteraciones encarecen buscar a fuerza bruta una identidad cuyo código coincida en parte.",
+     "bases": [],
+     "testFiles": [
+      "senda/safety-number.test.mjs"
+     ],
+     "tests": 2
     },
     {
      "module": "zones",
@@ -3001,10 +3014,11 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/nostr-mailbox.test.mjs",
       "senda/remote-command-hardening.test.mjs",
+      "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
       "senda/stranger-gateway.test.mjs"
      ],
-     "tests": 124
+     "tests": 126
     },
     {
      "module": "erasure",
@@ -3907,10 +3921,11 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/nostr-mailbox.test.mjs",
       "senda/remote-command-hardening.test.mjs",
+      "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
       "senda/stranger-gateway.test.mjs"
      ],
-     "tests": 124
+     "tests": 126
     },
     {
      "module": "erasure",

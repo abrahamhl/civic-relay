@@ -169,8 +169,8 @@ export const GUIDES = Object.freeze({
     'Los candados de acceso ordenan la interfaz por rol y no sustituyen el cifrado.', 'index'),
 
   index: g('comunicar', 'core', 'REAL', 'SENDA Campo · Mensajes y SOS sin red',
-    'Aplicación principal para crear tu identidad cifrada local, pulsar «Estoy bien / Necesito ayuda» en un toque y mover mensajes sin cobertura.',
-    ['Crea tu identidad local con tu nombre (la clave privada nunca sale de aquí).', 'Añade un contacto en «Contactos» o prueba los botones rápidos de «Inicio».', 'En «Transferir», elige enviar por Bluetooth, sonido, paquete .senda, SMS o red SENDA.'],
+    'Aplicación principal para crear tu identidad cifrada local, pulsar «Estoy bien / Necesito ayuda» en un toque y mover mensajes sin cobertura. «🔐 cifrado»: solo lo abre tu contacto. «🔒 reforzado»: además, aunque un día te roben el móvil, los mensajes de días anteriores que guardaron otros teléfonos ya no se pueden abrir (se activa solo tras el primer intercambio).',
+    ['Crea tu identidad local con tu nombre (la clave privada nunca sale de aquí).', 'Añade un contacto en «Contactos» y pulsa «Verificar»: comparad en persona o por llamada el número de 60 cifras; si coincide, nadie se ha puesto en medio.', 'En «Transferir», elige enviar por Bluetooth, sonido, paquete .senda, SMS o red SENDA.'],
     'El envío entre países sin Internet necesita un enlace real (relé, satélite o pasarela); la app no sustituye al 112.', 'mensaje'),
 
   mensaje: g('comunicar', 'core', 'REAL', 'Mensaje corto cifrado (≤ 160 caracteres)',
