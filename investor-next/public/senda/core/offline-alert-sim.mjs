@@ -68,7 +68,7 @@ export function foremostArrival(n, contacts, source, atMin) {
 
 /**
  * @param {{n:number, contacts:{t:number,a:number,b:number}[], horizonMin:number,
- *   alert:{source:number, atMin:number, ttlMin:number}, retraction:{source:number, atMin:number},
+ *   alert:{source:number, atMin:number, ttlMin:number}, retraction:{source?:number, sources?:number[], atMin:number},
  *   background:{count:number, seed:number}, capacity:number, policy:string}} p
  */
 export function simulateAlertRace(p) {

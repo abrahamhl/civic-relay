@@ -47,7 +47,7 @@ export async function deriveRendezvousKey(mine, peerPublicJwk) {
 
 export async function importRendezvousKey(raw32) {
   if (!(raw32 instanceof Uint8Array) || raw32.length !== 32) throw new TypeError('clave de 32 B requerida');
-  return subtle.importKey('raw', raw32, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return subtle.importKey('raw', new Uint8Array(raw32), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); // copia defensiva
 }
 
 /** Desplazamiento del hueco activo dentro de la ventana `w` (PRF): HMAC(k, "rdv"‖w) mod W, sin sesgo. */

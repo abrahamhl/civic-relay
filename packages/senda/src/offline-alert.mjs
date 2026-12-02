@@ -77,7 +77,7 @@ export async function createAnchorSet(issuers) {
   const map = new Map();
   for (const it of issuers) {
     if (!(it.publicKeyRaw instanceof Uint8Array) || it.publicKeyRaw.length !== 65) throw new TypeError('clave pública P-256 sin comprimir (65 B) requerida');
-    const key = await subtle.importKey('raw', it.publicKeyRaw, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const key = await subtle.importKey('raw', new Uint8Array(it.publicKeyRaw), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); // copia defensiva (y BufferSource estricto)
     map.set(hex(await keyIdOf(it.publicKeyRaw)), { name: it.name, key });
   }
   return map;
