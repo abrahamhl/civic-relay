@@ -3934,9 +3934,10 @@
       "SIMULATION"
      ],
      "testFiles": [
+      "senda/goal-systems.test.mjs",
       "senda/offline-alert.test.mjs"
      ],
-     "tests": 12
+     "tests": 18
     },
     {
      "module": "outage-tomography",
