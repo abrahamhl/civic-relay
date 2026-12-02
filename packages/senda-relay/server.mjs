@@ -164,6 +164,7 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
     const receipts = (Array.isArray(body.receipts) ? body.receipts : []).filter((r) => typeof r?.id === 'string' && typeof r?.ackSecret === 'string').slice(0, 1000);
     const summary = {
       owner: typeof body.summary?.owner === 'string' ? body.summary.owner.slice(0, 128) : '',
+      aliases: strArr(body.summary?.aliases, 200),
       ids: strArr(body.summary?.ids, 5000),
       receipts: strArr(body.summary?.receipts, 5000),
       pendingReceipts: strArr(body.summary?.pendingReceipts, 5000),

@@ -448,6 +448,8 @@
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/efs-session.test.mjs",
+      "senda/epoch-keys.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/message-media.test.mjs",
       "senda/multimodal-nexus.test.mjs",
@@ -456,7 +458,7 @@
       "senda/security-rescue.test.mjs",
       "senda/stranger-gateway.test.mjs"
      ],
-     "tests": 116
+     "tests": 124
     },
     {
      "module": "erasure",
@@ -2192,9 +2194,10 @@
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/efs-session.test.mjs",
       "senda/nostr-mailbox.test.mjs"
      ],
-     "tests": 55
+     "tests": 57
     },
     {
      "module": "echo-gateway",
@@ -2206,6 +2209,17 @@
       "senda/echo-gateway.test.mjs"
      ],
      "tests": 5
+    },
+    {
+     "module": "efs-session",
+     "inCore": true,
+     "what": "Sesión EFS para la app: conecta el secreto hacia delante por épocas (epoch-keys.mjs) con los contactos, la persistencia y el reparto de lotes, sin servidor.",
+     "science": "- Envío: si el contacto tiene un lote de épocas VERIFICADO con clave para la época actual → EFS; si no → sobre v2 estático, devolviendo `forwardSecrecy: 'NONE'` para que la interfaz lo diga.\n- Recepción: un sobre es para mí si va a mi huella estática (v2) o a una de mis etiquetas de época.\n- Lotes: se envían a cada contacto como mensaje COORDINATION cifrado (prefijo BUNDLE_PREFIX); al recibirlo se verifica contra la identidad FIJADA del contacto (emparejamiento por QR) y se guarda.\n- Persistencia: el anillo se purga ANTES de serializar; nunca se guarda una clave caducada. Límite declarado: la protección en reposo es la misma que la de la identidad en el dispositivo.",
+     "bases": [],
+     "testFiles": [
+      "senda/efs-session.test.mjs"
+     ],
+     "tests": 2
     },
     {
      "module": "envelope",
@@ -2227,6 +2241,8 @@
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/efs-session.test.mjs",
+      "senda/epoch-keys.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/message-media.test.mjs",
       "senda/multimodal-nexus.test.mjs",
@@ -2235,7 +2251,7 @@
       "senda/security-rescue.test.mjs",
       "senda/stranger-gateway.test.mjs"
      ],
-     "tests": 116
+     "tests": 124
     },
     {
      "module": "erasure",
@@ -2942,9 +2958,10 @@
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/efs-session.test.mjs",
       "senda/nostr-mailbox.test.mjs"
      ],
-     "tests": 55
+     "tests": 57
     },
     {
      "module": "coverage-memory",
@@ -2977,6 +2994,8 @@
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/efs-session.test.mjs",
+      "senda/epoch-keys.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/message-media.test.mjs",
       "senda/multimodal-nexus.test.mjs",
@@ -2985,7 +3004,7 @@
       "senda/security-rescue.test.mjs",
       "senda/stranger-gateway.test.mjs"
      ],
-     "tests": 116
+     "tests": 124
     },
     {
      "module": "erasure",
@@ -3881,6 +3900,8 @@
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/efs-session.test.mjs",
+      "senda/epoch-keys.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/message-media.test.mjs",
       "senda/multimodal-nexus.test.mjs",
@@ -3889,7 +3910,7 @@
       "senda/security-rescue.test.mjs",
       "senda/stranger-gateway.test.mjs"
      ],
-     "tests": 116
+     "tests": 124
     },
     {
      "module": "erasure",
