@@ -177,7 +177,7 @@ const EXTENDED_EVIDENCE_KEYS = Object.freeze([
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim().length > 0;
 
 /** @param {{messageId:string, now?:number, sizeBytes?:number|null}} p */
-export function createExtendedRecord({ messageId, now = Date.now(), sizeBytes = null } = {}) {
+export function createExtendedRecord({ messageId, now = Date.now(), sizeBytes = null }) {
   if (!isNonEmptyString(messageId)) throw new TypeError('messageId requerido');
   if (!Number.isFinite(now)) throw new TypeError('now debe ser un instante');
   return {

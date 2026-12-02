@@ -48,7 +48,7 @@ export function gateContactsByEvidence(contacts, { now = Date.now() } = {}) {
  * @param {{contacts:Array<object>, source:string, dest:string, t0?:number,
  *          sizeBytes?:number, now?:number, minConfidence?:number}} p
  */
-export function planEpistemicRoute({ contacts, source, dest, t0 = 0, sizeBytes = 512, now = Date.now(), minConfidence = 0 } = {}) {
+export function planEpistemicRoute({ contacts, source, dest, t0 = 0, sizeBytes = 512, now = Date.now(), minConfidence = 0 }) {
   if (!source || !dest) throw new Error('source/dest requeridos');
   if (!isNum(t0) || !isNum(sizeBytes) || sizeBytes <= 0) throw new RangeError('t0/sizeBytes inválidos');
   const normalized = normalizeContacts(contacts);
@@ -78,7 +78,7 @@ export function planEpistemicRoute({ contacts, source, dest, t0 = 0, sizeBytes =
  * @param {{contacts:Array<object>, source:string, dest:string, t0?:number,
  *          sizeBytes?:number, now?:number, minConfidence?:number}} p
  */
-export function compareEpistemicGate({ contacts, source, dest, t0 = 0, sizeBytes = 512, now = Date.now(), minConfidence = 0 } = {}) {
+export function compareEpistemicGate({ contacts, source, dest, t0 = 0, sizeBytes = 512, now = Date.now(), minConfidence = 0 }) {
   if (!source || !dest) throw new Error('source/dest requeridos');
   const normalized = normalizeContacts(contacts);
   const ungated = earliestArrival({ contacts: normalized, source, dest, t0, sizeBytes });

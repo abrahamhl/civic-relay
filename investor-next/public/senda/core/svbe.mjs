@@ -97,7 +97,9 @@ export function validateSvbe(obj, { now = Date.now(), maxPayloadBytes = SVBE_MAX
 export function encodeSvbe(obj, opts = {}) {
   const v = validateSvbe(obj, opts);
   if (!v.ok) throw new Error(v.reason);
-  const payload = normalizePayload(obj.payload) ?? new Uint8Array(0);
+  const normalized = normalizePayload(obj.payload);
+  if (normalized === 'BAD_BASE64' || normalized === 'BAD_PAYLOAD_TYPE') throw new Error(normalized);
+  const payload = normalized ?? new Uint8Array(0);
   const out = new Uint8Array(SVBE_HEADER_BYTES + payload.length + 4);
   const write = (s) => { for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 0xff; };
   write(SVBE_MAGIC);
