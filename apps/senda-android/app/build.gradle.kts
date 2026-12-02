@@ -6,8 +6,8 @@ android {
         applicationId = "eu.senda.field"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1-campo"
+        versionCode = (System.getenv("SENDA_VERSION_CODE") ?: "1").toInt()
+        versionName = System.getenv("SENDA_VERSION_NAME") ?: "0.1-campo"
     }
     // Firma de PRUEBAS DE CAMPO: clave fija (no secreta, declarada) para que cada APK nuevo se instale
     // encima del anterior sin desinstalar. NO sirve para tiendas: la clave de publicación irá como secreto.
@@ -16,9 +16,29 @@ android {
             storeFile = rootProject.file("senda-test.keystore")
             storePassword = "senda-test"; keyAlias = "senda-test"; keyPassword = "senda-test"
         }
+        // Firma de publicación: SOLO desde secretos de CI. Si faltan, `release` queda sin firmar
+        // y el workflow no debe publicarlo como si fuera una versión de producción.
+        val uploadStore = System.getenv("SENDA_UPLOAD_KEYSTORE")
+        val uploadStorePassword = System.getenv("SENDA_UPLOAD_KEYSTORE_PASSWORD")
+        val uploadKeyAlias = System.getenv("SENDA_UPLOAD_KEY_ALIAS")
+        val uploadKeyPassword = System.getenv("SENDA_UPLOAD_KEY_PASSWORD")
+        if (uploadStore != null && uploadStorePassword != null && uploadKeyAlias != null && uploadKeyPassword != null) {
+            create("release") {
+                storeFile = file(uploadStore)
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
+            }
+        }
     }
+    buildFeatures { buildConfig = true }
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("fieldtest") }
+        getByName("release") {
+            isMinifyEnabled = false
+            // Sin secretos no se firma: mejor un artefacto no distribuible que una clave pública.
+            if (System.getenv("SENDA_UPLOAD_KEYSTORE") != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
     // Dos versiones (decisión del fundador, 2026-11-18):
     //  · base: SIN dependencias externas, solo el SDK de Android. Arranque automático por el Bluetooth del coche.

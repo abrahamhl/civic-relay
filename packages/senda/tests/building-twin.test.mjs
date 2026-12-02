@@ -82,6 +82,11 @@ test('órdenes remotas: solo coordinador verificado, con consentimiento, en zona
   assert.equal((await evaluateCommand(stolen, ctx())).reason, 'KEY_NOT_BOUND_TO_CREDENTIAL');
   const volunteer = await issueCredential(fire, { subject: await keyThumb(pub), role: 'VOLUNTARIO', unit: 'x', validFrom: now - day, validUntil: now + day });
   assert.equal((await evaluateCommand(await signCommand({ issuerKeys: keys, credential: volunteer, target: {}, actions: ['SIREN'], now }), ctx())).reason, 'NOT_A_COORDINATOR');
+  // SEC-03: comparación exacta. Un rol que solo contiene «COORD» no hereda mando.
+  const tricky = await issueCredential(fire, { subject: await keyThumb(pub), role: 'NO_COORDINATOR', unit: 'x', validFrom: now - day, validUntil: now + day });
+  assert.equal((await evaluateCommand(await signCommand({ issuerKeys: keys, credential: tricky, target: {}, actions: ['SIREN'], now }), ctx())).reason, 'NOT_A_COORDINATOR');
+  const trainee = await issueCredential(fire, { subject: await keyThumb(pub), role: 'coordinator-trainee', unit: 'x', validFrom: now - day, validUntil: now + day });
+  assert.equal((await evaluateCommand(await signCommand({ issuerKeys: keys, credential: trainee, target: {}, actions: ['SIREN'], now }), ctx())).reason, 'NOT_A_COORDINATOR');
 });
 
 test('batería baja: sustituye acciones caras por baliza de bajo consumo; radio apagada → pide un toque', () => {

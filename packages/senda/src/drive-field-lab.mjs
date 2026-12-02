@@ -17,7 +17,7 @@
  *    de barrido Wi-Fi/BLE se pasa por hash FNV-1a con sal efímera de sesión y solo salen
  *    estadísticos agregados.
  *  - Auditoría estrictamente pasiva/cooperativa (0 escaneo ofensivo, 0 interferencia RF).
- *  - Toda métrica declara `basis: 'MEDIDO' | 'MODELO' | 'HÍBRIDO'` y `NO_SENSOR` si falta hardware.
+ *  - Toda métrica declara `basis: 'MEDIDO' | 'AUTOPRUEBA' | 'MODELO' | 'HÍBRIDO'` y `NO_SENSOR` si falta hardware.
  */
 
 import { sendaToDenm, encodeDenmCompact, decodeDenmCompact } from './cits-denm.mjs';
@@ -498,7 +498,7 @@ export function runFieldLabBattery({
   });
 
   // 2. Cripto / Integridad ETSI EN 302 637-3 DENM 36 B + prueba de corrupción CRC-16
-  let denmOk = false, denmTamperRejected = false, denmUs = null, denmBytes = null;
+  let denmOk = false, denmCorruptionDetected = false, denmUs = null, denmBytes = null;
   try {
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const refPos = pos ?? [-3.7038, 40.4168];
@@ -509,20 +509,20 @@ export function runFieldLabBattery({
     denmOk = dec.denm.situation.eventType.causeCode === msg.denm.situation.eventType.causeCode && wire.length === 36;
     const corrupt = new Uint8Array(wire);
     corrupt[14] ^= 0x01; // 1 bit alterado → debe fallar CRC-16-CCITT
-    try { decodeDenmCompact(corrupt); denmTamperRejected = false; } catch { denmTamperRejected = true; }
+    try { decodeDenmCompact(corrupt); denmCorruptionDetected = false; } catch { denmCorruptionDetected = true; }
     denmUs = Math.round(((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) * 1000);
   } catch { denmOk = false; }
   tests.push({
     id: 'CRYPTO_DENM_WIRE',
-    name: 'Protocolo C-ITS DENM 36 B · CRC-16',
-    status: denmOk && denmTamperRejected ? 'OK' : 'CRIT',
-    basis: 'MEDIDO',
-    headline: denmOk && denmTamperRejected
-      ? `${denmBytes} B OK · 1-bit tamper RECHAZADO (${denmUs} µs)`
+    name: 'Códec compacto DENM 36 B · CRC-16',
+    status: denmOk && denmCorruptionDetected ? 'OK' : 'CRIT',
+    basis: 'AUTOPRUEBA',
+    headline: denmOk && denmCorruptionDetected
+      ? `${denmBytes} B OK · corrupción de 1 bit detectada por CRC-16 (${denmUs} µs)`
       : 'Fallo en autoprueba DENM / CRC-16',
-    metrics: { denmBytes, denmOk, denmTamperRejected, latencyUs: denmUs, usedLivePos: !!pos },
-    interpretation: denmOk && denmTamperRejected
-      ? 'Codec ETSI EN 302 637-3 operativo y resistente a corrupción en canal BLE 5 / LoRa.'
+    metrics: { denmBytes, denmOk, denmCorruptionDetected, latencyUs: denmUs, usedLivePos: !!pos },
+    interpretation: denmOk && denmCorruptionDetected
+      ? 'Códec compacto SENDA inspirado en DENM, con detección de errores de transmisión (CRC-16), no una implementación ETSI ASN.1 interoperable.'
       : 'Revisar integridad del módulo cits-denm.mjs antes de emitir tramas.',
   });
 
@@ -619,9 +619,9 @@ export function runFieldLabBattery({
   const cyberStatus = p2pRej > 0 || rf.securityStatus === 'ANOMALY_FLAGGED' ? 'WARN' : 'OK';
   tests.push({
     id: 'CYBER_INTEGRITY_AUDIT',
-    name: 'Privacidad · Integridad & RGPD',
+    name: 'Privacidad · Integridad y minimización',
     status: cyberStatus,
-    basis: 'MEDIDO',
+    basis: 'AUTOPRUEBA',
     headline: `0 MACs/PII · P2P rechazos: ${p2pRej} · BB ${blackbox?.active ? `ACTIVA (${blackbox.count})` : 'en espera'} · Red ${online === false ? 'OFFLINE' : 'OK'}`,
     metrics: {
       piiMacsStored: 0,

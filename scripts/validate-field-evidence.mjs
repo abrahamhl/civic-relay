@@ -21,6 +21,8 @@ const GEOGRAPHY = new Set(['REAL_FIELD', 'PENDING_REAL_FIELD', 'SIMULATED_GEOGRA
 const MODES = new Set(['A_LOCAL', 'B_GATEWAY', 'C_MULE']);
 const NETWORKS = new Set(['NONE', 'GATEWAY', 'INTERNET']);
 const KINDS = new Set(['TEXT', 'PHOTO', 'VOICE_NOTE', 'CALL_SIGNALING']);
+const DEVICE_KINDS = new Set(['EMULATED', 'PHYSICAL']);
+const SHA40 = /^[0-9a-f]{40}$/;
 
 const nonEmpty = (v) => typeof v === 'string' && v.trim().length > 0;
 const utc = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(v);
@@ -47,6 +49,12 @@ export function validateFieldEvidence(input) {
   if (!utc(e.endedAt)) add('endedAt debe ser UTC ISO-8601');
   if (utc(e.startedAt) && utc(e.endedAt) && Date.parse(e.endedAt) < Date.parse(e.startedAt)) add('endedAt anterior a startedAt');
 
+  // Procedencia: sin commit exacto no se puede auditar qué binario se probó. `LOCAL` no es un SHA.
+  const src = e.source ?? {};
+  if (!SHA40.test(String(src.commit ?? ''))) add('source.commit debe ser un SHA-1 de 40 hex');
+  if (typeof src.worktreeDirty !== 'boolean') add('source.worktreeDirty debe ser booleano');
+  if (src.worktreeDirty === true) warnings.push('worktreeDirty=true: la evidencia no se puede reproducir desde un commit limpio');
+
   const eps = Array.isArray(e.endpoints) ? e.endpoints : [];
   if (eps.length !== 2) add('endpoints debe tener exactamente 2');
   const countries = new Set();
@@ -57,6 +65,7 @@ export function validateFieldEvidence(input) {
     else countries.add(ep.country);
     if (!nonEmpty(ep?.device)) add(`${p}.device requerido`);
     if (!nonEmpty(ep?.android)) add(`${p}.android requerido`);
+    if (!DEVICE_KINDS.has(ep?.deviceKind)) add(`${p}.deviceKind debe ser EMULATED o PHYSICAL`);
     if (!NETWORKS.has(ep?.network)) add(`${p}.network inválido`);
   }
   if (countries.size < 2) add('los dos extremos deben estar en países distintos');
@@ -106,6 +115,8 @@ export function validateFieldEvidence(input) {
     if (photos.length < 1) add('FIELD_MEASURED exige al menos una foto');
     if (logs.length < 1) add('FIELD_MEASURED exige al menos un log');
     if (eps.some((ep) => !nonEmpty(ep?.device))) add('FIELD_MEASURED exige modelo de dispositivo en ambos extremos');
+    if (eps.some((ep) => ep?.deviceKind !== 'PHYSICAL')) add('FIELD_MEASURED exige deviceKind=PHYSICAL en ambos extremos');
+    if (src.worktreeDirty === true) add('FIELD_MEASURED exige source.worktreeDirty=false');
   }
   if (e.physicalValidation === 'MEASURED' && !measured) add('physicalValidation=MEASURED exige status=FIELD_MEASURED');
   if (!measured) warnings.push('sin evidencia física certificada: el estado no es FIELD_MEASURED');
@@ -117,6 +128,9 @@ export function validateFieldEvidence(input) {
     physicalValidation: e.physicalValidation ?? null,
     mode: t.mode ?? null,
     endpoints: eps.map((ep) => `${ep?.country ?? '?'}:${ep?.device ?? '?'}`),
+    deviceKinds: eps.map((ep) => ep?.deviceKind ?? null),
+    commit: src.commit ?? null,
+    worktreeDirty: src.worktreeDirty ?? null,
     delivered: d.delivered === true,
     receiptVerified: d.receiptVerified === true,
     photos: photos.length,

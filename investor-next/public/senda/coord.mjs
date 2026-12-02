@@ -18,6 +18,11 @@ import { emit } from './audio.mjs';
 import { beaconIdOf, nativeActionLink, parseSurvey } from './core/beacon.mjs';
 
 const NATIVE_ONLY = new Set(['BLE_BEACON', 'WIFI_SCAN', 'LOW_POWER_BEACON']);
+// SEC-02/T1.7: las órdenes remotas a teléfonos ciudadanos quedan desactivadas en la superficie pública
+// hasta que exista una PKI institucional con anclas incluidas en la compilación. En /senda/lab (o ?lab=1)
+// se pueden probar con datos de ejercicio, siempre con consentimiento explícito y zona declarada.
+const LAB_MODE = new URLSearchParams(location.search).has('lab') || location.pathname.startsWith('/senda/lab');
+const PUBLIC_REMOTE_COMMANDS_ENABLED = LAB_MODE;
 const STATUS_ES = { SAFE: 'Estoy bien', NEED_HELP: 'Necesito ayuda', TRAPPED: 'Estoy atrapado', AWAY: 'No estoy en el edificio' };
 
 export function initCoordination(app) {
@@ -43,8 +48,15 @@ export function initCoordination(app) {
     if (S.seenCmds.has(cmd.id)) return;
     const battery = await navigator.getBattery?.().then((b) => Math.round(b.level * 100)).catch(() => null) ?? null;
     const zone = relayActivation({ zones: S.zones, position: S.pos ?? { lat: 0, lon: 0 }, consent: S.consent, now: now() });
-    const targetsMyBuilding = !!cmd.target?.buildingId && cmd.target.buildingId === S.profile.buildingId;
-    const ev = await evaluateCommand(cmd, { anchors: S.anchors, consent: { remoteCommands: S.profile.consentRemote }, inDeclaredZone: zone.relayActive || targetsMyBuilding,
+    if (!PUBLIC_REMOTE_COMMANDS_ENABLED) {
+      S.cmdLog.unshift({ id: cmd.id, at: now(), via, accepted: false, reason: 'LAB_ONLY', message: cmd.message, issuer: null });
+      S.cmdLog = S.cmdLog.slice(0, 50); S.seenCmds.add(cmd.id); await save();
+      toast('Órdenes remotas desactivadas en la versión pública: solo laboratorio (/senda/lab).');
+      render();
+      return;
+    }
+    // SEC-04: una orden dirigida a un edificio NO sustituye la zona de emergencia declarada.
+    const ev = await evaluateCommand(cmd, { anchors: S.anchors, consent: { remoteCommands: S.profile.consentRemote }, inDeclaredZone: zone.relayActive,
       battery: battery ?? 100, radios: {}, me: { buildingId: S.profile.buildingId, floor: S.profile.floor }, seen: S.seenCmds, now: now() });
     S.cmdLog.unshift({ id: cmd.id, at: now(), via, accepted: ev.accepted, reason: ev.reason ?? null, message: cmd.message, issuer: ev.issuer ?? null });
     S.cmdLog = S.cmdLog.slice(0, 50); S.seenCmds.add(cmd.id); await save(); render();

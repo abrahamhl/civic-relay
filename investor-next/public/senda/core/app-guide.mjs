@@ -471,7 +471,22 @@ export const GUIDES = Object.freeze({
   organismo: g('mando', 'ops', 'REAL', 'Organismos · Anclas y credenciales',
     'Herramienta de administración para emitir y firmar credenciales institucionales y anclas de confianza sin servidor.',
     ['Importa o inspecciona una solicitud de coordinador.', 'Firma una credencial verificable localmente con la clave del organismo.', 'Entrega la credencial por QR o archivo al terminal autorizado.'],
-    'Solo para uso de coordinación autorizado en ejercicios; requiere gestión segura de la clave raíz.', 'app'),
+    'Solo para uso de coordinación autorizado en ejercicios; requiere gestión segura de la clave raíz.', '112'),
+
+  '112': g('mando', 'ops', 'REAL', 'Para el 112 · Capa suplementaria verificable',
+    'Muestra qué puede aportar SENDA a un centro de emergencias y qué no: evidencia con SHA-256, borrador CAP 1.2 de ejercicio y estados de entrega sin ticks falsos.',
+    ['Lee el aviso superior: SENDA no llama al 112 ni sustituye a ES-Alert.', 'Recorre el caso CAP 1.2 Exercise/Restricted y comprueba la auditoría del paquete.', 'Revisa los estados de entrega (guardado, entregado, recibo verificado) y las cinco limitaciones declaradas.'],
+    'Capa de software suplementaria en ejercicio; no hay convenio, certificación ENS ni integración operativa con el 112.', 'europa'),
+
+  europa: g('mando', 'doc', 'REAL', '10 casos para Europa · Brechas y encaje',
+    'Portafolio de diez problemas complejos y no resueltos (carretera, protección civil, comunicaciones degradadas) con lo que SENDA sí demuestra y lo que queda por validar.',
+    ['Elige un caso y lee el problema, el estado del arte y la brecha declarada.', 'Comprueba qué parte está implementada y probada en el repositorio.', 'Anota los requisitos humanos o institucionales que faltan (piloto, convenio, hardware).'],
+    'Documento de investigación y encaje; no acredita contratos, pilotos ni financiación concedida.', 'redundancia'),
+
+  redundancia: g('comunicar', 'core', 'CALCULO', 'Redundancia con plazo · Fragmentos y portadores',
+    'Calcula en vivo cuántos fragmentos Reed-Solomon y qué portadores hacen falta para reconstruir un mensaje antes de un plazo, con el corte mínimo visible.',
+    ['Elige tamaño del mensaje, plazo y portadores disponibles.', 'Observa la probabilidad exacta y el plan de fragmentos recomendado.', 'Prueba un escenario imposible y comprueba que la página lo declara en lugar de inventar una entrega.'],
+    'Modelo matemático con parámetros declarados; las tasas reales de cada portador siguen sin medirse en campo.', 'estado'),
 
   descargas: g('comunicar', 'core', 'REAL', 'Descargar SENDA Android (APK)',
     'Página oficial para instalar la app Android (versión Base sin permiso de Internet y versión Play con Android Auto) verificando su SHA-256.',

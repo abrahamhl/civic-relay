@@ -1,16 +1,16 @@
 {
-  "core": 910,
-  "coreTotal": 910,
+  "core": 1309,
+  "coreTotal": 1309,
   "defense": 23,
-  "relay": 3,
-  "web": 157,
-  "sha": "22cfe77bda2c9ce9227f0af7e042b11752329ac6",
-  "generatedAt": "2026-11-22T19:01:38.202Z",
+  "relay": 14,
+  "web": 175,
+  "sha": "262322808ff9692de73955e4a48a3236be89290c",
+  "generatedAt": "2026-11-30T23:09:10.323Z",
   "evidenceKind": "BUILD_EXECUTED_SOFTWARE_TESTS",
   "suites": {
     "core": {
-      "tests": 910,
-      "pass": 910,
+      "tests": 1309,
+      "pass": 1309,
       "fail": 0,
       "skipped": 0,
       "exitCode": 0
@@ -23,20 +23,26 @@
       "exitCode": 0
     },
     "relay": {
-      "tests": 3,
-      "pass": 3,
+      "tests": 16,
+      "pass": 14,
       "fail": 0,
-      "skipped": 0,
+      "skipped": 2,
       "exitCode": 0
     },
     "web": {
-      "tests": 157,
-      "pass": 157,
+      "tests": 176,
+      "pass": 175,
       "fail": 0,
-      "skipped": 0,
+      "skipped": 1,
       "exitCode": 0
     }
   },
+  "notRunInBuild": [
+    {
+      "file": "packages/senda/tests/copiloto-ui.test.mjs",
+      "reason": "requires a real browser (Chrome); executed in GitHub CI, not in this build"
+    }
+  ],
   "historicalE2E": {
     "passed": 49,
     "total": 49,

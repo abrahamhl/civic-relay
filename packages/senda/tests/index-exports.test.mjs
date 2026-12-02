@@ -16,5 +16,5 @@ test('índice: ningún nombre queda oculto por un choque entre módulos sin reso
 
 test('índice: las versiones de los nombres repetidos son accesibles con nombre propio', async () => {
   const m = await import('../src/index.mjs');
-  for (const n of ['BEARER_TEXT_PREFIX', 'SDP_TEXT_PREFIX', 'SATELLITE_ACCESS', 'SENSOR_ACCESS', 'PLATFORM_ACCESS', 'parseFirmsCsvWildfire', 'parseFirmsCsvNasa', 'satVapHpaFireWatch', 'satVapHpaAtmos', 'EVIDENCE_LR_AREA', 'EVIDENCE_LR_REPORTS']) assert.ok(n in m, n);
+  for (const n of ['BEARER_TEXT_PREFIX', 'SDP_TEXT_PREFIX', 'SATELLITE_ACCESS', 'SENSOR_ACCESS', 'PLATFORM_ACCESS', 'parseFirmsCsvWildfire', 'parseFirmsCsvNasa', 'satVapHpaFireWatch', 'satVapHpaAtmos', 'EVIDENCE_LR_AREA', 'EVIDENCE_LR_REPORTS', 'HAZARD_NOTICE_KINDS', 'createHazardNotice', 'createDeliveryRecord']) assert.ok(n in m, n);
 });

@@ -29,3 +29,11 @@ test('SSE de actividad despierta la sincronización sin esperar al minuto', () =
   assert.match(coord, /autoRelay\.now\(\)/);
   assert.match(coord, /clientId: RELAY_CLIENT_ID/);
 });
+
+test('SEC-04/SEC-02: la zona declarada no se salta por edificio y las órdenes remotas son solo de laboratorio', () => {
+  assert.match(coord, /inDeclaredZone: zone\.relayActive,/);
+  assert.doesNotMatch(coord, /relayActive \|\| targetsMyBuilding/);
+  assert.match(coord, /PUBLIC_REMOTE_COMMANDS_ENABLED/);
+  assert.match(coord, /LAB_ONLY/);
+  assert.match(coord, /location\.pathname\.startsWith\('\/senda\/lab'\)/);
+});

@@ -53,7 +53,7 @@ test('la UI de entrega importa el contrato y no inventa ticks azules', () => {
 
 test('ruta Vercel, service worker y enlaces desde portada/app', () => {
   assert.match(vercel, /redundancia\|112/);
-  assert.match(sw, /senda-campo-v68/);
+  assert.match(sw, /senda-campo-v\d+/);
   assert.match(sw, /\/senda\/112/);
   assert.match(sw, /\/senda\/112\.mjs/);
   assert.match(sw, /\/senda\/data\/112-case\.json/);

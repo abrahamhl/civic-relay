@@ -118,6 +118,8 @@ test('runFieldLabBattery ejecuta los 8 motores en 1 toque (modo completo NL + mo
   assert.equal(empty.tests.find((t) => t.id === 'EKF_GNSS_MULTIPATH').status, 'NO_SENSOR');
   assert.equal(empty.tests.find((t) => t.id === 'SURFACE_IRI_IMU').status, 'NO_SENSOR');
   assert.equal(empty.tests.find((t) => t.id === 'CRYPTO_DENM_WIRE').status, 'OK'); // autoprueba CRC-16 siempre corre
+  assert.equal(empty.tests.find((t) => t.id === 'CRYPTO_DENM_WIRE').basis, 'AUTOPRUEBA');
+  assert.doesNotMatch(JSON.stringify(empty), /tamper|ETSI .*operativo|RGPD.*MEDIDO/i, 'sin etiquetas engañosas en autopruebas');
 
   // 2) Con telemetría real en Países Bajos
   const full = runFieldLabBattery({

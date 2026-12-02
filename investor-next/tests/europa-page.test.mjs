@@ -66,7 +66,7 @@ test('la página tiene el mapa, el detalle y la tabla de 10 casos', () => {
 
 test('ruta Vercel, service worker y enlaces desde portada/app/112', () => {
   assert.match(vercel, /\|112\|europa/);
-  assert.match(sw, /senda-campo-v68/);
+  assert.match(sw, /senda-campo-v\d+/);
   for (const a of ['/senda/europa', '/senda/europa.mjs', '/senda/data/defense-cases.json']) assert.ok(sw.includes(a), a);
   assert.match(app, /href="\/senda\/europa"/);
   assert.match(home, /href="\/senda\/europa"/);

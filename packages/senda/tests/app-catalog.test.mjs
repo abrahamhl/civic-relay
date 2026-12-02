@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { MODULES, SECTIONS, allowed, search } from '../src/app-catalog.mjs';
+import { MODULES, SECTIONS, allowed, search, visibleModules, FROZEN_PAGES, tierOf } from '../src/app-catalog.mjs';
 import { ROLES } from '../src/app-roles.mjs';
 
 const web = fileURLToPath(new URL('../../../investor-next/public/senda/', import.meta.url));
@@ -50,4 +50,12 @@ test('todas las páginas (salvo la portada) cargan el marco común de la app', (
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.html') && x !== 'app.html')) {
     assert.match(readFileSync(dir + f, 'utf8'), /\/senda\/app-chrome\.mjs/, f);
   }
+});
+
+test('tiers: todo módulo declara core/lab/frozen y lo congelado no aparece en la superficie pública', () => {
+  for (const m of MODULES) assert.ok(['core', 'lab', 'frozen'].includes(m.tier), m.page);
+  for (const p of FROZEN_PAGES) assert.equal(tierOf(p), 'frozen', p);
+  const pub = visibleModules(MODULES, { lab: false });
+  assert.equal(pub.some((m) => m.tier === 'frozen'), false);
+  assert.equal(visibleModules(MODULES, { lab: true }).length, MODULES.length);
 });

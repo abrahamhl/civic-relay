@@ -1,8 +1,9 @@
 /**
  * SENDA · Interoperabilidad ETSI C-ITS DENM (EN 302 637-3 V1.3.1 / TS 102 894-2 CDD, 0 €, sin red).
  *
- * Implementa el formato normalizado europeo de Avisos Ambientales Descentralizados (DENM) que hablan
- * los vehículos C-ITS, la plataforma DGT 3.0 (V-16 conectada) y NDW / Talking Traffic en Países Bajos:
+ * Códec compacto propio, inspirado en los códigos de causa DENM. NO es una implementación ETSI ASN.1 UPER
+ * ni una trama firmada con la PKI C-ITS: no se presenta como interoperable con DGT 3.0, NDW o vehículos
+ * C-ITS reales sin una validación independiente. Los códigos de causa sí siguen TS 102 894-2:
  *  - Códigos oficiales de causa ETSI TS 102 894-2 (accident=2, roadworks=3, adverseWeatherAdhesion=6,
  *    animal=11, wrongWay=14, visibility=18, endOfQueue=27, vehicleBreakdown/V-16=91, stationary=94,
  *    collisionRisk=97, dangerousSituation=99).

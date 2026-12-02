@@ -185,7 +185,7 @@ function extractFlowPaths(din, s, t) {
 
 /**
  * Flujo máximo en un plan de contactos con almacenamiento.
- * @param {{nodes:string[], contacts:Array<{from:string,to:string,tStart:number,tEnd:number,capacity:number,id?:string}>, source:string, sink:string, startTime:number, deadline:number, messageBytes?:number}} plan
+ * @param {{nodes:string[], contacts:Array<{from:string,to:string,tStart:number,tEnd:number,capacity:number,id?:string}>, source:string, sink:string, startTime:number, deadline:number, messageBytes?:number, withSchedule?:boolean}} plan
  */
 export function temporalMaxFlow({ nodes, contacts, source, sink, startTime, deadline, messageBytes, withSchedule = false }) {
   assertPlan({ nodes, contacts, source, sink, startTime, deadline });
@@ -263,6 +263,7 @@ export function temporalMaxFlow({ nodes, contacts, source, sink, startTime, dead
  * Flujo máximo con presupuesto de energía. `energyPerByte` es el coste lineal de cada contacto;
  * las aristas de espera cuestan 0. Devuelve el flujo máximo que cabe en el presupuesto.
  * No es una medición de vatios: es un modelo de coste declarado por el escenario.
+ * @param {{nodes:string[], contacts:Array<{from:string,to:string,tStart:number,tEnd:number,capacity:number,id?:string,energyPerByte?:number}>, source:string, sink:string, startTime:number, deadline:number, messageBytes?:number, energyBudget:number}} plan
  */
 export function temporalEnergyFlow({ nodes, contacts, source, sink, startTime, deadline, messageBytes, energyBudget }) {
   assertPlan({ nodes, contacts, source, sink, startTime, deadline });

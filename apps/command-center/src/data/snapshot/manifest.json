@@ -1,6 +1,6 @@
 {
   "schema": "senda-command-center-evidence-snapshot/v1",
-  "generatedAtUTC": "2026-11-23T13:21:50.142Z",
+  "generatedAtUTC": "2026-12-02T19:53:07.632Z",
   "note": "Byte-identical copies of repository evidence. SHA-256 binds the UI snapshot to the committed source. This is a snapshot, not a live feed.",
   "files": [
     {
@@ -32,8 +32,8 @@
       "role": "Last recorded local test status snapshot",
       "repositoryPath": "investor-next/public/senda/estado.json",
       "snapshotPath": "src/data/snapshot/estado.json",
-      "bytes": 897,
-      "sha256": "b5a9e46ee1da7ecd59deec27fe71b17d123cbdeb94532ef2c201d2973fb22849"
+      "bytes": 1094,
+      "sha256": "a8a11c1e408ed0f24351959da1c87a4f8428ec5741543cd45d7cc357ecea67ad"
     }
   ]
 }

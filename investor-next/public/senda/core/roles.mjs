@@ -13,6 +13,15 @@ const enc = new TextEncoder();
 
 export const ORG_KINDS = Object.freeze(['POLICE', 'FIRE', 'CIVIL_PROTECTION', 'HEALTH', 'MILITARY_EMERGENCY_UNIT', 'NGO']);
 
+/**
+ * Roles con mando operativo. Comparación exacta (no regex): un rol como «NO_COORDINATOR»
+ * o «coordinator-trainee» no debe heredar permisos por contener una subcadena.
+ */
+export const COORDINATOR_ROLES = Object.freeze([
+  'COORDINATOR', 'INCIDENT_COMMANDER', 'JEFE_INCIDENTE', 'JEFE_INTERVENCION', 'JEFE', 'MANDO', 'COORDINADOR', 'COORDINADOR_INCIDENTE',
+]);
+export const isCoordinatorRole = (role) => COORDINATOR_ROLES.includes(role);
+
 export async function createOrganization({ id, name, kind }) {
   if (!ORG_KINDS.includes(kind)) throw new Error(`Tipo de organización no válido: ${kind}`);
   const keys = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
@@ -43,7 +52,7 @@ export async function verifyCredential(cred, anchors, now, revoked = new Set()) 
 /** Actor dentro de una zona, con su nivel de confianza ya evaluado. */
 export async function resolveActor({ userId, credential, anchors, now, declaredCoordinator = false, revoked }) {
   const v = await verifyCredential(credential, anchors, now, revoked);
-  if (v.valid) return { userId, trust: 'VERIFIED_INSTITUTIONAL', orgKind: v.orgKind, role: v.role, unit: v.unit, coordinator: /COORD|JEFE|MANDO|INCIDENT/i.test(v.role) };
+  if (v.valid) return { userId, trust: 'VERIFIED_INSTITUTIONAL', orgKind: v.orgKind, role: v.role, unit: v.unit, coordinator: isCoordinatorRole(v.role) };
   return { userId, trust: declaredCoordinator ? 'VOLUNTEER_UNVERIFIED' : 'CITIZEN', coordinator: declaredCoordinator, credentialIssue: credential ? v.reason : undefined };
 }
 
