@@ -1509,9 +1509,10 @@
      ],
      "testFiles": [
       "senda/courier-ack.test.mjs",
-      "senda/courier.test.mjs"
+      "senda/courier.test.mjs",
+      "senda/rendezvous.test.mjs"
      ],
-     "tests": 14
+     "tests": 22
     },
     {
      "module": "hazard-reports",
@@ -2549,9 +2550,10 @@
      ],
      "testFiles": [
       "senda/courier-ack.test.mjs",
-      "senda/courier.test.mjs"
+      "senda/courier.test.mjs",
+      "senda/rendezvous.test.mjs"
      ],
-     "tests": 14
+     "tests": 22
     },
     {
      "module": "delivery-state",
@@ -2798,9 +2800,10 @@
      ],
      "testFiles": [
       "senda/courier-ack.test.mjs",
-      "senda/courier.test.mjs"
+      "senda/courier.test.mjs",
+      "senda/rendezvous.test.mjs"
      ],
-     "tests": 14
+     "tests": 22
     }
    ]
   },
@@ -3783,6 +3786,73 @@
       "senda/wildfire.test.mjs"
      ],
      "tests": 25
+    }
+   ]
+  },
+  "sinred": {
+   "description": "Qué hace un móvil sin Internet, cobertura ni SIM: recibir y retirar alertas oficiales firmadas, pedir ayuda, hacer de relé, durar días y dibujar el mapa del apagón. Piezas vivas con el núcleo real.",
+   "modules": [
+    {
+     "module": "assurance-loop",
+     "inCore": true,
+     "what": "Bucle cerrado de entrega con plazo y AUDITOR DE PROMESAS.",
+     "science": "Une piezas que ya existían por separado y añade la que faltaba:\n 1. deadline-redundancy.mjs: DP exacto (poda FSD) que reparte fragmentos k-de-n entre vías para maximizar P(≥k antes del plazo).\n 2. delivery-assurance.mjs: posterior Beta-Binomial de cada vía y su cuantil inferior creíble.\n 3. courier.mjs: acuses SNA1 (entrega demostrada) y pérdidas por hueco (pérdida demostrada).\n 4. NUEVO: cada plan es una PROMESA («llegará antes de T con probabilidad ≥ p»). Se registra, se resuelve con lo que pasó y se audita con Wilson + binomial exacto (calibration-stats.mjs). Si el sistema promete más de lo que cumple (infracobertura significativa), se vuelve más conservador SOLO (sube la credibilidad del cuantil) y lo deja escrito. Es la defensa contra la falsa seguridad: no basta con calcular bien, hay que comprobar que lo calculado se cumple.\n Reglas de evidencia: solo cuentan un acuse autenticado (éxito) y una pérdida demostrada por hueco o plazo vencido con acuse posterior (fallo). «Sin acuse todavía» no es un fallo: no se cuenta.",
+     "bases": [],
+     "testFiles": [
+      "senda/assurance-loop.test.mjs"
+     ],
+     "tests": 6
+    },
+    {
+     "module": "offline-alert",
+     "inCore": true,
+     "what": "Alertas oficiales sin red (OAL1): recibir, verificar, retransmitir y RETIRAR una alerta oficial sin Internet, sin cobertura, sin SIM y sin servidor.",
+     "science": "Problema real: los sistemas de alerta a la población por el móvil (ES-Alert / EU-Alert, cell broadcast) dependen de que las antenas funcionen. Si caen, la alerta no llega. Y si una alerta se difunde de móvil a móvil, el riesgo contrario es que una alerta RETIRADA (error, falsa alarma) siga circulando: falsa seguridad o falso pánico.\n Qué garantiza este módulo (cada punto tiene prueba en tests/offline-alert.test.mjs): G1 Autenticidad sin red: solo se acepta una trama firmada (ECDSA P-256) por una clave de organismo ANCLADA de antemano en el móvil. La retirada también va firmada: nadie puede tumbar una alerta real con una retirada falsa. G2 Lápida: un móvil que conoce la retirada de una alerta no la vuelve a aceptar ni la reenvía. G3 Prioridad de seguridad: en cada contacto, retiradas y alertas salen antes que cualquier otro tráfico (y la retirada antes que la alerta). Con al menos una trama por contacto, la retirada llega a cada móvil en el instante del «viaje más temprano» (foremost journey) del grafo temporal de contactos: el mínimo físicamente posible. (Inducción en el orden de los contactos; ver docs/research/ALERTAS_SIN_RED.md.) Matiz medido en simulación: con lápida, un móvil nunca tiene a la vez alerta y retirada, así que lo decisivo es no quedar detrás del tráfico ordinario. Lo que NO hace G3: que la retirada alcance a una alerta que salió antes. Con mezcla homogénea …",
+     "bases": [],
+     "testFiles": [
+      "senda/offline-alert.test.mjs"
+     ],
+     "tests": 12
+    },
+    {
+     "module": "offline-alert-sim",
+     "inCore": true,
+     "what": "Simulador de la carrera alerta ↔ retirada en difusión de móvil a móvil (OAL1). basis: 'SIMULATION'. Nada de lo que devuelve es una medida de campo.",
+     "science": "Sirve para dos cosas:\n 1. Poner a prueba G3 (offline-alert.mjs): con prioridad de retirada, la retirada llega a cada móvil en el instante del viaje más temprano (foremost journey) del grafo temporal de contactos, que se calcula aquí de forma independiente.\n 2. Comparar, sobre la MISMA traza de contactos, la exposición a una alerta ya retirada con tres políticas: ingenua (FIFO, sin lápida), FIFO con lápida y prioridad + lápida (SENDA).\n Sin valores por defecto: el número de móviles, la tasa de contactos, la capacidad por contacto y la carga de otras alertas son el ESCENARIO y los declara quien simula.",
+     "bases": [
+      "SIMULATION"
+     ],
+     "testFiles": [
+      "senda/offline-alert.test.mjs"
+     ],
+     "tests": 12
+    },
+    {
+     "module": "outage-tomography",
+     "inCore": true,
+     "what": "Mapa del apagón a partir de acuses: ¿qué vías de comunicación están caídas, y dónde, sin un solo dato del operador?",
+     "science": "Cada mensaje viaja por una ruta de TRAMOS (p. ej. «celular zona Sur», «pasarela LoRa 3», «satélite»). Las familias ya generan acuses criptográficos (SNA1, courier.mjs) y pérdidas con evidencia positiva (hueco en el acuse selectivo). Esto es tomografía booleana de redes (inferir el estado interno a partir de rutas de extremo a extremo), con una diferencia que cambia sus límites:\n T1 Prueba de funcionamiento: un acuse autenticado no se puede falsificar, así que una entrega DEMUESTRA que cada tramo de su ruta funcionaba en ese momento. Nunca se marca un tramo como operativo sin esa prueba (cero «falsos operativos» por construcción). T2 Las pérdidas sí son ruidosas (una pérdida puede ser ruido aunque todo funcione): posterior bayesiano EXACTO por enumeración, con el prior de caída y el ruido de pérdida DECLARADOS. T3 Identificabilidad: si dos tramos aparecen siempre juntos en las rutas perdidas, son indistinguibles con estos datos; se publican como grupo ambiguo, nunca por separado. T4 Publicación con privacidad diferencial (Laplace) y supresión de recuentos pequeños.\n Límites: el estado es el de la ventana de tiempo analizada; una prueba de funcionamiento caduca; con más de MAX_EXACT_UNKNOWN tramos inciertos no se aproxima: se dice.",
+     "bases": [
+      "DIFFERENTIALLY_PRIVATE_AGGREGATE",
+      "INFERENCE_FROM_AUTHENTICATED_ACKS"
+     ],
+     "testFiles": [
+      "senda/outage-tomography.test.mjs"
+     ],
+     "tests": 7
+    },
+    {
+     "module": "rendezvous",
+     "inCore": true,
+     "what": "Citas a ciegas: que un móvil sin red ni cobertura siga siendo útil durante DÍAS.",
+     "science": "Problema: escuchar todo el rato (Bluetooth, micrófono, LoRa) agota la batería en horas; no escuchar convierte el móvil en un pisapapeles. Solución en dos capas:\n\n 1. Pareja/familia (calendario secreto). De la clave de la pareja se deriva con HMAC-SHA-256 un hueco de escucha por cada ventana de W huecos. Los dos móviles calculan EL MISMO calendario sin hablar: · Encuentro garantizado: latencia ≤ 2·W huecos desde cualquier instante (el hueco de la ventana actual o el de la siguiente), si el desfase de reloj cabe en el margen de guarda. · Consumo ≈ (hueco + 2·guarda) / (W · hueco). · Quien no tiene la clave no puede predecir cuándo escucha el móvil (HMAC como PRF): adivina con probabilidad 1/W por ventana. Es la idea de TRANSEC (seguridad de la transmisión en radios militares) aplicada al tiempo de escucha de una familia; no es un invento de cifrado.\n 2. Desconocidos (relés, alertas oficiales): Disco (Dutta y Culler, SenSys 2008) con dos primos por móvil. Por el teorema chino del resto, dos móviles con primos distintos p≠q coinciden en un hueco en ≤ p·q huecos, sea cual sea el desfase. Se comprueba por fuerza bruta en las pruebas.\n Sin valores por defecto para lo físico: duración del hueco, deriva del reloj y consumos en vatios los declara quien llama (o se miden en el móvil). Este módulo no inventa miliamperios.",
+     "bases": [
+      "DECLARED_DEVICE_STATE"
+     ],
+     "testFiles": [
+      "senda/rendezvous.test.mjs"
+     ],
+     "tests": 8
     }
    ]
   },

@@ -1,0 +1,217 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04080b"><title>SENDA · Sin red</title>
+<meta name="description" content="Qué hace un móvil sin Internet, cobertura ni SIM: recibir y retirar alertas oficiales firmadas, pedir ayuda, hacer de relé, durar días y dibujar el mapa del apagón. Piezas vivas con el núcleo real.">
+<link rel="icon" href="/senda/icon.svg"><link rel="stylesheet" href="/senda/fonts/fonts.css">
+<script type="module" src="/senda/app-chrome.mjs"></script>
+<style>
+:root{--bg:#04080b;--ink:#eef3f4;--mute:#93a7b1;--line:#1b2a34;--panel:#0a1319;--ember:#ff7756;--mint:#34d399;--sky:#91d7e8;--sun:#fbbf24;--rose:#ff5b6e}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--sky)}
+.wrap{width:min(1180px,100% - 32px);margin:0 auto}
+.hero{position:relative;min-height:96svh;display:flex;align-items:flex-end;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 26s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.14) translate(-1.5%,-1%)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,8,11,.25) 0%,rgba(4,8,11,.55) 45%,#04080b 100%)}
+.hero .wrap{position:relative;z-index:2;padding:0 0 13vh}
+.kick{color:var(--mute);font-size:15px;margin:0 0 14px}
+h1{font-size:clamp(38px,6vw,82px);line-height:1.02;letter-spacing:-.035em;font-weight:650;margin:0 0 18px;max-width:15ch}
+.lede{font-size:clamp(18px,2vw,23px);color:#c9d6dc;max-width:52ch;margin:0}
+.credit{position:absolute;right:12px;bottom:10px;z-index:2;font-size:11px;color:rgba(238,243,244,.6)}.credit a{color:inherit}
+section.ch{padding:15vh 0;border-top:1px solid var(--line)}
+.num{font:500 14px "IBM Plex Mono",ui-monospace,monospace;color:var(--mute);margin:0 0 10px}
+h2{font-size:clamp(30px,4.2vw,56px);line-height:1.06;letter-spacing:-.03em;font-weight:620;margin:0 0 16px;max-width:20ch}
+.plain{font-size:clamp(17px,1.6vw,20px);color:#c4d1d7;max-width:60ch}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:34px}
+@media (max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative}
+.stage canvas{display:block;width:100%;touch-action:manipulation}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);align-items:center}
+.ctrl button{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:0 14px;border-radius:7px;border:1px solid #2a3c48;background:#0e1a21;color:var(--ink);cursor:pointer}
+.ctrl button.pri{background:#fff;color:#04080b;border-color:#fff}.ctrl button.on{border-color:var(--sky);color:var(--sky)}
+.ctrl label{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.ctrl input[type=range]{width:160px;accent-color:var(--ember)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.read div{background:var(--panel);padding:12px}.read b{display:block;font:600 22px "IBM Plex Mono",monospace;letter-spacing:-.02em}.read span{font-size:12.5px;color:var(--mute)}
+.truth{display:inline-flex;gap:7px;align-items:baseline;font-size:13px;color:var(--mute);margin-top:12px}.truth i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none;transform:translateY(1px)}
+.t-real i{background:var(--mint)}.t-calc i{background:var(--sky)}.t-sim i{background:var(--sun)}
+.side p{margin:0 0 14px;color:#c4d1d7}.side b{color:var(--ink)}
+details.sci{margin-top:16px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#071016}
+details.sci summary{cursor:pointer;font-weight:600;color:var(--sky)}
+details.sci .f{overflow-x:auto;font:500 14px "IBM Plex Mono",monospace;color:#dfe9ec;margin:10px 0;white-space:nowrap}
+details.sci p{font-size:14.5px;color:#aebec6;margin:8px 0}
+.bars{padding:18px}.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:10px 0;font-size:14px}
+.bar em{font-style:normal;color:var(--mute)}.bar .tr{height:22px;background:#0f1d25;border-radius:4px;overflow:hidden;position:relative}
+.bar .tr i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.bar b{font:600 15px "IBM Plex Mono",monospace;text-align:right}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:34px}
+@media (max-width:760px){.shots{grid-template-columns:minmax(0,1fr)}}
+.shots figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}.shots img{width:100%;display:block;aspect-ratio:9/16;object-fit:cover;object-position:top}
+.shots figcaption{padding:10px 12px;font-size:13.5px;color:#b9c8cf}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.cta a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:8px;text-decoration:none;font-weight:600}.cta a.pri{background:#fff;color:#04080b}.cta a.gh{border:1px solid #2a3c48;color:var(--ink)}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}.rv.in{opacity:1;transform:none}
+footer{padding:60px 0 80px;color:var(--mute);font-size:13.5px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.hero img{animation:none}.rv{opacity:1;transform:none;transition:none}.bar .tr i{transition:none}}
+</style>
+<style>
+.caps{list-style:none;margin:0;padding:0}.caps li{display:grid;grid-template-columns:1.4em minmax(0,1fr);gap:10px;padding:14px 16px;border-top:1px solid var(--line)}
+.caps li:first-child{border-top:0}.caps .ok{color:var(--mint)}.caps .no{color:var(--sun)}.caps small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line)}
+.phone{background:var(--panel);padding:14px;min-height:190px;font-size:14px}.phone h3{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:600}
+.phone .st{font-weight:650;font-size:15px}.phone .st.ok{color:var(--mint)}.phone .st.bad{color:var(--rose)}.phone .st.warn{color:var(--sun)}.phone .st.mute{color:var(--mute)}
+.phone p{margin:6px 0;color:#c4d1d7}.phone .cv{font-size:12.5px;color:var(--mute)}
+@media (max-width:760px){.phones{grid-template-columns:minmax(0,1fr)}}
+.log{font:500 12.5px "IBM Plex Mono",monospace;color:#b8c7ce;padding:10px 14px;border-top:1px solid var(--line);max-height:140px;overflow:auto;white-space:pre-wrap}
+.qr{background:#fff;border-radius:6px;padding:6px;width:150px}.qr svg{width:100%;height:auto;display:block}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px;border-top:1px solid var(--line)}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.form input{font:500 15px "IBM Plex Mono",monospace;background:#071016;border:1px solid #2a3c48;color:var(--ink);border-radius:6px;padding:8px;min-width:0}
+.strip{padding:14px}.strip .row{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-size:13px;color:var(--mute)}
+.strip .cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px}.strip .cells i{height:18px;background:#10202a;border-radius:1px}.strip .cells i.a{background:var(--mint)}.strip .cells i.x{background:var(--rose)}
+</style>
+</head><body>
+<header class="hero">
+  <img src="/senda/fotos/dana-coches.jpg" alt="Cientos de coches destrozados junto al río Turia tras la DANA de Valencia (2024)">
+  <div class="wrap">
+    <p class="kick">Sin Internet · sin cobertura · sin SIM</p>
+    <h1>Cuando caen las antenas, el móvil sigue sirviendo.</h1>
+    <p class="lede">Recibe y comprueba alertas oficiales, pide ayuda, lleva mensajes de otros y aguanta días esperando a los suyos. Sin servidor. Y sin fingir lo que no sabe.</p>
+  </div>
+  <p class="credit">Foto: Ellywa · <a href="https://commons.wikimedia.org/wiki/File:Damaged_cars_after_October_2024_Spain_floods.jpg">CC BY-SA 4.0</a></p>
+</header>
+
+<section class="ch" id="c1"><div class="wrap">
+  <p class="num">01 · Tu móvil, ahora</p>
+  <h2 class="rv">No es un pisapapeles.</h2>
+  <p class="plain rv">Esta lista sale de lo que tu navegador dice que tiene este móvil: Bluetooth, micrófono, cámara y espacio libre. Cada capacidad dice qué necesita. Si falta algo, lo dice en vez de prometerlo.</p>
+  <div class="split">
+    <div class="stage rv"><ul class="caps" id="caps"><li><span>…</span><span>Comprobando este dispositivo</span></li></ul></div>
+    <div class="side rv">
+      <p><b>Recibir</b> alertas oficiales y comprobar que son auténticas. <b>Pedir ayuda</b>, que llegará a quien esté cerca y la lleve. <b>Hacer de relé</b> y <b>de portador</b> para otros. <b>Esperar</b> a tu familia gastando poca batería.</p>
+      <p class="truth t-calc"><i></i>Calculado por <code>rendezvous.mjs · offlineCapabilities</code> con el estado declarado del navegador</p>
+      <details class="sci"><summary>Ciencia y límites</summary><p>Desde una web no se puede emitir un anuncio Bluetooth (solo actuar como central): emitir por Bluetooth es cosa de la app Android. El sonido y el QR sí funcionan desde aquí. Las claves de organismos de verdad se cargan antes de la emergencia; en esta página solo hay una clave de simulacro.</p></details>
+    </div>
+  </div>
+</div></section>
+
+<section class="ch" id="c2"><div class="wrap">
+  <p class="num">02 · La alerta</p>
+  <h2 class="rv">Una alerta oficial que viaja de móvil a móvil.</h2>
+  <p class="plain rv">El organismo firma la alerta. Tu móvil la comprueba con una clave guardada antes, sin red. Si la retiran, la retirada también va firmada: nadie puede tumbar una alerta real con una falsa, ni colar una alerta falsa.</p>
+  <div class="split">
+    <div class="stage rv">
+      <div class="phones">
+        <div class="phone" id="p0"><h3>Organismo (simulacro)</h3><p class="st mute">Clave generada en este navegador</p></div>
+        <div class="phone" id="p1"><h3>Móvil A</h3><p class="st mute">Sin alertas</p></div>
+        <div class="phone" id="p2"><h3>Móvil B · sin cruzarse con nadie</h3><p class="st mute">Sin alertas</p></div>
+      </div>
+      <div class="ctrl">
+        <button class="pri" id="a-issue">Emitir alerta</button><button id="a-pass">A se cruza con B</button><button id="a-retract">Retirarla</button><button id="a-forge">Retirada falsa</button><button id="a-time">Pasan 3 h</button><button id="a-reset">Reiniciar</button>
+      </div>
+      <div class="read"><div><b id="r-bytes">—</b><span>bytes por alerta</span></div><div><b id="r-verify">—</b><span>última comprobación</span></div><div><b id="r-clock">+0 min</b><span>tiempo simulado</span></div></div>
+      <div class="log" id="a-log" aria-live="polite"></div>
+    </div>
+    <div class="side rv">
+      <p>Prueba la secuencia: <b>emitir</b>, que se crucen, <b>retirarla</b> y luego <b>pasan 3 h</b>. El móvil B nunca recibe la retirada, y aun así deja de mostrar la alerta al caducar. Es la cota que evita la falsa seguridad.</p>
+      <div class="qr" id="a-qr" hidden></div>
+      <p class="truth t-sim"><i></i>Simulacro: clave y texto inventados; criptografía real (ECDSA P-256)</p>
+      <details class="sci"><summary>Ciencia: OAL1 y sus cinco garantías</summary>
+        <p>Trama: cabecera 39 B + texto ≤ 120 B + firma 64 B ≤ 223 B. Cabe en un anuncio extendido de Bluetooth 5 según la especificación (no medido aquí), en un QR o en el módem acústico.</p>
+        <p>G1 solo claves ancladas · G2 lápida: con la retirada ya no se acepta ni se reenvía · G3 el tráfico de seguridad va primero · G4 caducidad ≤ 6 h · G5 reloj de suelo: la hora nunca retrocede por debajo de lo ya visto. Módulo <code>offline-alert.mjs</code>, 12 pruebas.</p>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section class="ch" id="c3"><div class="wrap">
+  <p class="num">03 · La carrera</p>
+  <h2 class="rv">La retirada contra el reloj.</h2>
+  <p class="plain rv">Si una alerta se difunde de mano en mano, su retirada va detrás. Con la misma velocidad nunca la alcanza: hay que sembrarla en más puntos a la vez. Cada punto es un móvil que se cruza con otros al azar.</p>
+  <div class="split">
+    <div class="stage rv"><canvas id="race" width="900" height="420" aria-label="Simulación de la difusión de una alerta y su retirada entre 200 móviles"></canvas>
+      <div class="ctrl"><label>Puntos de siembra <input type="range" id="k" min="1" max="20" value="1"><b id="kv">1</b></label><label>Contactos por móvil y hora <input type="range" id="beta" min="1" max="6" value="2"><b id="bv">2</b></label><button class="pri" id="race-run">Simular</button></div>
+      <div class="read"><div><b id="r-half">—</b><span>hasta que la mitad tiene la retirada</span></div><div><b id="r-pred">—</b><span>predicción (1/β)·ln((N−k)/k)</span></div><div><b id="r-stale">—</b><span>móviles que vieron vigente una alerta ya retirada</span></div></div>
+    </div>
+    <div class="side rv">
+      <p><b>Verde</b>: tiene la retirada. <b>Rosa</b>: muestra como vigente una alerta que ya se retiró. <b>Ámbar</b>: tiene la alerta antes de su retirada. Animación acelerada: 8 horas en unos 10 segundos.</p>
+      <p class="truth t-sim"><i></i>Escenario inventado (200 móviles, contactos al azar); cálculo con <code>offline-alert-sim.mjs</code></p>
+      <details class="sci"><summary>Ciencia: modelo SI y viaje más temprano</summary>
+        <p>Con prioridad de seguridad y lápida, la retirada llega a cada móvil en su viaje más temprano por el grafo temporal de contactos, el mínimo físico. Comprobado en 60 de 60 trazas contra un cálculo independiente.</p>
+        <p class="f">t½(k) = (1/β) · ln((N − k)/k)</p>
+        <p>Con 100 simulaciones (β = 2/h, N = 200): k = 1, 5 y 20 predicen 159, 110 y 66 min y la simulación da 175, 113 y 66. Con una sola semilla el arranque es aleatorio y va más lento. Que más semillas nunca retrasan la retirada es un teorema.</p>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section class="ch" id="c4"><div class="wrap">
+  <p class="num">04 · Días, no horas</p>
+  <h2 class="rv">Citas a ciegas con tu familia.</h2>
+  <p class="plain rv">Escuchar siempre agota el móvil. Dos móviles emparejados calculan, sin hablar, los mismos instantes secretos en los que escuchar. Se encuentran seguro, y quien no tenga la clave no puede saber cuándo escuchan.</p>
+  <div class="split">
+    <div class="stage rv">
+      <div class="strip" id="strip"></div>
+      <div class="form">
+        <label>Hueco (s)<input id="f-slot" type="number" min="0.2" step="0.1" value="2"></label>
+        <label>Huecos por ventana (W)<input id="f-w" type="number" min="2" step="1" value="60"></label>
+        <label>Deriva del reloj (ppm)<input id="f-ppm" type="number" min="0" step="1" placeholder="medida o de la ficha"></label>
+        <label>Horas sin ajustar la hora<input id="f-h" type="number" min="0" step="1" value="24"></label>
+      </div>
+      <div class="read"><div><b id="o-duty">—</b><span>del tiempo escuchando</span></div><div><b id="o-lat">—</b><span>espera máxima hasta la cita</span></div><div><b id="o-guard">—</b><span>margen de guarda</span></div></div>
+      <div class="form">
+        <label>Batería (Wh)<input id="b-wh" type="number" min="0" step="0.1" placeholder="de tu móvil"></label>
+        <label>Reposo (W, medido)<input id="b-base" type="number" min="0" step="0.001"></label>
+        <label>Escuchando (W, medido)<input id="b-listen" type="number" min="0" step="0.001"></label>
+      </div>
+      <div class="read"><div><b id="o-auto">—</b><span>autonomía con citas</span></div><div><b id="o-always">—</b><span>escuchando siempre</span></div></div>
+    </div>
+    <div class="side rv">
+      <p>La fila de arriba son tus huecos de escucha y los de tu hermano: son los mismos. La de abajo, los de un desconocido sin la clave. La autonomía <b>solo</b> se calcula cuando introduces consumos medidos en tu móvil. No inventamos miliamperios.</p>
+      <p class="truth t-calc"><i></i>Calculado por <code>rendezvous.mjs</code> con HMAC-SHA-256 real</p>
+      <details class="sci"><summary>Ciencia: garantía y consumo</summary>
+        <p class="f">hueco_w = HMAC(k, w) mod W · espera ≤ 2·W·hueco · consumo = (hueco + 2g)/(W·hueco)</p>
+        <p class="f">g(t) = desfase inicial + 2 · deriva · t</p>
+        <p>Desplazamiento sin sesgo por muestreo por rechazo. Para desconocidos se usa Disco (dos primos): peor caso p·q huecos por el teorema chino del resto, comprobado por fuerza bruta. Es la idea de TRANSEC de las radios militares aplicada al tiempo de escucha.</p>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section class="ch" id="c5"><div class="wrap">
+  <p class="num">05 · El mapa del apagón</p>
+  <h2 class="rv">Saber qué vías están caídas sin preguntar a la operadora.</h2>
+  <p class="plain rv">Cada «le ha llegado» demuestra que su camino funcionaba. Las pérdidas apuntan a lo que está caído. Con eso se dibuja dónde está incomunicada la gente, que es justo lo que Protección Civil necesita para mandar repetidores.</p>
+  <div class="split">
+    <div class="stage rv"><canvas id="tomo" width="900" height="380" aria-label="Mapa de tramos de comunicación con su estado inferido"></canvas>
+      <div class="ctrl"><button class="pri" id="t-run">Enviar 30 mensajes</button><button id="t-new">Otro apagón</button><label><input type="checkbox" id="t-truth"> Ver la verdad</label></div>
+      <div class="read"><div><b id="t-up">—</b><span>tramos demostrados operativos</span></div><div><b id="t-down">—</b><span>probablemente caídos</span></div><div><b id="t-amb">—</b><span>ambiguos o inciertos</span></div></div>
+    </div>
+    <div class="side rv">
+      <p><b>Verde</b>: demostrado operativo por un acuse. <b>Rosa</b>: probablemente caído (≥ 90 %). <b>Gris</b>: no se sabe o no se puede separar de otro. Nunca sale verde sin prueba.</p>
+      <p class="truth t-sim"><i></i>Escenario inventado; inferencia con <code>outage-tomography.mjs</code></p>
+      <details class="sci"><summary>Ciencia: tomografía con pruebas</summary>
+        <p class="f">P(caído | pérdidas) ∝ Σ_estados π^d (1−π)^(m−d) · Π_pérdidas [1 si algún tramo caído; ε si no]</p>
+        <p>Enumeración exacta hasta 18 tramos inciertos. Los tramos con la misma firma de incidencia se publican como grupo ambiguo. Estudio declarado de 1000 ventanas: precisión 1,00 y sensibilidad 0,97, frente a 0,65 / 1,00 de la regla de la mayoría; 0 falsos operativos. Para publicarlo: privacidad diferencial (Laplace).</p>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section class="ch" id="c6"><div class="wrap">
+  <p class="num">06 · Promesas que se comprueban</p>
+  <h2 class="rv">Si promete el 95 %, que cumpla el 95 %.</h2>
+  <p class="plain rv">Calcular bien no basta. SENDA apunta cada promesa («llegará antes de una hora con un 95 %»), la compara con lo que pasó y, si promete de más, se vuelve más prudente por sí solo.</p>
+  <div class="split">
+    <div class="stage rv"><div class="bars" id="pbars"><p style="color:var(--mute);margin:0">Pulsa «Comprobar» para enviar 400 mensajes simulados por tres vías que son peores de lo declarado.</p></div>
+      <div class="ctrl"><button class="pri" id="p-run">Comprobar</button></div></div>
+    <div class="side rv">
+      <p>Sin comprobarse, el sistema promete un 96 % y cumple bastante menos: eso es falsa seguridad. Con acuses y auditor, cumple lo prometido. El precio es enviar más fragmentos por mensaje, y también lo mostramos.</p>
+      <p class="truth t-sim"><i></i>Escenario inventado; cálculo con <code>assurance-loop.mjs</code></p>
+      <details class="sci"><summary>Ciencia: auditor de promesas</summary><p>Plan con el cuantil inferior creíble del posterior Beta de cada vía y el DP exacto de redundancia con plazo. Auditoría con intervalo de Wilson y test binomial exacto: ante infracobertura sube la credibilidad (0,9 → 0,95 → 0,99) y lo deja escrito.</p></details>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">Página con piezas vivas. La criptografía es real; las redes de móviles, los apagones y las vías son simulaciones calculadas con el código de SENDA y lo dicen. No es un ensayo de campo: falta medir el alcance real de Bluetooth y sonido, y la batería en móviles concretos.</div></footer>
+<script type="module" src="/senda/sinred.mjs"></script>
+</body></html>

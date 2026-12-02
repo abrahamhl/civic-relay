@@ -39,6 +39,13 @@ Prompt de trabajo: `docs/prompts/SONNET_SENDA_APP_2026-11-23.md`. Marcar `[x]` s
 - [ ] Dashcam de uso real (2026-12-01, PR de esta sesión): grabación por segmentos escritos en disco mientras se graba (antes todo el viaje en RAM), marcas ⚑ con archivo y segundo, micro con nivel dBFS sin calibrar en la caja negra, pantalla completa con 4 botones y raíl lateral en horizontal. Probado en Chromium (vertical y horizontal); falta en el coche
 - [ ] Comparar SENDA con Waze (2026-12-01): botón «Waze avisó» (anotación manual del conductor) + informe `senda-vs-waze-*.json` al guardar la caja negra (`packages/senda/src/waze-compare.mjs`, 6/6 pruebas). Es comparación de un viaje, no tasa de acierto; falta repetir en muchos viajes
 
+## 2e · Sin red (petición del fundador, 2026-12-02)
+- [ ] Alertas oficiales OAL1 de móvil a móvil con retirada firmada, lápida, caducidad y reloj de suelo (`offline-alert.mjs`); falta emitir y escuchar por BLE 5 extendido en la app Android y anclar la clave de un organismo con convenio
+- [ ] Citas a ciegas por pareja + Disco (`rendezvous.mjs`); falta medir batería y deriva del reloj en móviles reales y ajustar la hora en cada encuentro
+- [ ] Mapa del apagón por acuses (`outage-tomography.mjs`); falta alimentarlo con acuses reales de campo
+- [ ] Auditor de promesas en la entrega (`assurance-loop.mjs`); falta conectarlo a la pantalla de mensajes
+- [ ] Pantalla `/senda/sinred` (PR de esta sesión; E2E 28/28)
+
 ## 3 · Validación física real (prioridad)
 - [ ] Pruebas guiadas en la app: baliza BLE, sonido, pasarela de un desconocido, DTN/.senda, arranque en coche, barrido Wi-Fi
 - [ ] Resultado en JSON firmado → `evidence/field/AAAA-MM-DD/` → validador
