@@ -1509,9 +1509,10 @@
      ],
      "testFiles": [
       "senda/courier-ack.test.mjs",
-      "senda/courier.test.mjs"
+      "senda/courier.test.mjs",
+      "senda/rendezvous.test.mjs"
      ],
-     "tests": 14
+     "tests": 22
     },
     {
      "module": "hazard-reports",
@@ -2549,9 +2550,10 @@
      ],
      "testFiles": [
       "senda/courier-ack.test.mjs",
-      "senda/courier.test.mjs"
+      "senda/courier.test.mjs",
+      "senda/rendezvous.test.mjs"
      ],
-     "tests": 14
+     "tests": 22
     },
     {
      "module": "delivery-state",
@@ -2798,9 +2800,10 @@
      ],
      "testFiles": [
       "senda/courier-ack.test.mjs",
-      "senda/courier.test.mjs"
+      "senda/courier.test.mjs",
+      "senda/rendezvous.test.mjs"
      ],
-     "tests": 14
+     "tests": 22
     }
    ]
   },
