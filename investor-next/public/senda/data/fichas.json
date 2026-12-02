@@ -483,9 +483,10 @@
      "science": "Separa estrictamente hechos OBSERVADOS, ejecuciones SIMULADAS, salidas PREDICHAS, parámetros HIPÓTESIS y fuentes NO VERIFICADAS. Impide que una simulación o reporte ciudadano no anclado genere avisos públicos o autoridad institucional.",
      "bases": [],
      "testFiles": [
+      "senda/audit-fusion-source-auth.test.mjs",
       "senda/evidence-routing-contract.test.mjs"
      ],
-     "tests": 6
+     "tests": 12
     },
     {
      "module": "hazard-reports",
@@ -3972,7 +3973,7 @@
       "senda/audit-fusion-source-auth.test.mjs",
       "senda/fusion-abstention.test.mjs"
      ],
-     "tests": 7
+     "tests": 10
     },
     {
      "module": "evidence-contract",
@@ -3981,9 +3982,10 @@
      "science": "Separa estrictamente hechos OBSERVADOS, ejecuciones SIMULADAS, salidas PREDICHAS, parámetros HIPÓTESIS y fuentes NO VERIFICADAS. Impide que una simulación o reporte ciudadano no anclado genere avisos públicos o autoridad institucional.",
      "bases": [],
      "testFiles": [
+      "senda/audit-fusion-source-auth.test.mjs",
       "senda/evidence-routing-contract.test.mjs"
      ],
-     "tests": 6
+     "tests": 12
     },
     {
      "module": "failure-domain-cuts",
