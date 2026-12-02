@@ -1,9 +1,9 @@
-# SENDA · handoff (2026-12-02T20:53Z · commit `71ff529` · `feat/ux-guided-app`)
+# SENDA · handoff (2026-12-02T21:52Z · `master` `e2563e8` · PR #146 fusionada)
 
 ## Estado de esta sesión
-- **Rama:** `feat/ux-guided-app`, commit local `71ff529` (más un commit de registro).
-- **Base remota:** `origin/master = 224bc49` (PR #145). La rama está **1 231 commits por detrás**; el merge directo tiene **11 conflictos** en docs/web (ver `git merge-tree`), no resueltos aquí.
-- **Árbol:** limpio tras commit. Sin push todavía en el momento de escribir esta primera versión del handoff.
+- **Rama:** `master`, commit `e2563e8` (merge de la PR #146).
+- **Base remota:** `origin/master = e2563e8`. La rama `feat/ux-guided-app` se reconcilió con `origin/master` (36 conflictos resueltos) y se fusionó.
+- **CI:** 22/22 checks en verde (núcleo, relé, web, Android, seguridad, navegador, 4G/axe).
 
 ## Hecho y probado (unitario/local)
 - **Custodia durable:** `CUSTODY` ya no se rebaja a `NO_PATH`/`QUEUED_PATH` al perder ruta (`CUSTODY_IS_DURABLE`).
@@ -13,20 +13,19 @@
 - **CLA:** estados separados (`SUPPORTED`…`REMOTE_CONFIRMED`); `send()` no puede declarar entrega remota; adaptadores sin sonda real fallan cerrado.
 - **SVBE v1 / RFC-0001:** cabecera 54 B + carga + CRC-32, validador fail-closed y compatibilidad con sobre v2 sin reescribirlo.
 - **SSE:** `maxSseBufferBytes` y `sseBacklogged`; cliente lento se corta.
-- **Paridad web:** `sync-web` 246+5 módulos; SW v69 precarga los módulos nuevos; snapshots de command-center regenerados.
+- **Paridad web:** `sync-web` 263 módulos; SW v79 precarga los módulos nuevos y 112/europa; snapshots de command-center regenerados.
 
 ## Verificación ejecutada (Node 22.23.5 portátil en `/tmp`)
-- Núcleo: **1395 tests, 1394 pass, 0 fail, 1 skip** (153 s).
-- `packages/core` 26/26 · `senda-pci` 13/13 · `senda-relay` 17/17 · `command-center` 52/52 · `senda-live` 130/130 · `investor-next` 185/185.
+- Núcleo: **1555 tests, 1553 pass, 0 fail, 2 skip**.
+- `packages/core` 31/31 · `senda-pci` 13/13 · `senda-relay` 22/22 · `command-center` 59/59 · `senda-live` 154/154 · `investor-next` 198/198.
 - `prove.mjs` 21/21 · `claims-lint` PASS.
 - Node base del entorno: 20.19.2; `senda-live` exige `node:sqlite` (`engines >=22.13`). La CI usa 22/24.
 
 ## Pendiente real
-1. **Publicar:** push de `feat/ux-guided-app`; el merge a master exige resolver 11 conflictos y revisar 1 231 commits ajenos.
-2. **Campo:** ninguna medición BLE/Wi-Fi Direct/acústica/LoRa/satélite. Falta hardware Android y dos procesos aislados sin Internet.
-3. Calibrar las ventanas epistémicas (2/15/24 min) con evidencia real.
-4. Revisar el SSE bajo clientes lentos reales y la integración de `route-class` en las pantallas.
-5. No hay certificación, convenio 112 ni validación independiente.
+1. **Campo:** ninguna medición BLE/Wi-Fi Direct/acústica/LoRa/satélite. Falta hardware Android y dos procesos aislados sin Internet.
+2. Calibrar las ventanas epistémicas (2/15/24 min) con evidencia real.
+3. Revisar el SSE bajo clientes lentos reales y la integración de `route-class` en las pantallas.
+4. No hay certificación, convenio 112 ni validación independiente.
 
 ## Reglas que siguen mandando
 `CLAUDE.md`: nada inventado; simulación rotulada; sin fuente → `null`/«no medido»; `prove.mjs` y `claims-lint` antes de publicar; cada cifra con origen.
