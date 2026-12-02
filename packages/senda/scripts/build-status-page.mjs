@@ -52,7 +52,7 @@ h1{font-size:34px;margin:0 0 6px}h2{margin:34px 0 10px}a{color:var(--i)}.m{color
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid var(--l);padding:9px 6px;text-align:left;vertical-align:top}.ok{color:var(--e);font-weight:800}.ko{color:#ff5b6e;font-weight:800}
 .card{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:16px;margin:12px 0}ul.t{columns:2;font-size:14px;color:var(--m)}@media(max-width:700px){ul.t{columns:1}}
 .btn{display:inline-block;background:var(--c);color:#140804;font-weight:800;padding:10px 16px;border-radius:12px;text-decoration:none}
-</style></head><body><main>
+</style><script type="module" src="/senda/app-chrome.mjs"></script></head><body><main>
 <p class="m">SENDA · Sistema de Enrutamiento de Emergencia por canales alternativos</p>
 <h1>Verificación técnica</h1>
 <p class="m">Generado automáticamente desde las pruebas el ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · commit <code>${sha}</code>. Reprodúcelo tú mismo con los comandos del final.</p>

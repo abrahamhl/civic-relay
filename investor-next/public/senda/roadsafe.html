@@ -98,16 +98,16 @@ svg text{font:12px Inter,system-ui,sans-serif}
  <div class="g2">
   <div class="card"><h2 data-t="oMap">Esquema del incidente</h2><svg id="o-map" viewBox="0 0 640 240" role="img" aria-label="Esquema de la vía con el incidente"></svg>
    <div class="kv" id="o-kv"></div></div>
-  <div class="card"><h2 data-t="oProv">Procedencia y confianza</h2><div class="tw"><table id="o-prov"><thead><tr><th data-t="thSource">Fuente</th><th data-t="thRoot">Raíz causal</th><th>Δ log-odds</th></tr></thead><tbody></tbody></table></div><p class="m" style="font-size:13px" id="o-conf"></p></div>
+  <div class="card"><h2 data-t="oProv">Procedencia y confianza</h2><div class="tw" tabindex="0"><table id="o-prov"><thead><tr><th data-t="thSource">Fuente</th><th data-t="thRoot">Raíz causal</th><th>Δ log-odds</th></tr></thead><tbody></tbody></table></div><p class="m" style="font-size:13px" id="o-conf"></p></div>
  </div>
  <div class="g2">
-  <div class="card"><h2 data-t="oSvc">Servicios solicitados</h2><div class="tw"><table id="o-svc"><thead><tr><th data-t="thSvc">Servicio</th><th data-t="thState">Estado</th><th data-t="thRef">Referencia</th><th data-t="thFlags">Marcas</th></tr></thead><tbody></tbody></table></div>
-   <h3 style="margin-top:12px" data-t="oChan">Canales y entrega</h3><div class="tw"><table id="o-chan"><thead><tr><th>Canal</th><th data-t="thUsable">Uso</th><th data-t="thWhy">Motivo / P inferior</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="card"><h2 data-t="oSvc">Servicios solicitados</h2><div class="tw" tabindex="0"><table id="o-svc"><thead><tr><th data-t="thSvc">Servicio</th><th data-t="thState">Estado</th><th data-t="thRef">Referencia</th><th data-t="thFlags">Marcas</th></tr></thead><tbody></tbody></table></div>
+   <h3 style="margin-top:12px" data-t="oChan">Canales y entrega</h3><div class="tw" tabindex="0"><table id="o-chan"><thead><tr><th>Canal</th><th data-t="thUsable">Uso</th><th data-t="thWhy">Motivo / P inferior</th></tr></thead><tbody></tbody></table></div></div>
   <div class="card"><h2 data-t="oTl">Cronología auditada</h2><ul class="tl" id="o-tl"></ul><p class="m" style="font-size:12px" id="o-audit"></p></div>
  </div>
 
  <div class="g2">
-  <div class="card"><h2 data-t="oPrio">Priorización de incidentes (ejercicio)</h2><div class="tw"><table id="o-prio"><thead><tr><th>#</th><th>Incidente</th><th data-t="thTier">Nivel</th><th data-t="thWhy2">Por qué</th></tr></thead><tbody></tbody></table></div>
+  <div class="card"><h2 data-t="oPrio">Priorización de incidentes (ejercicio)</h2><div class="tw" tabindex="0"><table id="o-prio"><thead><tr><th>#</th><th>Incidente</th><th data-t="thTier">Nivel</th><th data-t="thWhy2">Por qué</th></tr></thead><tbody></tbody></table></div>
    <p class="m" style="font-size:12px" data-t="oPrioNote">Orden de atención para coordinación; no sustituye la clasificación del 112. Índice relativo, no probabilidad.</p></div>
   <div class="card"><h2 data-t="oZone">Plan de señalización de la zona</h2>
    <label class="s"><span data-t="pMin">Minutos desde el incidente</span><input type="range" id="z-min" min="0" max="60" step="5" value="20"><output id="o-min">20</output></label>
@@ -120,7 +120,7 @@ svg text{font:12px Inter,system-ui,sans-serif}
    <label class="s"><span data-t="pV">Velocidad de impacto (km/h)</span><input type="range" id="ph-v" min="20" max="120" step="5" value="70"><output id="o-pv">70</output></label>
    <label class="s"><span data-t="pOff">Descentrado del golpe (m)</span><input type="range" id="ph-off" min="0" max="1" step="0.1" value="0.4"><output id="o-poff">0.4</output></label>
    <svg id="p-svg" viewBox="0 0 640 170" role="img" aria-label="Envolvente de peligro"></svg><div id="p-out" class="m" style="font-size:13px"></div></div>
-  <div class="card"><h2 data-t="rTitle">Servicios compartidos con autorización (ejercicio)</h2><div class="tw"><table id="r-tab"><thead><tr><th>Unidad</th><th data-t="thState">Estado</th><th data-t="thAge">Antigüedad</th></tr></thead><tbody></tbody></table></div><div id="r-out" class="m" style="font-size:13px"></div></div>
+  <div class="card"><h2 data-t="rTitle">Servicios compartidos con autorización (ejercicio)</h2><div class="tw" tabindex="0"><table id="r-tab"><thead><tr><th>Unidad</th><th data-t="thState">Estado</th><th data-t="thAge">Antigüedad</th></tr></thead><tbody></tbody></table></div><div id="r-out" class="m" style="font-size:13px"></div></div>
  </div>
 </section>
 
@@ -145,7 +145,7 @@ svg text{font:12px Inter,system-ui,sans-serif}
 
  <div class="card" style="margin-top:14px"><h2 data-t="sCirc">Probabilidad simulada por circunstancia (A sin aviso · D SENDA)</h2>
   <div class="row"><button id="s-circ" data-t="sCircRun">Calcular ranking (N=800 por fila)</button></div>
-  <div class="tw"><table id="s-circ-t"><thead><tr><th data-t="thCirc">Circunstancia</th><th>P(A)</th><th>×</th><th>P(D)</th><th data-t="thSev">Impacto p95</th></tr></thead><tbody></tbody></table></div>
+  <div class="tw" tabindex="0"><table id="s-circ-t"><thead><tr><th data-t="thCirc">Circunstancia</th><th>P(A)</th><th>×</th><th>P(D)</th><th data-t="thSev">Impacto p95</th></tr></thead><tbody></tbody></table></div>
   <p class="m" style="font-size:12px" data-t="sCircNote">Ordena circunstancias con parámetros declarados; no son tasas reales. La velocidad en este modelo actúa sobre la gravedad (p95), no sobre la probabilidad.</p></div>
 
  <div class="card" style="margin-top:14px"><h2 data-t="mTitle">Modelo de gravedad ajustado (5 países, datos oficiales 2024)</h2>
@@ -171,7 +171,7 @@ svg text{font:12px Inter,system-ui,sans-serif}
    <div class="row"><button id="v-ann" class="p" data-t="vAnnRun">Simular aproximación a 90 km/h</button><select id="v-lang" aria-label="idioma de voz"><option>es</option><option>en</option><option>nl</option><option>de</option><option>fr</option></select></div>
    <ul class="tl" id="v-ann-out"></ul></div>
  </div>
- <div class="card" style="margin-top:14px"><h2 data-t="vDet">Detección de accidente: ¿choque o falsa alarma?</h2><div class="row"><button id="v-det" data-t="vDetRun">Probar 10 casos (trazas sintéticas)</button></div><div class="tw"><table id="v-det-t"><thead><tr><th data-t="thCase">Caso</th><th data-t="thTruth">Realidad</th><th data-t="thDec">Decisión</th><th>P</th></tr></thead><tbody></tbody></table></div><p class="m" style="font-size:12px" data-t="vDetNote">Trazas SINTÉTICAS: verifican la lógica (evidencia física y de contexto, cuenta atrás humana, nunca llamada automática), no la precisión real. Configuración de ejemplo sin calibrar.</p></div>
+ <div class="card" style="margin-top:14px"><h2 data-t="vDet">Detección de accidente: ¿choque o falsa alarma?</h2><div class="row"><button id="v-det" data-t="vDetRun">Probar 10 casos (trazas sintéticas)</button></div><div class="tw" tabindex="0"><table id="v-det-t"><thead><tr><th data-t="thCase">Caso</th><th data-t="thTruth">Realidad</th><th data-t="thDec">Decisión</th><th>P</th></tr></thead><tbody></tbody></table></div><p class="m" style="font-size:12px" data-t="vDetNote">Trazas SINTÉTICAS: verifican la lógica (evidencia física y de contexto, cuenta atrás humana, nunca llamada automática), no la precisión real. Configuración de ejemplo sin calibrar.</p></div>
  <div class="card" style="margin-top:14px"><h2 data-t="vTaxi">Taxi o grúa que llega: parada señalizada</h2><div class="row"><button id="v-taxi" data-t="vTaxiRun">Calcular plan de aproximación</button></div><div id="v-taxi-out" class="m" style="font-size:13px"></div></div>
 </section>
 <!-- ============================================================ CARRETERA (bus multicanal) -->
@@ -179,7 +179,7 @@ svg text{font:12px Inter,system-ui,sans-serif}
  <p class="m" data-t="kLead">La carretera como senda principal: un mismo aviso entra por cualquier fuente, se funde en una sola escena y sale por todos los canales autorizados, reforzado por familias de fallo independientes. Escenario de ejercicio sobre una vía de demostración.</p>
  <div class="row"><button id="k-run" class="p" data-t="kRun">Reproducir llegada del aviso por 4 canales</button></div>
  <div class="g2">
-  <div class="card"><h2 data-t="kBus">Avisos fusionados (bus)</h2><div class="tw"><table id="k-bus"><thead><tr><th data-t="thKind">Tipo</th><th data-t="thTrust">Confianza</th><th data-t="thRoots">Raíces</th><th data-t="thSources">Fuentes</th></tr></thead><tbody></tbody></table></div><ul class="tl" id="k-log"></ul></div>
+  <div class="card"><h2 data-t="kBus">Avisos fusionados (bus)</h2><div class="tw" tabindex="0"><table id="k-bus"><thead><tr><th data-t="thKind">Tipo</th><th data-t="thTrust">Confianza</th><th data-t="thRoots">Raíces</th><th data-t="thSources">Fuentes</th></tr></thead><tbody></tbody></table></div><ul class="tl" id="k-log"></ul></div>
   <div class="card"><h2 data-t="kFan">Difusión y refuerzo</h2>
    <div class="row" role="group" aria-label="autorizaciones">
     <label><input type="checkbox" id="k-a-sign" checked> <span data-t="kSign">Clave de firma (BLE)</span></label>
@@ -188,7 +188,7 @@ svg text{font:12px Inter,system-ui,sans-serif}
     <label><input type="checkbox" id="k-a-ctr"> <span data-t="kCtr">Centro de tráfico</span></label>
     <label><input type="checkbox" id="k-a-sms"> <span data-t="kSms">Consentimiento SMS</span></label>
    </div>
-   <div class="tw"><table id="k-fan"><thead><tr><th>Canal</th><th data-t="thFamily">Familia de fallo</th><th data-t="thUsable">Uso</th></tr></thead><tbody></tbody></table></div><div id="k-reinf" style="margin-top:8px"></div></div>
+   <div class="tw" tabindex="0"><table id="k-fan"><thead><tr><th>Canal</th><th data-t="thFamily">Familia de fallo</th><th data-t="thUsable">Uso</th></tr></thead><tbody></tbody></table></div><div id="k-reinf" style="margin-top:8px"></div></div>
  </div>
  <div class="g2">
   <div class="card" aria-live="polite"><h2 data-t="kHor">Lo que tienes por delante (horizonte)</h2><ul class="tl" id="k-hor"></ul><p class="m" style="font-size:12px" id="k-hor-meta"></p></div>
@@ -515,7 +515,7 @@ async function renderDataset() {
  try {
   const d = await (await fetch('/senda/data/roadsafe-dataset-summary-2024.json')).json();
   const f = (o) => (o ? `${o.or} [${o.ci.join('–')}]${o.significant ? ' *' : ''}` : '—');
-  $('#d-out').innerHTML = `<p>${d.total.toLocaleString()} ${esc(L('accidentes armonizados de fuentes oficiales', 'harmonised accidents from official sources', 'geharmoniseerde ongevallen uit officiële bronnen'))}.</p><div class="tw"><table><thead><tr><th></th><th>${esc(L('con víctimas', 'injury', 'letsel'))}</th><th>${esc(L('alcance', 'rear-end', 'kop/staart'))}</th><th>${esc(L('OR oscuridad', 'OR darkness', 'OR duisternis'))}</th><th>${esc(L('OR mojado', 'OR wet', 'OR nat'))}</th><th>${esc(L('OR interurbano', 'OR rural', 'OR buiten'))}</th><th>${esc(L('OR arcén', 'OR hard shoulder', 'OR vluchtstrook'))}</th></tr></thead><tbody>${Object.entries(d.perCountry).map(([c, v]) => `<tr><td><b>${c}</b></td><td>${v.injury.toLocaleString()}</td><td>${(v.profile.rearEnd.p * 100).toFixed(1)} %</td><td>${f(v.severityFactors.darkVsDay)}</td><td>${f(v.severityFactors.wetVsDry)}</td><td>${f(v.severityFactors.ruralVsUrban)}</td><td>${f(v.stoppedStudy?.hardShoulder?.orFatalVsRest)}</td></tr>`).join('')}</tbody></table></div><p style="font-size:12px">${esc(L('OR de desenlace mortal entre accidentes con víctimas (gravedad condicionada, sin exposición). * = significativo.', 'OR of fatal outcome among injury accidents (conditional severity, no exposure). * = significant.', 'OR van dodelijke afloop onder letselongevallen. * = significant.'))} Licencias: ${esc(Object.values(d.licenses).join(' · '))}</p>`;
+  $('#d-out').innerHTML = `<p>${d.total.toLocaleString()} ${esc(L('accidentes armonizados de fuentes oficiales', 'harmonised accidents from official sources', 'geharmoniseerde ongevallen uit officiële bronnen'))}.</p><div class="tw" tabindex="0"><table><thead><tr><th></th><th>${esc(L('con víctimas', 'injury', 'letsel'))}</th><th>${esc(L('alcance', 'rear-end', 'kop/staart'))}</th><th>${esc(L('OR oscuridad', 'OR darkness', 'OR duisternis'))}</th><th>${esc(L('OR mojado', 'OR wet', 'OR nat'))}</th><th>${esc(L('OR interurbano', 'OR rural', 'OR buiten'))}</th><th>${esc(L('OR arcén', 'OR hard shoulder', 'OR vluchtstrook'))}</th></tr></thead><tbody>${Object.entries(d.perCountry).map(([c, v]) => `<tr><td><b>${c}</b></td><td>${v.injury.toLocaleString()}</td><td>${(v.profile.rearEnd.p * 100).toFixed(1)} %</td><td>${f(v.severityFactors.darkVsDay)}</td><td>${f(v.severityFactors.wetVsDry)}</td><td>${f(v.severityFactors.ruralVsUrban)}</td><td>${f(v.stoppedStudy?.hardShoulder?.orFatalVsRest)}</td></tr>`).join('')}</tbody></table></div><p style="font-size:12px">${esc(L('OR de desenlace mortal entre accidentes con víctimas (gravedad condicionada, sin exposición). * = significativo.', 'OR of fatal outcome among injury accidents (conditional severity, no exposure). * = significant.', 'OR van dodelijke afloop onder letselongevallen. * = significant.'))} Licencias: ${esc(Object.values(d.licenses).join(' · '))}</p>`;
  } catch (e) { $('#d-out').textContent = 'No disponible sin conexión.'; }
 }
 
@@ -542,7 +542,7 @@ async function renderSeverity() {
  const top = SEV.coefficients.filter((c) => c.significant && !c.name.startsWith('c') && c.name !== 'intercept').sort((a, b) => b.or - a.or);
  $('#m-out').innerHTML = `<p style="font-size:16px">${esc(L('Si hay un accidente con víctimas en estas circunstancias, probabilidad de desenlace mortal', 'If an injury crash happens in these conditions, probability of a fatal outcome', 'Bij een letselongeval in deze omstandigheden, kans op dodelijke afloop'))}: <b>${(r.p * 100).toFixed(2)} %</b> <span class="m">(${esc(L('referencia urbana de día', 'urban daytime reference', 'stedelijk overdag'))}: ${(base.p * 100).toFixed(2)} %)</span></p>
   <p>AUC ${SEV.test.auc} · Brier ${SEV.test.brier} · ${esc(L('dejar un país fuera', 'leave one country out', 'één land weglaten'))}: ${SEV.leaveOneCountryOut.map((x) => `${x.heldOut} ${x.auc}`).join(', ')}</p>
-  <div class="tw"><table><thead><tr><th>${esc(L('Variable', 'Variable', 'Variabele'))}</th><th>${esc(L('OR ajustado', 'Adjusted OR', 'Gecorrigeerde OR'))} [IC 95 %]</th></tr></thead><tbody>${top.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.or} [${c.ci.join('–')}]</td></tr>`).join('')}</tbody></table></div>
+  <div class="tw" tabindex="0"><table><thead><tr><th>${esc(L('Variable', 'Variable', 'Variabele'))}</th><th>${esc(L('OR ajustado', 'Adjusted OR', 'Gecorrigeerde OR'))} [IC 95 %]</th></tr></thead><tbody>${top.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.or} [${c.ci.join('–')}]</td></tr>`).join('')}</tbody></table></div>
   <p style="font-size:12px">${esc(SEV.basis)}</p>`;
 }
 ['m-dark', 'm-unlit', 'm-rural', 'm-shoulder', 'm-hgv', 'm-late'].forEach((id) => $('#' + id).addEventListener('change', renderSeverity));
@@ -603,7 +603,7 @@ function renderV2v() {
 async function renderExposure() {
  try {
   const d = await (await fetch('/senda/data/roadsafe-exposure-gb-2024.json')).json();
-  $('#k-exp').innerHTML = `<div class="tw"><table><thead><tr><th>${esc(L('Categoría', 'Category', 'Categorie'))}</th><th>100 M veh-km</th><th>${esc(L('Con víctimas', 'Injury', 'Letsel'))}/100 M</th><th>${esc(L('Mortales', 'Fatal', 'Dodelijk'))}/100 M</th><th>${esc(L('Arcén', 'Hard shoulder', 'Vluchtstrook'))}/100 M</th></tr></thead><tbody>${d.byCategory.map((c) => `<tr><td>${esc(c.category)}</td><td>${c.exposure100MvehKm}</td><td>${c.injuryRate}</td><td>${c.fatalRate}</td><td>${c.hardShoulderRate}</td></tr>`).join('')}</tbody></table></div><p style="font-size:12px">${esc(d.basis)} · ${esc(L('asignados', 'assigned', 'toegewezen'))} ${d.assigned}, ${esc(L('sin tramo aforado', 'no counted link', 'zonder telpunt'))} ${d.unassigned}, ${esc(L('sin número de vía', 'no road number', 'zonder wegnummer'))} ${d.noRoad}: ${esc(L('tasas = cota inferior', 'rates = lower bound', 'cijfers = ondergrens'))}.</p>`;
+  $('#k-exp').innerHTML = `<div class="tw" tabindex="0"><table><thead><tr><th>${esc(L('Categoría', 'Category', 'Categorie'))}</th><th>100 M veh-km</th><th>${esc(L('Con víctimas', 'Injury', 'Letsel'))}/100 M</th><th>${esc(L('Mortales', 'Fatal', 'Dodelijk'))}/100 M</th><th>${esc(L('Arcén', 'Hard shoulder', 'Vluchtstrook'))}/100 M</th></tr></thead><tbody>${d.byCategory.map((c) => `<tr><td>${esc(c.category)}</td><td>${c.exposure100MvehKm}</td><td>${c.injuryRate}</td><td>${c.fatalRate}</td><td>${c.hardShoulderRate}</td></tr>`).join('')}</tbody></table></div><p style="font-size:12px">${esc(d.basis)} · ${esc(L('asignados', 'assigned', 'toegewezen'))} ${d.assigned}, ${esc(L('sin tramo aforado', 'no counted link', 'zonder telpunt'))} ${d.unassigned}, ${esc(L('sin número de vía', 'no road number', 'zonder wegnummer'))} ${d.noRoad}: ${esc(L('tasas = cota inferior', 'rates = lower bound', 'cijfers = ondergrens'))}.</p>`;
  } catch { $('#k-exp').textContent = 'No disponible sin conexión.'; }
 }
 $('#k-run').onclick = runBus;

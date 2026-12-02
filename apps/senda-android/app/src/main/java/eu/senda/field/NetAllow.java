@@ -31,6 +31,13 @@ public final class NetAllow {
     private static final String WAZE_HOST = "www.waze.com";
     /** Hosts compartidos: solo una ruta concreta (el relieve de AWS, no cualquier contenedor de S3). */
     private static final String S3_HOST = "s3.amazonaws.com", S3_PATH = "/elevation-tiles-prod/terrarium/";
+    /**
+     * API del relé SENDA (packages/senda-relay/server.mjs): solo estas rutas exactas, en cualquier host HTTPS
+     * que el usuario u organismo configure. El contenido va cifrado extremo a extremo (el relé es ciego), y así
+     * el MVP puede usar el relé elegido (Nostr público, VPS propio u organismo) sin recompilar el APK.
+     * Los WebSocket Nostr (wss://…) no pasan por shouldInterceptRequest y solo dependen del permiso INTERNET.
+     */
+    private static final List<String> RELAY_PATHS = Arrays.asList("/sync", "/health", "/events", "/nostr-sync");
     private NetAllow() {}
 
     public static boolean allowed(String url) {
@@ -53,7 +60,9 @@ public final class NetAllow {
                 String low = p.toLowerCase(Locale.ROOT);
                 return !low.contains("..") && !low.contains("%2e") && !low.contains("%2f") && !low.contains("%5c") && !low.contains("\\");
             }
-            return HOSTS.contains(h);
+            if (HOSTS.contains(h)) return true;
+            String rp = x.getRawPath();
+            return rp != null && x.getRawQuery() == null && x.getRawFragment() == null && RELAY_PATHS.contains(rp);
         } catch (java.net.URISyntaxException e) { return false; }
     }
 }

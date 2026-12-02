@@ -8,14 +8,12 @@ const src = resolve(here, '../src'), dst = resolve(here, '../../../investor-next
 mkdirSync(dst, { recursive: true });
 const files = readdirSync(src).filter((f) => f.endsWith('.mjs'));
 for (const f of files) cpSync(resolve(src, f), resolve(dst, f));
-// Bóveda de defensa: se publica aparte en core/defense/ y se retiran copias antiguas de la raíz.
+// Bóveda de defensa (packages/senda/src/defense): NUNCA se copia a la web civil ni al APK (CLAUDE.md:
+// «la bóveda de defensa queda separada de las superficies civiles»). Se retiran copias antiguas.
 const vaultSrc = resolve(src, 'defense'), vaultDst = resolve(dst, 'defense');
-mkdirSync(vaultDst, { recursive: true });
-const vault = readdirSync(vaultSrc).filter((f) => f.endsWith('.mjs'));
-for (const f of vault) {
-  cpSync(resolve(vaultSrc, f), resolve(vaultDst, f));
-  if (f !== 'index.mjs' && existsSync(resolve(dst, f))) rmSync(resolve(dst, f));
-}
+const vault = existsSync(vaultSrc) ? readdirSync(vaultSrc).filter((f) => f.endsWith('.mjs')) : [];
+if (existsSync(vaultDst)) rmSync(vaultDst, { recursive: true, force: true });
+for (const f of vault) if (f !== 'index.mjs' && existsSync(resolve(dst, f))) rmSync(resolve(dst, f));
 // ARR experimental (H-ARR-1 / H2): copia exacta sin duplicación para el Visor Científico Temporal/4D offline.
 const arrRoot = resolve(here, '../../../experimental/senda-arr');
 const arrDst = resolve(here, '../../../investor-next/public/senda/arr');
@@ -36,7 +34,7 @@ const replanJson = resolve(here, '../../../experimental/senda-arr-replan/results
 if (existsSync(replanJson)) cpSync(replanJson, resolve(arrDst, 'results/replan-v2-confirmatory.json'));
 const fireJson = resolve(here, '../../../experimental/senda-fire-physics/results/fire-physics-eval.json');
 if (existsSync(fireJson)) cpSync(fireJson, resolve(arrDst, 'results/fire-physics-eval.json'));
-console.log(`núcleo sincronizado: ${files.length} módulos civiles + ${vault.length} de la bóveda de defensa → ${dst}`);
+console.log(`núcleo sincronizado: ${files.length} módulos civiles → ${dst} (bóveda de defensa excluida: ${vault.length} módulos)`);
 // La ficha técnica de cada pantalla («Ciencia» en la guía) se deriva del núcleo: se regenera con él.
 const fichas = resolve(here, '../../../investor-next/scripts/build-fichas.mjs');
 if (existsSync(fichas)) { const { execFileSync } = await import('node:child_process'); execFileSync(process.execPath, [fichas], { stdio: 'inherit' }); }

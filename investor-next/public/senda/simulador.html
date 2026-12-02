@@ -9,7 +9,7 @@
 <link rel="icon" href="/senda/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/senda/fonts/fonts.css">
 <style>
-:root{--bg:#0b0d10;--p:#121519;--p2:#171b20;--line:#242a31;--line2:#323943;--t:#e7e9ec;--m:#8c949e;--d:#636b75;--acc:#f0a73a;--fire:#ff6a3d;--red:#e5484d;--blue:#4f8cff;--ok:#3fb27f}
+:root{--bg:#0b0d10;--p:#121519;--p2:#171b20;--line:#242a31;--line2:#323943;--t:#e7e9ec;--m:#8c949e;--d:#7f8792;--acc:#f0a73a;--fire:#ff6a3d;--red:#e5484d;--blue:#4f8cff;--ok:#3fb27f}
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--t);font:13.5px/1.45 "Inter",system-ui,sans-serif;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px}
@@ -52,10 +52,10 @@ input[type=range]{width:100%;accent-color:var(--fire)}
 <body>
 <header class="bar">
   <b>SENDA</b><span class="sub">Simulador 3D · San Martín de Valdeiglesias</span>
-  <div class="tabs" role="tablist" aria-label="Modo">
-    <button role="tab" data-mode="fuego" aria-pressed="true">Incendio</button>
-    <button role="tab" data-mode="agua" aria-pressed="false">Agua</button>
-    <button role="tab" data-mode="sismo" aria-pressed="false">Sismo</button>
+  <div class="tabs" role="group" aria-label="Modo">
+    <button data-mode="fuego" aria-pressed="true">Incendio</button>
+    <button data-mode="agua" aria-pressed="false">Agua</button>
+    <button data-mode="sismo" aria-pressed="false">Sismo</button>
   </div>
   <div class="sp"></div><span class="ex">SIMULACIÓN SOBRE DATOS REALES</span>
   <a href="/senda/ciclo" style="font-size:12.5px">El ciclo</a><a href="/senda/sala" style="font-size:12.5px">Sala</a><a href="/senda/explica" style="font-size:12.5px">Explicado</a>

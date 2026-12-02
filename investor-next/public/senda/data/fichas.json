@@ -393,12 +393,13 @@
      "science": "Restricciones legales reales:\n - Bandas de radioaficionado (APRS, QO-100): prohibido cifrar → solo mensajes públicos firmados.\n - ISM 868 MHz (LoRa/Meshtastic en la UE): ciclo de trabajo limitado (10 % en EU_868 según la guía de Meshtastic). Los valores de éxito `p` son previos de planificación; en campo se sustituyen por lo medido.",
      "bases": [],
      "testFiles": [
+      "senda/bearers-basis.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 45
+     "tests": 47
     },
     {
      "module": "bridging-trust",
@@ -835,9 +836,10 @@
       "MEDIDO_EN_TUS_VIAJES"
      ],
      "testFiles": [
+      "senda/calibration-audit-drive.test.mjs",
       "senda/drive-autocal.test.mjs"
      ],
-     "tests": 5
+     "tests": 12
     },
     {
      "module": "drive-blackbox",
@@ -855,14 +857,12 @@
      "inCore": true,
      "what": "Comunicación Directa/Indirecta de Entorno y Calibración Comunitaria (0 €, 0 PII, 100 % local).",
      "science": "Resuelve dos problemas críticos de despliegue real mientras crece el mallado de usuarios:\n 1. Traducción clara a lenguaje humano de señales físicas y de radio (RSSI, EKF, Kamm, NASA Vp, Shand, LWR) para que cualquier conductor o peatón entienda en < 2 s qué pasa y qué hacer.\n 2. Comunicación híbrida:\n    - DIRECTA (con móviles SENDA cercanos sin Internet): paquete compacto C-ITS DENM (36 B, CRC-16) listo para Bluetooth/malla y confirmación comunitaria bayesiana («Sigue ahí» / «Ya despejado»).\n    - INDIRECTA (con personas que AÚN NO tienen SENDA): lectura pasiva anónima del entorno (0 MACs/SSIDs) + tarjetas claras compartibles por SMS/WhatsApp/AirDrop/voz con enlace web sin app.\n 3. Bucle de calibración voluntaria en 1 toque: recoge verdad terreno (firme real, veracidad de avisos, sombra celular, modo coche/pie y encuentros BLE) y sella paquetes agregados SHA-256 (0 PII, sin rutas personales) para calibrar umbrales en futuras versiones.",
-     "bases": [
-      "HEURISTIC_RSSI",
-      "NO_DATA"
-     ],
+     "bases": [],
      "testFiles": [
+      "senda/calibration-audit-drive.test.mjs",
       "senda/drive-community-calibration.test.mjs"
      ],
-     "tests": 3
+     "tests": 10
     },
     {
      "module": "drive-copilot-physics",
@@ -874,10 +874,11 @@
       "MODEL"
      ],
      "testFiles": [
+      "senda/calibration-audit-drive.test.mjs",
       "senda/drive-community-calibration.test.mjs",
       "senda/drive-copilot-physics.test.mjs"
      ],
-     "tests": 8
+     "tests": 15
     },
     {
      "module": "drive-corridor",
@@ -998,6 +999,21 @@
       "senda/lane-crash.test.mjs"
      ],
      "tests": 2
+    },
+    {
+     "module": "map-cluster",
+     "inCore": true,
+     "what": "Lectura del mapa de conducción de un vistazo: qué va encima, qué se agrupa y qué significa cada capa.",
+     "science": "- Orden de capas: lo peligroso SIEMPRE encima (accidente y corte arriba; cámaras abajo del todo).\n- Agrupado: las cámaras y los radares (miles de puntos) se agrupan con los clusters de fuente GeoJSON de MapLibre (se calculan en su worker); los avisos de peligro (pocos, pero importantes) se «despejan» en pantalla con `declutter`: en cada celda queda el más grave y se cuenta cuántos tapa.\n- Leyenda: cada capa dice qué es, de dónde sale, cuándo se obtuvo y si es en vivo, una copia (instantánea), un aviso ciudadano sin verificar o una simulación. Nada se inventa: si falta la fecha, se dice «sin fecha».\n Módulo puro (sin DOM ni MapLibre): se prueba en Node y se copia a /senda/core con sync-web.",
+     "bases": [
+      "CITIZEN",
+      "SIMULATION",
+      "SNAPSHOT"
+     ],
+     "testFiles": [
+      "senda/map-cluster.test.mjs"
+     ],
+     "tests": 7
     },
     {
      "module": "map-style",
@@ -1320,14 +1336,12 @@
      "inCore": true,
      "what": "Comunicación Directa/Indirecta de Entorno y Calibración Comunitaria (0 €, 0 PII, 100 % local).",
      "science": "Resuelve dos problemas críticos de despliegue real mientras crece el mallado de usuarios:\n 1. Traducción clara a lenguaje humano de señales físicas y de radio (RSSI, EKF, Kamm, NASA Vp, Shand, LWR) para que cualquier conductor o peatón entienda en < 2 s qué pasa y qué hacer.\n 2. Comunicación híbrida:\n    - DIRECTA (con móviles SENDA cercanos sin Internet): paquete compacto C-ITS DENM (36 B, CRC-16) listo para Bluetooth/malla y confirmación comunitaria bayesiana («Sigue ahí» / «Ya despejado»).\n    - INDIRECTA (con personas que AÚN NO tienen SENDA): lectura pasiva anónima del entorno (0 MACs/SSIDs) + tarjetas claras compartibles por SMS/WhatsApp/AirDrop/voz con enlace web sin app.\n 3. Bucle de calibración voluntaria en 1 toque: recoge verdad terreno (firme real, veracidad de avisos, sombra celular, modo coche/pie y encuentros BLE) y sella paquetes agregados SHA-256 (0 PII, sin rutas personales) para calibrar umbrales en futuras versiones.",
-     "bases": [
-      "HEURISTIC_RSSI",
-      "NO_DATA"
-     ],
+     "bases": [],
      "testFiles": [
+      "senda/calibration-audit-drive.test.mjs",
       "senda/drive-community-calibration.test.mjs"
      ],
-     "tests": 3
+     "tests": 10
     },
     {
      "module": "drive-copilot-physics",
@@ -1339,10 +1353,11 @@
       "MODEL"
      ],
      "testFiles": [
+      "senda/calibration-audit-drive.test.mjs",
       "senda/drive-community-calibration.test.mjs",
       "senda/drive-copilot-physics.test.mjs"
      ],
-     "tests": 8
+     "tests": 15
     },
     {
      "module": "drive-kalman-fusion",
@@ -1701,14 +1716,14 @@
      "science": "Física (sin adornos): un móvil mide INTENSIDAD (RSSI), no dirección. La posición se CALCULA midiendo desde varios puntos mientras la persona se mueve (multilateración por mínimos cuadrados con el modelo log-distancia). RSSI(d) = P1m − 10·n·log10(d)  ·  sombra log-normal σ (dB)  →  intervalo de distancia [d·10^(−σ/10n), d·10^(σ/10n)] Con un solo punto de medida solo hay DISTANCIA (anillo), nunca dirección: se dice («SOLO_DISTANCIA»). Paredes interiores: no se conocen (OSM solo da el contorno); por eso el error es grande y se muestra.\n Veracidad (CLAUDE.md): NADA supuesto. P1m, n y σ se ESTIMAN de las medidas (junto con la posición) y del entorno ya medido; el paso se calibra con distancia medida; el movimiento se decide con estadística sobre la dispersión medida. El tipo de dispositivo es una inferencia con confianza y motivo. Privacidad: se trabaja con identificadores con sal de sesión (Android nunca entrega MAC ni nombre de red a la web).",
      "bases": [
       "DISTANCIA_MEDIDA",
-      "MEDIDO",
       "MEDIDO_EN_ESTA_SESION"
      ],
      "testFiles": [
       "senda/acoustic-ranging.test.mjs",
+      "senda/calibration-audit-rf.test.mjs",
       "senda/rf-hud.test.mjs"
      ],
-     "tests": 13
+     "tests": 23
     }
    ]
   },
@@ -1746,12 +1761,13 @@
      "science": "Restricciones legales reales:\n - Bandas de radioaficionado (APRS, QO-100): prohibido cifrar → solo mensajes públicos firmados.\n - ISM 868 MHz (LoRa/Meshtastic en la UE): ciclo de trabajo limitado (10 % en EU_868 según la guía de Meshtastic). Los valores de éxito `p` son previos de planificación; en campo se sustituyen por lo medido.",
      "bases": [],
      "testFiles": [
+      "senda/bearers-basis.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 45
+     "tests": 47
     },
     {
      "module": "blackout",
@@ -2495,14 +2511,14 @@
      "science": "Física (sin adornos): un móvil mide INTENSIDAD (RSSI), no dirección. La posición se CALCULA midiendo desde varios puntos mientras la persona se mueve (multilateración por mínimos cuadrados con el modelo log-distancia). RSSI(d) = P1m − 10·n·log10(d)  ·  sombra log-normal σ (dB)  →  intervalo de distancia [d·10^(−σ/10n), d·10^(σ/10n)] Con un solo punto de medida solo hay DISTANCIA (anillo), nunca dirección: se dice («SOLO_DISTANCIA»). Paredes interiores: no se conocen (OSM solo da el contorno); por eso el error es grande y se muestra.\n Veracidad (CLAUDE.md): NADA supuesto. P1m, n y σ se ESTIMAN de las medidas (junto con la posición) y del entorno ya medido; el paso se calibra con distancia medida; el movimiento se decide con estadística sobre la dispersión medida. El tipo de dispositivo es una inferencia con confianza y motivo. Privacidad: se trabaja con identificadores con sal de sesión (Android nunca entrega MAC ni nombre de red a la web).",
      "bases": [
       "DISTANCIA_MEDIDA",
-      "MEDIDO",
       "MEDIDO_EN_ESTA_SESION"
      ],
      "testFiles": [
       "senda/acoustic-ranging.test.mjs",
+      "senda/calibration-audit-rf.test.mjs",
       "senda/rf-hud.test.mjs"
      ],
-     "tests": 13
+     "tests": 23
     }
    ]
   },
@@ -2598,12 +2614,13 @@
      "science": "Restricciones legales reales:\n - Bandas de radioaficionado (APRS, QO-100): prohibido cifrar → solo mensajes públicos firmados.\n - ISM 868 MHz (LoRa/Meshtastic en la UE): ciclo de trabajo limitado (10 % en EU_868 según la guía de Meshtastic). Los valores de éxito `p` son previos de planificación; en campo se sustituyen por lo medido.",
      "bases": [],
      "testFiles": [
+      "senda/bearers-basis.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 45
+     "tests": 47
     },
     {
      "module": "orbital",
@@ -2754,6 +2771,25 @@
    "description": "SENDA como plataforma: canales, API de datos abiertos con fuente y licencia, estado de cada fuente, mapa embebible y modelo de acceso para quien aporta pasarelas.",
    "modules": []
   },
+  "primera-vez": {
+   "description": "Qué es SENDA, para qué sirve y una prueba guiada sin riesgo: un ejercicio en el que no se envía nada ni se llama a nadie.",
+   "modules": [
+    {
+     "module": "courier",
+     "inCore": true,
+     "what": "Correo sin red entre países («el mensaje a mi hermano»).",
+     "science": "Caso: tú en España, tu hermano en Holanda, los dos sin cobertura ni Internet y sin nadie con SENDA en medio. Nada viaja por arte de magia 1.500 km: el mensaje necesita llegar a UN punto con Internet en tu lado (la «primera milla»), cruzar Internet (segundos) y salir de Internet en el lado de tu hermano (la «última milla»). Este módulo planifica y simula esas tres etapas con TODAS las vías legales a la vez:\n\n 1. El cuerpo se cifra UNA vez (envelope.mjs, extremo a extremo): nadie en medio lo puede leer.\n 2. Ese sobre se trocea con Reed-Solomon k-de-n (erasure.mjs) en fragmentos del tamaño que admite el canal más estrecho (51 B en LoRaWAN). Cada fragmento puede ir por una vía distinta y en momentos distintos: en cuanto llegan k cualesquiera, el sobre se rehace exacto. La «forma» cambia en cada salto (binario, texto SMS, LoRa…); la esencia (el sobre cifrado y firmado) no cambia nunca.\n 3. En Internet, cada fragmento se deja en VARIOS buzones independientes (relé SENDA, correo del hermano, relés públicos tipo Nostr): basta con que funcione uno.\n 4. El teléfono de tu hermano los recoge por la primera vía que tenga (pasarela LoRaWAN, mensajero satelital, una antena que vuelve, un vecino con SENDA…).\n Qué NO se hace (y por qué): usar dispositivos ajenos que no ofrecen ese servicio (p. ej. difundir datos por las redes de localización de Apple/Google como en la investigación «Send My» …",
+     "bases": [
+      "EXAMPLE_ASSUMPTIONS_NOT_SOURCED",
+      "SIMULATION"
+     ],
+     "testFiles": [
+      "senda/courier.test.mjs"
+     ],
+     "tests": 8
+    }
+   ]
+  },
   "radar": {
    "description": "Avisos oficiales y eventos naturales del mundo en un globo: AEMET y los servicios de MeteoAlarm, terremotos de USGS y EMSC, alertas GDACS y eventos de NASA EONET. SENDA detecta los nuevos y calcula a quién despertar alrededor: testigos, pasarelas y ayuda cercana.",
    "modules": [
@@ -2798,12 +2834,13 @@
      "science": "Restricciones legales reales:\n - Bandas de radioaficionado (APRS, QO-100): prohibido cifrar → solo mensajes públicos firmados.\n - ISM 868 MHz (LoRa/Meshtastic en la UE): ciclo de trabajo limitado (10 % en EU_868 según la guía de Meshtastic). Los valores de éxito `p` son previos de planificación; en campo se sustituyen por lo medido.",
      "bases": [],
      "testFiles": [
+      "senda/bearers-basis.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 45
+     "tests": 47
     },
     {
      "module": "blackout",
@@ -3597,12 +3634,13 @@
      "science": "Restricciones legales reales:\n - Bandas de radioaficionado (APRS, QO-100): prohibido cifrar → solo mensajes públicos firmados.\n - ISM 868 MHz (LoRa/Meshtastic en la UE): ciclo de trabajo limitado (10 % en EU_868 según la guía de Meshtastic). Los valores de éxito `p` son previos de planificación; en campo se sustituyen por lo medido.",
      "bases": [],
      "testFiles": [
+      "senda/bearers-basis.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 45
+     "tests": 47
     },
     {
      "module": "delivery-assurance",
@@ -3888,12 +3926,13 @@
      "science": "Restricciones legales reales:\n - Bandas de radioaficionado (APRS, QO-100): prohibido cifrar → solo mensajes públicos firmados.\n - ISM 868 MHz (LoRa/Meshtastic en la UE): ciclo de trabajo limitado (10 % en EU_868 según la guía de Meshtastic). Los valores de éxito `p` son previos de planificación; en campo se sustituyen por lo medido.",
      "bases": [],
      "testFiles": [
+      "senda/bearers-basis.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 45
+     "tests": 47
     },
     {
      "module": "envelope",
