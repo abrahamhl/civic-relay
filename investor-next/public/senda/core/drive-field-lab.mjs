@@ -500,7 +500,7 @@ export function runFieldLabBattery({
 
   // 2. Autoprueba del códec compacto SENDA (36 B, inspirado en códigos DENM) + detección de errores CRC-16.
   //    El CRC detecta errores de transmisión, NO manipulación: cualquiera puede recalcularlo.
-  let denmOk = false, denmTamperRejected = false, denmUs = null, denmBytes = null;
+  let denmOk = false, denmCrcBitErrorRejected = false, denmUs = null, denmBytes = null;
   try {
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const refPos = pos ?? [-3.7038, 40.4168];
@@ -511,19 +511,19 @@ export function runFieldLabBattery({
     denmOk = dec.denm.situation.eventType.causeCode === msg.denm.situation.eventType.causeCode && wire.length === 36;
     const corrupt = new Uint8Array(wire);
     corrupt[14] ^= 0x01; // 1 bit alterado → debe fallar CRC-16-CCITT (error de transmisión)
-    try { decodeDenmCompact(corrupt); denmTamperRejected = false; } catch { denmTamperRejected = true; }
+    try { decodeDenmCompact(corrupt); denmCrcBitErrorRejected = false; } catch { denmCrcBitErrorRejected = true; }
     denmUs = Math.round(((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) * 1000);
   } catch { denmOk = false; }
   tests.push({
     id: 'CRYPTO_DENM_WIRE',
     name: 'Códec compacto SENDA 36 B · CRC-16',
-    status: denmOk && denmTamperRejected ? 'OK' : 'CRIT',
+    status: denmOk && denmCrcBitErrorRejected ? 'OK' : 'CRIT',
     basis: 'AUTOPRUEBA',
-    headline: denmOk && denmTamperRejected
+    headline: denmOk && denmCrcBitErrorRejected
       ? `${denmBytes} B OK · error de 1 bit detectado (${denmUs} µs)`
       : 'Fallo en autoprueba del códec / CRC-16',
-    metrics: { denmBytes, denmOk, denmTamperRejected, latencyUs: denmUs, usedLivePos: !!pos },
-    interpretation: denmOk && denmTamperRejected
+    metrics: { denmBytes, denmOk, denmCrcBitErrorRejected, latencyUs: denmUs, usedLivePos: !!pos },
+    interpretation: denmOk && denmCrcBitErrorRejected
       ? 'Autoprueba en memoria superada: el códec propio codifica y decodifica y el CRC detecta un error de 1 bit. No es DENM ETSI interoperable ni protege frente a manipulación (eso exige firma).'
       : 'Revisar integridad del módulo cits-denm.mjs antes de emitir tramas.',
   });

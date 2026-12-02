@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import {
   SURFACE_SOURCES, FORBIDDEN_REQUESTS, scanSurface, authorizeSurfaceRequest, fuseHazardEvidence, evacuationDecision, EVIDENCE_LR,
 } from '../src/area-activation.mjs';
@@ -15,6 +17,18 @@ test('Registro: cada fuente declara vía legal, estado y módulo; nada intrusivo
   for (const id of ['CONNECTED_CARS', 'WIND_FARM_SCADA', 'V16_BEACONS']) {
     assert.equal(SURFACE_SOURCES.find((s) => s.id === id).access, 'AGREEMENT', `${id}: solo por convenio`);
   }
+});
+
+test('Toda fuente LIVE apunta a un módulo existente; el hardware ausente no se declara LIVE', () => {
+  const core = fileURLToPath(new URL('../src/', import.meta.url));
+  const repo = fileURLToPath(new URL('../../../', import.meta.url));
+  for (const s of SURFACE_SOURCES.filter((x) => x.status === 'LIVE')) {
+    const first = String(s.module).split('·')[0].trim().split(/\s+/)[0];
+    const path = first.startsWith('apps/') ? repo + first : core + first;
+    assert.ok(existsSync(path) || existsSync(`${path}.mjs`), `${s.id}: módulo LIVE inexistente (${first})`);
+  }
+  assert.equal(SURFACE_SOURCES.find((s) => s.id === 'ADSB_AIS_REMOTEID').status, 'NEEDS_HARDWARE');
+  assert.equal(SURFACE_SOURCES.find((s) => s.id === 'MESHTASTIC_PUBLIC').status, 'NEEDS_HARDWARE');
 });
 
 test('Inventario del perímetro: distancias, frescura, k-anonimato de teléfonos y huecos declarados', () => {

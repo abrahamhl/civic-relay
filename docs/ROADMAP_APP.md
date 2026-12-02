@@ -51,7 +51,13 @@ Prompt de trabajo: `docs/prompts/SONNET_SENDA_APP_2026-11-23.md`. Marcar `[x]` s
 - [ ] Resultado en JSON firmado → `evidence/field/AAAA-MM-DD/` → validador
 - [ ] Kit real SE⇄NL y validador de evidencia (`docs/field/SE_NL_REAL_TEST_KIT.md`, `scripts/validate-field-evidence.mjs`); laboratorio simulado con relés reales en localhost y 7 escenarios (`packages/senda/scripts/tri-country-lab.mjs`), incluidos acuse perdido (`DELIVERED_UNCONFIRMED`) y push-on-ingest con latencia medida en localhost. Listo para ejecutar; falta evidencia física y revisión independiente.
 - [ ] Resolución matemática: DP exacto con poda FSD para redundancia con plazo multi-portador (`packages/senda/src/deadline-redundancy.mjs`, 11/11 pruebas, 400 instancias contra fuerza bruta, 20.000 Monte Carlo con Reed-Solomon real); falta validación de campo y revisión independiente. Dossier: `docs/research/RESOLUCION_2026-11-29_REDUNDANCIA_CON_PLAZO.md`.
+- [ ] Garantía condicional sin cobertura: flujo temporal max-flow/min-cut + cadena de custodia ECDSA P-256 (`temporal-flow.mjs`, `custody-receipt.mjs`, 19/19 pruebas). En el plan simulado, 8 KB es factible y 300 KB no; falta medir radios reales y probar con una mula. Dossier: `docs/research/RESOLUCION_2026-11-30_SIN_COBERTURA_Y_CUSTODIA.md`.
+- [ ] Incertidumbre de contactos: probabilidad exacta/Monte Carlo con grupos de fallo correlacionado (`contact-uncertainty.mjs`, 7/7 pruebas); las p siguen sin calibrar. Dossier: `docs/research/RESOLUCION_2026-11-30_INCERTIDUMBRE_CONTACTOS.md`.
 - [ ] Sustituir los EJEMPLO_DECLARADO por medidas (con n e intervalos) cuando haya muestras suficientes
+
+## 3b · Capa para el 112 (software suplementario)
+- [ ] Página `/senda/112` con qué es/no es, caso CAP 1.2 Exercise/Restricted reproducible, auditoría SHA-256, estados de entrega sin ticks falsos y piloto 30/60/90. Código: `scripts/demo-112-case.mjs`, `delivery-state.mjs`, `112.html`. Falta despliegue, convenio con un organismo, adaptador autenticado, certificación y campo.
+- [ ] Auditoría de 5 limitaciones: `docs/product/AUDITORIA_112_5_LIMITACIONES_2026-11-30.md`; piloto: `docs/product/PILOTO_112_2026-11-30.md`.
 
 ## 4 · Escritorio para organismos (`apps/command-center`, Tauri)
 - [ ] Sala, radar, cámaras, roles, auditoría encadenada, CAP, modo sin red

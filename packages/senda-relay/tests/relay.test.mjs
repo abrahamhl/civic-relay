@@ -70,3 +70,46 @@ test('relé: el recibo sin sobre queda en cuarentena, no se reenvía a quien ya 
   assert.ok(relay.store.summary().pendingReceipts.includes(env.header.id), 'la cuarentena persiste');
   await relay.close();
 });
+
+test('seguridad: CORS cerrado al configurarlo vacío y token de par obligatorio', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'senda-relay-'));
+  const relay = createRelay({ dataDir: dir, peerTokens: ['peer-secret'], allowedOrigins: [] });
+  await new Promise((r) => relay.server.listen(0, r));
+  const port = relay.server.address().port;
+  const url = `http://127.0.0.1:${port}`;
+
+  const cors = await fetch(`${url}/health`, { headers: { origin: 'https://evil.example' } });
+  assert.equal(cors.headers.get('access-control-allow-origin'), null, 'sin CORS abierto cuando se configura vacío');
+
+  const noToken = await fetch(`${url}/nostr-sync`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ have: [] }) });
+  assert.equal(noToken.status, 401);
+  const withToken = await fetch(`${url}/nostr-sync`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer peer-secret' }, body: JSON.stringify({ have: [] }) });
+  assert.equal(withToken.status, 200);
+
+  await relay.close();
+
+  const open = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'senda-relay-')), allowedOrigins: ['https://app.example'] });
+  await new Promise((r) => open.server.listen(0, r));
+  const p2 = open.server.address().port;
+  const allowed = await fetch(`http://127.0.0.1:${p2}/health`, { headers: { origin: 'https://app.example' } });
+  assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://app.example');
+  await open.close();
+});
+
+test('SSE: la política de backpressure es explícita y visible en /health', async () => {
+  const { sseBacklogged } = await import('../server.mjs');
+  assert.equal(sseBacklogged(1024, 1024), false);
+  assert.equal(sseBacklogged(1025, 1024), true);
+  assert.equal(sseBacklogged(0, 0), false);
+  assert.equal(sseBacklogged(1, 0), true);
+  assert.equal(sseBacklogged(NaN, 1024), false);
+  assert.equal(sseBacklogged(10, Infinity), false);
+
+  const relay = createRelay({ dataDir: mkdtempSync(join(tmpdir(), 'senda-relay-')), maxSseBufferBytes: 4096 });
+  await new Promise((r) => relay.server.listen(0, r));
+  const port = relay.server.address().port;
+  const health = await (await fetch(`http://127.0.0.1:${port}/health`)).json();
+  assert.equal(health.maxSseBufferBytes, 4096);
+  assert.equal(health.maxSseClients >= 1, true);
+  await relay.close();
+});

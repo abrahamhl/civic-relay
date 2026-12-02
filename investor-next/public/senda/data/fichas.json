@@ -12,9 +12,11 @@
      "science": "El usuario ve como mucho: 0 ticks      → guardado, sin camino, caducado o fallido (no se ha entregado) 1 tick gris  → en cola con camino o custodia aceptada (no es entrega final) 2 ticks azules → SOLO con acuse criptográfico verificado del destinatario\n Reglas duras:\n - No se pasa a DELIVERED sin `ackVerified === true`.\n - No se pasa a CUSTODY sin `custodyVerified === true`.\n - No se pasa a QUEUED_PATH sin `pathFeasible === true`.\n - DELIVERED es terminal; no se rebaja ni se caduca después.\n Esto no crea caminos: solo impide que la interfaz mienta sobre lo que el motor sabe.",
      "bases": [],
      "testFiles": [
-      "senda/delivery-state.test.mjs"
+      "senda/delivery-state-invariants.test.mjs",
+      "senda/delivery-state.test.mjs",
+      "senda/multipath-contract-adversarial.test.mjs"
      ],
-     "tests": 10
+     "tests": 25
     }
    ]
   },
@@ -394,12 +396,13 @@
      "bases": [],
      "testFiles": [
       "senda/bearers-basis.test.mjs",
+      "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 47
+     "tests": 51
     },
     {
      "module": "bridging-trust",
@@ -446,6 +449,7 @@
       "senda/citizen-report.test.mjs",
       "senda/coordination-flow.test.mjs",
       "senda/courier.test.mjs",
+      "senda/custody-receipt.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
@@ -458,9 +462,11 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
-      "senda/stranger-gateway.test.mjs"
+      "senda/signed-beacon.test.mjs",
+      "senda/stranger-gateway.test.mjs",
+      "senda/svbe.test.mjs"
      ],
-     "tests": 126
+     "tests": 146
     },
     {
      "module": "erasure",
@@ -738,9 +744,10 @@
       "senda-relay/relay.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/svbe.test.mjs",
       "senda/sync-and-server.test.mjs"
      ],
-     "tests": 21
+     "tests": 28
     },
     {
      "module": "blackbox",
@@ -1315,9 +1322,10 @@
       "senda-relay/relay.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/svbe.test.mjs",
       "senda/sync-and-server.test.mjs"
      ],
-     "tests": 21
+     "tests": 28
     },
     {
      "module": "cits-denm",
@@ -1494,9 +1502,10 @@
       "senda-relay/relay.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/svbe.test.mjs",
       "senda/sync-and-server.test.mjs"
      ],
-     "tests": 21
+     "tests": 28
     },
     {
      "module": "courier",
@@ -1764,12 +1773,13 @@
      "bases": [],
      "testFiles": [
       "senda/bearers-basis.test.mjs",
+      "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 47
+     "tests": 51
     },
     {
      "module": "blackout",
@@ -2170,9 +2180,10 @@
       "senda-relay/relay.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/echo-gateway.test.mjs",
+      "senda/svbe.test.mjs",
       "senda/sync-and-server.test.mjs"
      ],
-     "tests": 21
+     "tests": 28
     },
     {
      "module": "beacon",
@@ -2217,7 +2228,7 @@
       "senda/efs-session.test.mjs",
       "senda/nostr-mailbox.test.mjs"
      ],
-     "tests": 57
+     "tests": 59
     },
     {
      "module": "echo-gateway",
@@ -2258,6 +2269,7 @@
       "senda/citizen-report.test.mjs",
       "senda/coordination-flow.test.mjs",
       "senda/courier.test.mjs",
+      "senda/custody-receipt.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
@@ -2270,9 +2282,11 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
-      "senda/stranger-gateway.test.mjs"
+      "senda/signed-beacon.test.mjs",
+      "senda/stranger-gateway.test.mjs",
+      "senda/svbe.test.mjs"
      ],
-     "tests": 126
+     "tests": 146
     },
     {
      "module": "erasure",
@@ -2562,9 +2576,11 @@
      "science": "El usuario ve como mucho: 0 ticks      → guardado, sin camino, caducado o fallido (no se ha entregado) 1 tick gris  → en cola con camino o custodia aceptada (no es entrega final) 2 ticks azules → SOLO con acuse criptográfico verificado del destinatario\n Reglas duras:\n - No se pasa a DELIVERED sin `ackVerified === true`.\n - No se pasa a CUSTODY sin `custodyVerified === true`.\n - No se pasa a QUEUED_PATH sin `pathFeasible === true`.\n - DELIVERED es terminal; no se rebaja ni se caduca después.\n Esto no crea caminos: solo impide que la interfaz mienta sobre lo que el motor sabe.",
      "bases": [],
      "testFiles": [
-      "senda/delivery-state.test.mjs"
+      "senda/delivery-state-invariants.test.mjs",
+      "senda/delivery-state.test.mjs",
+      "senda/multipath-contract-adversarial.test.mjs"
      ],
-     "tests": 10
+     "tests": 25
     },
     {
      "module": "erasure",
@@ -2630,12 +2646,13 @@
      "bases": [],
      "testFiles": [
       "senda/bearers-basis.test.mjs",
+      "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 47
+     "tests": 51
     },
     {
      "module": "orbital",
@@ -2852,12 +2869,13 @@
      "bases": [],
      "testFiles": [
       "senda/bearers-basis.test.mjs",
+      "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 47
+     "tests": 51
     },
     {
      "module": "blackout",
@@ -3029,7 +3047,7 @@
       "senda/efs-session.test.mjs",
       "senda/nostr-mailbox.test.mjs"
      ],
-     "tests": 57
+     "tests": 59
     },
     {
      "module": "coverage-memory",
@@ -3059,6 +3077,7 @@
       "senda/citizen-report.test.mjs",
       "senda/coordination-flow.test.mjs",
       "senda/courier.test.mjs",
+      "senda/custody-receipt.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
@@ -3071,9 +3090,11 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
-      "senda/stranger-gateway.test.mjs"
+      "senda/signed-beacon.test.mjs",
+      "senda/stranger-gateway.test.mjs",
+      "senda/svbe.test.mjs"
      ],
-     "tests": 126
+     "tests": 146
     },
     {
      "module": "erasure",
@@ -3652,12 +3673,13 @@
      "bases": [],
      "testFiles": [
       "senda/bearers-basis.test.mjs",
+      "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 47
+     "tests": 51
     },
     {
      "module": "delivery-assurance",
@@ -4011,12 +4033,13 @@
      "bases": [],
      "testFiles": [
       "senda/bearers-basis.test.mjs",
+      "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 47
+     "tests": 51
     },
     {
      "module": "envelope",
@@ -4035,6 +4058,7 @@
       "senda/citizen-report.test.mjs",
       "senda/coordination-flow.test.mjs",
       "senda/courier.test.mjs",
+      "senda/custody-receipt.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
@@ -4047,9 +4071,11 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
-      "senda/stranger-gateway.test.mjs"
+      "senda/signed-beacon.test.mjs",
+      "senda/stranger-gateway.test.mjs",
+      "senda/svbe.test.mjs"
      ],
-     "tests": 126
+     "tests": 146
     },
     {
      "module": "erasure",

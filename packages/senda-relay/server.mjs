@@ -29,7 +29,12 @@ import { validateEnvelopeShape } from '../senda/src/envelope.mjs';
 import { syncWithRelay, parseRelayList } from '../senda/src/relay-client.mjs';
 import { createNostrRelay } from './nostr-ws.mjs';
 
-export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBody = +(process.env.MAX_BODY ?? 2 * 1024 * 1024), allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '*').split(','), ratePerMin = 120, now = () => Date.now(), peers = parseRelayList(process.env.PEERS ?? ''), peerIntervalMs = 1000 * +(process.env.PEER_INTERVAL_S ?? 60), fetchImpl = globalThis.fetch, pushOnIngest = (process.env.PUSH_ON_INGEST ?? 'true') !== 'false', pushDebounceMs = +(process.env.PUSH_DEBOUNCE_MS ?? 25), sseHeartbeatMs = 25_000, maxSseClients = +(process.env.MAX_SSE_CLIENTS ?? 256), trustProxy = process.env.TRUST_PROXY === '1', ingestBytesPerIpHour = +(process.env.INGEST_BYTES_PER_IP_HOUR ?? 32 * 1024 * 1024), maxPerRecipient = +(process.env.MAX_PER_RECIPIENT ?? 2000), peerTokens = (process.env.PEER_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean), peerToken = process.env.PEER_TOKEN ?? '', infraTokens = (process.env.INFRA_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean) } = {}) {
+/** Backpressure SSE: verdadero si Node ya acumula más bytes de los permitidos para ese cliente. */
+export function sseBacklogged(writableLength, maxSseBufferBytes) {
+  return Number.isFinite(maxSseBufferBytes) && Number.isFinite(writableLength) && writableLength > maxSseBufferBytes;
+}
+
+export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBody = +(process.env.MAX_BODY ?? 2 * 1024 * 1024), maxSseBufferBytes = +(process.env.MAX_SSE_BUFFER_BYTES ?? 1024 * 1024), allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '*').split(','), ratePerMin = 120, now = () => Date.now(), peers = parseRelayList(process.env.PEERS ?? ''), peerIntervalMs = 1000 * +(process.env.PEER_INTERVAL_S ?? 60), fetchImpl = globalThis.fetch, pushOnIngest = (process.env.PUSH_ON_INGEST ?? 'true') !== 'false', pushDebounceMs = +(process.env.PUSH_DEBOUNCE_MS ?? 25), sseHeartbeatMs = 25_000, maxSseClients = +(process.env.MAX_SSE_CLIENTS ?? 256), trustProxy = process.env.TRUST_PROXY === '1', ingestBytesPerIpHour = +(process.env.INGEST_BYTES_PER_IP_HOUR ?? 32 * 1024 * 1024), maxPerRecipient = +(process.env.MAX_PER_RECIPIENT ?? 2000), peerTokens = (process.env.PEER_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean), peerToken = process.env.PEER_TOKEN ?? '', infraTokens = (process.env.INFRA_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean) } = {}) {
   mkdirSync(dataDir, { recursive: true });
   const file = resolve(dataDir, 'store.json');
   const store = createBundleStore({ owner: 'senda-relay', quotaBytes: 256 * 1024 * 1024, initialCopies: 64 });
@@ -65,12 +70,23 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
   /* ---------- despertar en tiempo real (SSE) ---------- */
   const sseClients = new Set();
   let sseSeq = 0, pushTimer = null;
+  /**
+   * Un cliente SSE lento no puede hacer crecer el buffer sin límite. Si Node ya tiene más
+   * de `maxSseBufferBytes` pendientes de escribir, se corta esa conexión: el relé prefiere
+   * perder un oyente a agotar memoria. No afecta a los sobres, que siguen en disco.
+   */
+  const shouldDropSseClient = (res) => sseBacklogged(res?.writableLength, maxSseBufferBytes);
   /** Avisa a los clientes SSE de que hay actividad nueva. No incluye contenido ni ids: el relé sigue ciego. */
   function broadcastActivity(event, { excludeClientId = null } = {}) {
     if (!sseClients.size) return;
     const frame = `data: ${JSON.stringify(event)}\n\n`;
     for (const c of sseClients) {
       if (excludeClientId && c.clientId === excludeClientId) continue;
+      if (shouldDropSseClient(c.res)) {
+        sseClients.delete(c);
+        try { c.res.destroy?.(); } catch { /* ya cerrado */ }
+        continue;
+      }
       try { c.res.write(frame); } catch { sseClients.delete(c); }
     }
   }
@@ -106,10 +122,13 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
       res.write('retry: 3000\n\n');
       const client = { res, clientId, id: ++sseSeq };
       sseClients.add(client);
-      const hb = setInterval(() => { try { res.write(': hb\n\n'); } catch { /* cliente ido */ } }, sseHeartbeatMs);
-      hb.unref?.();
       let closed = false;
       const cleanup = () => { if (closed) return; closed = true; clearInterval(hb); sseClients.delete(client); };
+      const hb = setInterval(() => {
+        if (shouldDropSseClient(res)) { cleanup(); try { res.destroy?.(); } catch { /* ya cerrado */ } return; }
+        try { res.write(': hb\n\n'); } catch { /* cliente ido */ }
+      }, sseHeartbeatMs);
+      hb.unref?.();
       req.on('close', cleanup); res.on('close', cleanup);
       return;
     }
@@ -122,7 +141,7 @@ export function createRelay({ dataDir = process.env.DATA_DIR ?? './data', maxBod
         nostrEvents: nostr.count(), peers: federation.peers.length, federatedAt: last?.at ?? null,
         peersOk: last ? last.results.filter((x) => x.ok).length : null,
         features: ['sse-activity-v1', 'push-on-ingest-v1', 'parallel-federation-v1'],
-        sseClients: sseClients.size, maxSseClients, pushOnIngest, peerIntervalMs,
+        sseClients: sseClients.size, maxSseClients, maxSseBufferBytes, pushOnIngest, peerIntervalMs,
         hardening: { trustProxy, peerAuth: peerTokens.length > 0, maxPerRecipient, ingestBytesPerIpHour },
         federation: last ? { at: last.at, runs: federation.runs, rttMs: Math.max(...last.results.map((x) => x.rttMs ?? 0)) } : { runs: 0 },
       }));

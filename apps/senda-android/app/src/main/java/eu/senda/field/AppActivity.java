@@ -271,6 +271,12 @@ public final class AppActivity extends Activity {
     }
 
     private final class Client extends WebViewClient {
+        @Override public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            if ((AppActivity.this.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                view.evaluateJavascript("(function(){if(document.getElementById('senda-test-banner'))return;var d=document.createElement('div');d.id='senda-test-banner';d.textContent='COMPILACIÓN DE PRUEBAS · firma de campo no apta para distribución';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#ff5b6e;color:#180904;font:600 12px/1.4 system-ui,sans-serif;text-align:center;padding:6px 8px;pointer-events:none';document.body.appendChild(d);})()", null);
+            }
+        }
         @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
             if ((OfflineAssets.ORIGIN + LIVE_DGT_PATH).equals(req.getUrl().toString())) return liveDgt();
             if (NetAllow.allowed(req.getUrl().toString())) return null; // mapa, rutas, búsqueda, ortofotos: red normal (solo play tiene INTERNET)

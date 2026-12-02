@@ -11,6 +11,7 @@
  */
 import { SHARD_HEADER, encodeShards, packShard } from './erasure.mjs';
 import { b64, unb64 } from './b64.mjs';
+import { classifyRoute, canAdvertise } from './route-class.mjs';
 
 export const BEARERS = Object.freeze({
   PHONE_MESH: { label: 'Teléfonos cercanos (Bluetooth / Wi-Fi Direct / sonido)', family: 'PROXIMITY', mtu: 4096, p: 0.6, latencyS: 600, costEUR: 0, encryptionAllowed: true, hardware: 'Ninguno', access: 'PUBLIC_PHONE', perWindow: 4, note: 'Cada encuentro con un vecino distinto es un intento independiente' },
@@ -141,4 +142,42 @@ export function splitShards(bytes) {
   const step = SHARD_HEADER + shardSize, out = [];
   for (let o = 0; o + step <= bytes.length; o += step) out.push(bytes.subarray(o, o + step));
   return out;
+}
+
+/* ---------------- planificación con puerta epistémica (B05) ---------------- */
+
+/**
+ * Envuelve `planMultiBearer` exigiendo evidencia anunciable por portador.
+ *
+ * Un portador sin evidencia (`UNKNOWN`) se rechaza: no se inventa cobertura. Un portador
+ * con evidencia simulada tampoco se usa. La política de frescura vive en `route-class.mjs`.
+ * `requireVerified:false` recupera el comportamiento antiguo y se marca como tal.
+ *
+ * @param {number} lengthBytes
+ * @param {Array<{id:string, p?:number, messages?:number, evidence?:object, provenance?:object}>} available
+ * @param {{now?:number, target?:number, publicCleartext?:boolean, maxShards?:number, requireVerified?:boolean}} [opts]
+ */
+export function planMultiBearerVerified(lengthBytes, available, { now = Date.now(), target, publicCleartext, maxShards, requireVerified = true } = {}) {
+  if (!Array.isArray(available)) throw new TypeError('available debe ser un array');
+  if (!Number.isFinite(now)) throw new TypeError('now debe ser un instante');
+  const accepted = [], rejected = [];
+  for (const a of available) {
+    if (!a || typeof a.id !== 'string' || !a.id.trim()) { rejected.push({ id: null, reason: 'BAD_BEARER_ENTRY' }); continue; }
+    if (!requireVerified) { accepted.push(a); continue; }
+    const cls = classifyRoute(a.evidence ?? a.provenance ?? null, now);
+    if (canAdvertise(cls)) accepted.push({ ...a, routeClass: cls.id });
+    else rejected.push({ id: a.id, routeClass: cls.id, reason: cls.reason });
+  }
+  const epistemic = {
+    requireVerified,
+    now,
+    accepted: accepted.map((a) => ({ id: a.id, routeClass: a.routeClass ?? null })),
+    rejected,
+    note: requireVerified
+      ? 'Solo se planifica con portadores de evidencia fresca y verificable. Un portador simulado o sin evidencia no cuenta.'
+      : 'Modo baseline: se ignoran las clases epistémicas; el plan NO debe presentarse como conectividad verificada.',
+  };
+  if (!accepted.length) return { feasible: false, reason: 'NO_VERIFIED_BEARER', excluded: rejected, epistemic };
+  const plan = planMultiBearer(lengthBytes, accepted, { target, publicCleartext, maxShards });
+  return { ...plan, epistemic };
 }

@@ -1,6 +1,6 @@
 {
   "schema": "senda-command-center-evidence-snapshot/v1",
-  "generatedAtUTC": "2026-12-01T19:56:26.844Z",
+  "generatedAtUTC": "2026-12-02T21:21:57.007Z",
   "note": "Byte-identical copies of repository evidence. SHA-256 binds the UI snapshot to the committed source. This is a snapshot, not a live feed.",
   "files": [
     {

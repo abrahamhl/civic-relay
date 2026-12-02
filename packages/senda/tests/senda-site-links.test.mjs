@@ -14,7 +14,6 @@ const { resolveSendaPath, internalRefs, cleanUrlPages } = await import(pathToFil
 // Faltas conocidas y declaradas en la propia página (no se inventa el dato para tapar el hueco).
 // Si alguien añade el archivo, esta prueba avisa para quitar la excepción.
 const KNOWN_MISSING = new Map([
-  ['/senda/data/defense-cases.json', 'europa.mjs: el archivo no está en el repositorio; la página muestra «Datos no disponibles» y no inventa casos'],
   ['/senda/live/dgt-incidencias.xml', 'conducir.mjs: fuente en vivo opcional (si no responde, usa la copia fechada); no existe en el sitio estático'],
 ]);
 
