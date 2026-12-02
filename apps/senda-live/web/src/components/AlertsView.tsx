@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
+import { loadAlertAnchor, checkAlert, ALERT_CHECK_LABEL, type AlertCheck } from '../security/alert-trust';
 
 interface Props {
   user: any;
@@ -8,6 +9,7 @@ interface Props {
 
 export const AlertsView: React.FC<Props> = ({ user, onSelectEvent }) => {
   const [alerts, setAlerts] = useState<any[]>([]);
+  const [checks, setChecks] = useState<Record<string, AlertCheck>>({});
   const [zoneSubs, setZoneSubs] = useState<any[]>([]);
   const [showZoneModal, setShowZoneModal] = useState(false);
   const [zoneLabel, setZoneLabel] = useState('');
@@ -32,7 +34,12 @@ export const AlertsView: React.FC<Props> = ({ user, onSelectEvent }) => {
   const loadAlerts = async () => {
     try {
       const res = await api.getAlerts({ includeExpired: 'false' });
-      setAlerts(res.alerts || []);
+      const list = res.alerts || [];
+      setAlerts(list);
+      // Cada alerta se verifica en el dispositivo contra el ancla guardada (no contra el servidor).
+      const anchor = await loadAlertAnchor();
+      const entries = await Promise.all(list.map(async (al: any) => [al.id, await checkAlert(al, anchor)] as const));
+      setChecks(Object.fromEntries(entries));
     } catch (e) {
       console.error(e);
     }
@@ -236,7 +243,16 @@ export const AlertsView: React.FC<Props> = ({ user, onSelectEvent }) => {
               )}
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #fecdd3', paddingTop: '0.5rem', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                <span>Emisor verificado: {al.provenance.credential.role}</span>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                  <span
+                    data-testid="alert-signature-check"
+                    data-status={checks[al.id]?.status ?? 'PENDING'}
+                    style={{ fontWeight: 700, color: !checks[al.id] ? 'var(--text-muted)' : ALERT_CHECK_LABEL[checks[al.id].status].tone === 'ok' ? '#166534' : ALERT_CHECK_LABEL[checks[al.id].status].tone === 'warn' ? '#92400e' : '#b91c1c' }}
+                  >
+                    {checks[al.id] ? ALERT_CHECK_LABEL[checks[al.id].status].text : 'Comprobando firma…'}
+                  </span>
+                  <span>Emisor: {al.provenance.credential.role} (credencial comprobada por el servidor)</span>
+                </span>
                 {isOperator && al.status === 'ACTIVE' && (
                   <button
                     className="btn btn-outline"
