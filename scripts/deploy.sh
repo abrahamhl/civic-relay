@@ -57,10 +57,12 @@ echo ""
 
 # 4. Run tests
 echo "🧪 Running tests..."
-if pnpm test 2>/dev/null; then
+# Auditoría P2-7: fail-closed. Un fallo de tests detiene el despliegue (antes solo avisaba).
+if pnpm test; then
     echo -e "${GREEN}✅ Tests passed${NC}"
 else
-    echo -e "${YELLOW}⚠️  No tests configured or tests failed${NC}"
+    echo -e "${RED}❌ Tests failed: deployment aborted${NC}"
+    exit 1
 fi
 echo ""
 
@@ -75,10 +77,11 @@ echo "🔒 Running security audit..."
 if pnpm audit --audit-level=high; then
     echo -e "${GREEN}✅ Security audit passed${NC}"
 else
-    echo -e "${YELLOW}⚠️  Security vulnerabilities found. Review and fix if critical.${NC}"
-    read -p "Continue deployment? (y/n) " -n 1 -r
-    echo
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+    # Auditoría P2-7: sin confirmación interactiva; solo se continúa con una excepción explícita y trazable.
+    if [ "${ALLOW_AUDIT_FAILURE:-}" = "1" ]; then
+        echo -e "${YELLOW}⚠️  Vulnerabilidades altas IGNORADAS por ALLOW_AUDIT_FAILURE=1 (queda registrado en esta salida)${NC}"
+    else
+        echo -e "${RED}❌ Security audit failed: deployment aborted (ALLOW_AUDIT_FAILURE=1 para excepción explícita)${NC}"
         exit 1
     fi
 fi

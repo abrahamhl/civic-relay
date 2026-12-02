@@ -12,6 +12,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   release:
+    # Auditoría P2-7: los secretos de firma solo llegan a código de la rama principal, y el job usa un
+    # entorno protegido «android-release» (configurar revisores obligatorios en Settings → Environments).
+    if: github.ref == 'refs/heads/master'
+    environment: android-release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -64,6 +68,16 @@ jobs:
             echo; echo "Compilada: $(date -u +%Y-%m-%dT%H:%MZ)"; echo; echo "SHA-256:"; echo '```'; cat out/SHA256SUMS.txt; echo '```'
             echo; echo "Instalar: https://civic-relay-investor.vercel.app/senda/descargas (o abrir senda-base.apk en el móvil)."
           } > notes.md
-          gh release delete senda-android-latest --cleanup-tag --yes || true
-          gh release create senda-android-latest out/senda-base.apk out/senda-play.apk out/SHA256SUMS.txt \
-            --prerelease --target "$GITHUB_SHA" --title "SENDA Android · última versión ($SHORT)" --notes-file notes.md
+          # Auditoría P2-7: primero una Release INMUTABLE por versión; «latest» nunca se borra antes de
+          # tener reemplazo: se suben los nuevos binarios con --clobber y se mueve su etiqueta al commit.
+          gh release create "senda-android-$SHORT" out/senda-base.apk out/senda-play.apk out/SHA256SUMS.txt \
+            --prerelease --target "$GITHUB_SHA" --title "SENDA Android · $SHORT" --notes-file notes.md
+          if gh release view senda-android-latest >/dev/null 2>&1; then
+            git tag -f senda-android-latest "$GITHUB_SHA"
+            git push -f origin refs/tags/senda-android-latest
+            gh release upload senda-android-latest out/senda-base.apk out/senda-play.apk out/SHA256SUMS.txt --clobber
+            gh release edit senda-android-latest --title "SENDA Android · última versión ($SHORT)" --notes-file notes.md
+          else
+            gh release create senda-android-latest out/senda-base.apk out/senda-play.apk out/SHA256SUMS.txt \
+              --prerelease --target "$GITHUB_SHA" --title "SENDA Android · última versión ($SHORT)" --notes-file notes.md
+          fi
