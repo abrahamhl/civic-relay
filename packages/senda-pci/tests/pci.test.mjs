@@ -209,3 +209,33 @@ test('canonicalización determinista y rechazo de tipos ambiguos', () => {
   assert.throws(() => canonicalize({ a: 1n }), /CANONICAL_TYPE/);
   assert.throws(() => canonicalize(new Date()), /CANONICAL_PROTOTYPE/);
 });
+
+test('Manus P2-6: anti-truncamiento de ledger con expectedHeadHash y minRecords', async () => {
+  const { ledger, collector, courier, lab } = await fixture();
+  const anchors = trusted(collector, courier, lab);
+  const fullCheck = await verifyLedger({ ledger, trustedKeys: anchors, now: NOW + 1000 });
+  assert.equal(fullCheck.headPinned, false);
+
+  const pinned = await verifyLedger({
+    ledger,
+    trustedKeys: anchors,
+    expectedHeadHash: fullCheck.lastHash,
+    minRecords: fullCheck.records,
+    now: NOW + 1000,
+  });
+  assert.equal(pinned.ok, true);
+  assert.equal(pinned.headPinned, true);
+
+  // Atacante trunca el ledger a los primeros 3 registros (prefijo criptográficamente válido por sí solo)
+  const truncated = structuredClone(ledger);
+  truncated.records = truncated.records.slice(0, 3);
+
+  await rejectsCode(
+    verifyLedger({ ledger: truncated, trustedKeys: anchors, expectedHeadHash: fullCheck.lastHash, now: NOW + 1000 }),
+    'HEAD_HASH_MISMATCH',
+  );
+  await rejectsCode(
+    verifyLedger({ ledger: truncated, trustedKeys: anchors, minRecords: fullCheck.records, now: NOW + 1000 }),
+    'LEDGER_TRUNCATED',
+  );
+});

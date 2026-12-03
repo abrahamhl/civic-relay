@@ -6,6 +6,10 @@
 
 ---
 
+> **Estado de integración (2026-12-03):** PR #151, #152, #154, #155 y #156 están fusionadas en `master`. La PR #150 sigue en **borrador** y sus módulos (`SendaBundle v1`, `foreign-path.mjs`, `shard-commit.mjs`, `lt-fountain.mjs`, `rlnc.mjs`, `dtn-state.mjs`, `cap-xml.mjs`, `osint-sandbox.mjs`) **no están en `master`**. Este documento los cita como propuesta, no como capacidad desplegada.
+
+---
+
 ## 1. Architectural Invariants (Non-Negotiable)
 
 1. **Honest Capability Reporting:** No module may claim to transmit, sense, verify, or deliver when its underlying radio, OS permission, cryptographic anchor, or upstream feed is absent. Unavailable capabilities must return explicit machine-readable states (`HARDWARE_ABSENT`, `PERMISSION_REQUIRED`, `UNAVAILABLE`, `UNVERIFIED`, `NO_DATA`).
@@ -71,7 +75,7 @@ flowchart TB
 ### A. SENDA CORE
 | Aspect | Specification |
 |---|---|
-| **Modules** | `envelope.mjs`, `svbe.mjs`, `offline-alert.mjs`, `roles.mjs`, `witness-clock.mjs`, `custody-receipt.mjs`, `interop.mjs`; PR #150: `blake2b.mjs`, `cbor-det.mjs`, `cose-sign1.mjs`, `senda-bundle.mjs` |
+| **Modules** | `envelope.mjs`, `svbe.mjs`, `offline-alert.mjs`, `roles.mjs`, `witness-clock.mjs`, `custody-receipt.mjs`, `interop.mjs`; PR #150 (borrador): `blake2b.mjs`, `cbor-det.mjs`, `cose-sign1.mjs`, `senda-bundle.mjs` |
 | **Contract** | Deterministic serialization (RFC 8949 §4.2.1 in SendaBundle v1), fail-closed signature verification (Ed25519 / ECDSA P-256), monotonic time floor (`T_mono`), CRL revocation, chained SHA-256 audit log without PII. |
 | **Dependencies** | WebCrypto (`globalThis.crypto.subtle`), zero npm packages. |
 | **Security Model** | Protects against bit-flip tampering (AUD-01), algorithm confusion, replay (`msg_id` + `(kid, seq)`), equivocation, clock rollback (AUD-05), and unauthorized role escalation (`trust_tier` derived from local keyring, never header). |
@@ -81,7 +85,7 @@ flowchart TB
 ### B. ADAPTIVE NETWORK ENGINE
 | Aspect | Specification |
 |---|---|
-| **Modules** | `adaptive-router.mjs` (ADAPT-01), `bearers.mjs`, `erasure.mjs` (hardened PR #151), `deadline-redundancy.mjs`, `delivery-assurance.mjs`, `assurance-loop.mjs`, `epistemic-routing.mjs`, `route-class.mjs`, `cla.mjs`, `bundle.mjs`, `survival-relay.mjs`, `rendezvous.mjs`, `seniority-buffer.mjs`, `rotating-mailbox.mjs`; PR #150: `foreign-path.mjs`, `shard-commit.mjs`, `lt-fountain.mjs`, `rlnc.mjs`, `dtn-state.mjs`. |
+| **Modules** | `adaptive-router.mjs` (ADAPT-01), `bearers.mjs`, `erasure.mjs` (hardened PR #151), `deadline-redundancy.mjs`, `delivery-assurance.mjs`, `assurance-loop.mjs`, `epistemic-routing.mjs`, `route-class.mjs`, `cla.mjs`, `bundle.mjs`, `survival-relay.mjs`, `rendezvous.mjs`, `seniority-buffer.mjs`, `rotating-mailbox.mjs`; PR #150 (borrador): `foreign-path.mjs`, `shard-commit.mjs`, `lt-fountain.mjs`, `rlnc.mjs`, `dtn-state.mjs`. |
 | **Contract** | `planAdaptiveMultiNetwork()` accepts candidate bearers with explicit `domain`, `availability`, `evidence`, `observations`/`declaredP`, and hard budgets (`deadlineMs`, `remainingBatteryJ - reserveBatteryJ`, `maxCostEUR`, `privatePayload`, `minTrustTier`). Outputs `senda-adaptive-route-decision/v1` with exact correlated vs. naive independent delivery probability and `basis`. `createTransportAdapter()` (`cla.mjs`) enforces that `send()` never claims remote delivery without verified destination ACK. |
 | **Dependencies** | SENDA Core (`route-class.mjs`, `erasure.mjs`, `delivery-assurance.mjs`). |
 | **Security Model** | Epistemic fail-closed gating blocks simulated/stale routes; ITU RR Art. 25.2A blocks encrypted payloads on amateur bands; hardened reassembler (`erasure.mjs` PR #151) bounds memory (64 groups / 4 MiB) and supports fail-closed `verifyShard`/`verifyReconstructed`; `seniority-buffer.mjs` bounds Sybil storage impact. |
@@ -91,7 +95,7 @@ flowchart TB
 ### C. SITUATIONAL INTELLIGENCE
 | Aspect | Specification |
 |---|---|
-| **Modules** | `fusion.mjs`, `cross-source.mjs`, `analytic-dictamen.mjs`, `evidence-graph.mjs`, `attribution-gate.mjs`, `capture-recapture.mjs`, `rogue-cell-detector.mjs`, `coordination-detector.mjs`, `feeds.mjs`, `ndw-nl.mjs`, `dgt-infra.mjs`, `flood-isolation.mjs`, `water-nl.mjs`, `fire-nowcast.mjs`, `atmos3d.mjs`; PR #150: `cap-xml.mjs`, `osint-sandbox.mjs`. |
+| **Modules** | `fusion.mjs`, `cross-source.mjs`, `analytic-dictamen.mjs`, `evidence-graph.mjs`, `attribution-gate.mjs`, `capture-recapture.mjs`, `rogue-cell-detector.mjs`, `coordination-detector.mjs`, `feeds.mjs`, `ndw-nl.mjs`, `dgt-infra.mjs`, `flood-isolation.mjs`, `water-nl.mjs`, `fire-nowcast.mjs`, `atmos3d.mjs`; PR #150 (borrador): `cap-xml.mjs`, `osint-sandbox.mjs`. |
 | **Contract** | Every observation carries `source` and `basis` (`OBSERVADO`, `FIRMADO_SIN_VERIFICAR`, `SIMULACION`). `cross-source.mjs` prevents counting dependent feeds (e.g., GDACS mirroring USGS) as independent corroboration. `analytic-dictamen.mjs` caps confidence at `MODERADA` whenever sources conflict. |
 | **Dependencies** | Official open-data snapshots (DGT, NDW, Rijkswaterstaat, USGS, Copernicus EMS/DEM, NOAA GOES-16). |
 | **Security Model** | Custom zero-DTD CAP 1.2 XML parser (`cap-xml.mjs`) blocks XXE and billion-laughs (5,000 fuzz mutations); `osint-sandbox.mjs` marks all OSINT `OSINT_NO_VERIFICADO` and blocks unsigned promotion to alerts. |
@@ -101,7 +105,7 @@ flowchart TB
 ### D. OPERATIONAL COORDINATION
 | Aspect | Specification |
 |---|---|
-| **Modules** | `delivery-state.mjs`, `courier.mjs`, `welfare-census.mjs`, `triage.mjs`, `triage-governance.mjs`, `hazard-notice.mjs`, `roadsafe-*.mjs`, `remote-command.mjs` (`REMOTE_COMMANDS_PUBLIC_ENABLED = false`), PR #150: `device-assist.mjs`. |
+| **Modules** | `delivery-state.mjs`, `courier.mjs`, `welfare-census.mjs`, `triage.mjs`, `triage-governance.mjs`, `hazard-notice.mjs`, `roadsafe-*.mjs`, `remote-command.mjs` (`REMOTE_COMMANDS_PUBLIC_ENABLED = false`), PR #150 (borrador): `device-assist.mjs`. |
 | **Contract** | UI delivery state machine (`delivery-state.mjs`) strictly enforces: 0 ticks (`LOCAL`/`NO_PATH`/`EXPIRED`/`FAILED`), 1 gray tick (`QUEUED_PATH`/`CUSTODY`), 2 blue ticks **ONLY** upon verified cryptographic destination ACK (`DELIVERED`). `canPublicWarn` requires official confirmation before public warning. |
 | **Dependencies** | SENDA Core + Adaptive Network Engine + Situational Intelligence. |
 | **Security Model** | `REMOTE_COMMANDS_PUBLIC_ENABLED = false` blocks remote device actions publicly; `CUSTODY` cannot be downgraded by `PATH_LOST`; `device-assist.mjs` requires 4 fail-closed locks. |
@@ -122,6 +126,6 @@ flowchart TB
 
 ## 4. Protocol Consolidation Roadmap (Eliminating Fragmentation)
 
-1. **Phase A (Immediate):** Ratify the 9 decisions in `COMPLIANCE_MATRIX.md` §4, merge PR #150 and PR #151, and designate **SendaBundle v1 (`PRIVATE_USE` profile + Merkle `shard-commit` v1.1)** as the single normative binary wire format for alerts and multi-hop DTN.
+1. **Phase A (Immediate):** PR #151/#152/#154/#155/#156 ya están fusionadas. Queda resolver las 9 decisiones de `COMPLIANCE_MATRIX.md` §4 y decidir si se fusiona el borrador PR #150; solo entonces podría designarse **SendaBundle v1** como formato normativo. Hoy no lo es.
 2. **Phase B (Next 30 days):** Wire `adaptive-router.mjs` as the single routing facade above `cla.mjs`, `delivery-state.mjs`, and `erasure.mjs`/`foreign-path.mjs`; deprecate unauthenticated `SF v1` for any non-local channel.
 3. **Phase C (Pre-Pilot):** Implement real crash-consistent storage adapters (SQLite WAL `synchronous=FULL` for Node/Android; single-transaction IndexedDB for PWA) behind the `dtn-state.mjs` store contract, and move `osint-sandbox.mjs` into a dedicated Worker/subprocess.

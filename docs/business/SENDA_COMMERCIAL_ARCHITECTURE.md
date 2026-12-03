@@ -10,7 +10,7 @@
 
 | Layer | Licensing Model | Rationale |
 |---|---|---|
-| **Protocol Specs & Wire Formats** (`SendaBundle v1`, `OAL1`, `SN2`, `CAP 1.2` adapters, `ADAPT-01` core verifier) | **Open Source (MIT / Apache-2.0)** | Public-sector interoperability, independent cryptographic scrutiny, and avoiding vendor lock-in during life-safety emergencies. Citizens must never pay to verify an official emergency alert. |
+| **Protocol Specs & Wire Formats** (`OAL1` y `ADAPT-01`, fusionados; `SendaBundle v1`/`SN2` solo en el borrador PR #150; adaptadores `CAP 1.2`) | **Open Source (MIT / Apache-2.0)** | Public-sector interoperability, independent cryptographic scrutiny, and avoiding vendor lock-in during life-safety emergencies. Citizens must never pay to verify an official emergency alert. |
 | **Institutional Operations, Multi-Agency Connectors, Managed Relays & Compliance Tooling** | **Commercial Institutional License / Support & Integration Contract** | Public administrations and infrastructure operators pay for SLA-backed deployment, sovereign hosting, CAD/112/DGT/NDW connectors, key-management (HSM/PKI) integration, training, and regulatory compliance packs (ENS/BIO/BSI/NIS2). |
 | **COTS Hardware Kits / Certified Units** | **Open CAD/BOM (MIT) for DIY R&D; Commercial Units ONLY post-CE/RED** | Prevents illegal placing-on-the-market under EU RED 2014/53/EU while enabling university/Civil Protection self-build trials. |
 
@@ -21,7 +21,7 @@
 ### Package 1: **SENDA Core** (Protocol & Offline Continuity SDK)
 - **Target Customer:** Municipal civil protection, NGOs, telecom/app integrators, research consortia.
 - **Problem Solved:** Standard messaging and broadcast alerts fail when cellular towers or backhaul collapse, and offer no verifiable delivery proof or offline revocation.
-- **Technical Capabilities:** Signed offline alerts (`OAL1` / `SendaBundle v1`), cryptographic delivery receipts (`delivery-state.mjs`), `welfare-census.mjs` (256 B HLL), `witness-clock.mjs`, `seniority-buffer.mjs`, zero-dependency JS/TS SDK.
+- **Technical Capabilities:** Signed offline alerts (`OAL1`, fusionado; `SendaBundle v1` solo en PR #150), cryptographic delivery receipts (`delivery-state.mjs`), `welfare-census.mjs` (256 B HLL), `witness-clock.mjs`, `seniority-buffer.mjs`, zero-dependency JS/TS SDK.
 - **Dependencies:** Node.js 22+ / WebCrypto / Android companion (`eu.senda.field`).
 - **Deployment Model:** Embedded library + self-hosted `packages/senda-relay` (Docker/Caddy) or air-gapped local deployment.
 - **Security Requirements:** Out-of-band institutional root key provisioning; independent code audit required before operational use.

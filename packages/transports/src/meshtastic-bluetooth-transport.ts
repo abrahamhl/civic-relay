@@ -9,9 +9,12 @@ const TONUM_CHAR_UUID = 'cb0b9a0b-a84c-4c0d-bdbb-442e3144ee32';
 
 /**
  * WebBluetooth transport for connecting to a Meshtastic LoRa node via GATT Proxy.
- * 
- * Note: Web Bluetooth requires a user gesture to initiate device scanning/connection.
- * This transport currently acts as a stub that simulates connection via the browser API.
+ *
+ * Auditoría Manus P2-1 (fail-closed):
+ *  - `isSupported()` comprueba solo si el navegador expone `navigator.bluetooth`.
+ *  - `isAvailable()` exige una sesión GATT realmente conectada al servicio Meshtastic.
+ *  - `send()` rechaza (`accepted: false`) si no hay conexión GATT activa; jamás finge
+ *    haber aceptado un mensaje en un búfer inexistente.
  */
 export class MeshtasticWebBluetoothTransport implements ITransport {
   readonly id = 'meshtastic-web-bt-1';
@@ -20,54 +23,76 @@ export class MeshtasticWebBluetoothTransport implements ITransport {
   private device: any | null = null;
   private server: any | null = null;
   private service: any | null = null;
+  private readonly bluetoothApi: any | null;
+  private readonly declaredConnectedReliability: number;
+
+  constructor(opts: { bluetoothApi?: any; declaredConnectedReliability?: number } = {}) {
+    this.bluetoothApi = opts.bluetoothApi ?? null;
+    this.declaredConnectedReliability = opts.declaredConnectedReliability ?? 0;
+  }
+
+  private getBluetooth(): any | null {
+    if (this.bluetoothApi) return this.bluetoothApi;
+    if (typeof navigator !== 'undefined' && (navigator as any).bluetooth) {
+      return (navigator as any).bluetooth;
+    }
+    return null;
+  }
+
+  isSupported(): boolean {
+    return this.getBluetooth() !== null;
+  }
+
+  isConnected(): boolean {
+    return Boolean(this.device?.gatt?.connected && this.server && this.service);
+  }
 
   async getCapabilities(): Promise<TransportCapability> {
+    const connected = await this.isAvailable();
     return {
       transportId: this.id,
       transportType: 'LOCAL_MESH',
-      available: await this.isAvailable(),
-      estimatedReliability: 0.85, 
-      latency: 3000, 
+      available: connected,
+      estimatedReliability: connected ? this.declaredConnectedReliability : 0,
+      latency: connected ? 3000 : 0,
       energyCost: 'LOW',
       monetaryCost: 'FREE',
-      bandwidth: 237, // LoRa physical limit per packet approx
-      lastSeen: new Date().toISOString()
+      bandwidth: 237, // LoRa Meshtastic payload limit (bytes)
+      lastSeen: new Date().toISOString(),
     };
   }
 
   async isAvailable(): Promise<boolean> {
-    // Check if browser supports Web Bluetooth
-    if (typeof navigator === 'undefined' || !(navigator as any).bluetooth) {
-      return false;
-    }
-    return true; 
+    return this.isConnected();
   }
 
   /**
-   * Must be called from a user-initiated event handler (e.g., button click)
+   * Must be called from a user-initiated event handler (e.g., button click).
    */
   async connect(): Promise<boolean> {
-    if (!await this.isAvailable()) {
+    const bt = this.getBluetooth();
+    if (!bt) {
       throw new Error('Web Bluetooth not supported in this browser.');
     }
 
     try {
-      this.device = await (navigator as any).bluetooth.requestDevice({
-        filters: [{ services: [MESHTASTIC_SERVICE_UUID] }]
+      this.device = await bt.requestDevice({
+        filters: [{ services: [MESHTASTIC_SERVICE_UUID] }],
       });
 
       this.server = await this.device.gatt.connect();
       this.service = await this.server.getPrimaryService(MESHTASTIC_SERVICE_UUID);
-      console.log('Connected to Meshtastic node:', this.device.name);
-      return true;
-    } catch (e) {
-      console.error('Failed to connect to Meshtastic node via Bluetooth:', e);
+      return this.isConnected();
+    } catch {
+      this.device = null;
+      this.server = null;
+      this.service = null;
       return false;
     }
   }
 
   async disconnect(): Promise<void> {
-    if (this.device && this.device.gatt.connected) {
+    if (this.device && this.device.gatt?.connected) {
       this.device.gatt.disconnect();
     }
     this.device = null;
@@ -76,10 +101,11 @@ export class MeshtasticWebBluetoothTransport implements ITransport {
   }
 
   async send(message: MessageEnvelope): Promise<SendResult> {
-    if (!this.server || !this.service) {
-      // Stub behavior: if not connected, simulate accepted but without delivery confirmation
-      console.warn('MeshtasticWebBluetoothTransport: Not connected. Simulating message accepted by local buffer.');
-      return { accepted: true };
+    if (!this.isConnected() || !this.service) {
+      return {
+        accepted: false,
+        error: 'NOT_CONNECTED_TO_MESHTASTIC_GATT',
+      };
     }
 
     try {
@@ -95,8 +121,7 @@ export class MeshtasticWebBluetoothTransport implements ITransport {
 
       return { accepted: true };
     } catch (e: any) {
-      console.error('Error sending via Meshtastic WebBluetooth:', e);
-      return { accepted: false, error: e.message };
+      return { accepted: false, error: e?.message ?? String(e) };
     }
   }
 }

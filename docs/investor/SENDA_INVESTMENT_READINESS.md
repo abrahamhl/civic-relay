@@ -1,8 +1,8 @@
 # SENDA — Evidence-Based Investment Readiness Dossier
 
-**Date:** 03 December 2026  
-**Baseline Commit:** `2a8f059` (`master`) + PR #150 (draft), PR #151 (P0-1), `ADAPT-01`  
-**Current Maturity:** **TRL 3** (analytical & software proof-of-concept; **0 physical RF/device trials**, **0 signed institutional customers**).  
+**Date:** 03 December 2026
+**Baseline Commit:** `e74cbd4` (`master`, tras PR #151/#152/#154/#155/#156) + PR #150 (borrador, **NO fusionada**) + PR #153 (este dossier, pendiente de fusión).
+**Current Maturity:** **TRL 3** (analytical & software proof-of-concept; **0 physical RF/device trials**, **0 signed institutional customers**).
 **Epistemic Guarantee:** No fabricated market figures, customer letters, certifications, or revenue projections. All funding allocations below are **illustrative planning scenarios (`ESCENARIO`)**, not quotes or forecasts.
 
 ---
@@ -21,8 +21,8 @@ During severe natural disasters (e.g., 2024 Valencia DANA floods, 2025 Iberian p
 
 ## 3. SENDA's Architecture
 A zero-dependency, five-layer modular platform (`docs/architecture/SENDA_MODULAR_PLATFORM.md`):
-- **SENDA Core:** Cryptographic identity, deterministic CBOR/COSE_Sign1 (`SendaBundle v1`), monotonic time, CRL revocation, audit trails.
-- **Adaptive Network Engine:** Correlated-domain multi-objective router (`ADAPT-01`), hardened Cauchy Reed-Solomon (`erasure.mjs`), SN2 foreign-path delivery (`foreign-path.mjs`), DTN custody & Sybil-bounded buffers.
+- **SENDA Core:** Cryptographic identity (`envelope.mjs` v2, SVBE v1), monotonic time, CRL revocation, audit trails. `SendaBundle v1` (CBOR/COSE/BLAKE2b) está **solo en el borrador PR #150**, no en `master`.
+- **Adaptive Network Engine:** Correlated-domain multi-objective router (`ADAPT-01`, fusionado), hardened Cauchy Reed-Solomon (`erasure.mjs`, #151), DTN custody & Sybil-bounded buffers. SN2 (`foreign-path.mjs`) está **solo en el borrador PR #150**.
 - **Situational Intelligence:** Dependency-aware multi-source fusion (`cross-source.mjs`), ICD 203 conflict-capped dictamen (`analytic-dictamen.mjs`), XXE-hardened CAP 1.2 parser.
 - **Operational Coordination:** Fail-closed delivery state machine (2 blue ticks only with verified destination ACK), 256 B HyperLogLog welfare census, RoadSafe corridor suite.
 - **Multiplatform Ecosystem:** PWA, Android (`eu.senda.field`), iOS (`SendaDrive`), Tauri Desktop Command Center, federated relay (`packages/senda-relay`), and open COTS hardware designs.
@@ -34,8 +34,8 @@ A zero-dependency, five-layer modular platform (`docs/architecture/SENDA_MODULAR
 4. **Zero-Dependency Portable Core:** 278+ civil modules runnable identically in browser, Android WebView, and Node.js.
 
 ## 5. Demonstrated Capabilities (Strict Software Boundary)
-- **1,596+ passing core tests** (`@senda/core`), 198 web tests (`investor-next`), 59 desktop tests, 22 relay tests, 31 `@civic-relay/core` tests, 8 API tests, 21/21 `prove.mjs` verifiable claims, 0 `claims-lint` overclaims.
-- **96.44% V8 line coverage** on hardened `erasure.mjs` (PR #151); adversarial suites covering bit-flips (0/1,536 accepted in PR #150 AUD-01), 10,000-shard OOM floods (bounded to 64 groups), XXE/5,000 XML fuzz mutations, and Sybil buffer attacks.
+- **1,600+ passing core/adversarial tests** (el CI de #156 ejecutó núcleo + adversarial; 198 web, 59 desktop, 22 relay, 31 `@civic-relay/core`, 8 API, 21/21 `prove.mjs`, 0 `claims-lint` overclaims).
+- **96.44% V8 line coverage** on hardened `erasure.mjs` (PR #151, fusionada); suites adversariales de bit-flips, flood de 10.000 fragmentos (acotado a 64 grupos) y mutaciones XML. Las pruebas de `SendaBundle`/SN2 citadas en la primera pasada pertenecen al borrador PR #150, no a `master`.
 - **Real historical datasets analyzed:** 652,224 official road crashes (ES/DE/NL/FR/GB), Copernicus EMSR773 Valencia floods, USGS/Sentinel-2 Langtang landslide, 25 Rijkswaterstaat stations.
 - **Explicitly NOT demonstrated:** Physical radio range, real Android↔Android BLE/Wi-Fi Direct delivery, real battery drain, independent human security audit, or live 112 integration.
 
@@ -55,7 +55,7 @@ A zero-dependency, five-layer modular platform (`docs/architecture/SENDA_MODULAR
 Open-core protocol + commercial institutional licensing, sovereign relay hosting, CAD/feed integration contracts, training/drills, and (only post-CE/RED) certified COTS hardware kits (`docs/business/SENDA_COMMERCIAL_ARCHITECTURE.md`).
 
 ## 9. Development Roadmap (TRL 3 → TRL 6)
-- **M1 (Days 1–30 — Protocol & Persistence Lock):** Merge PR #150 & #151; ratify `COMPLIANCE_MATRIX.md` §4; implement SQLite WAL + IndexedDB atomic store + Worker OSINT sandbox; deploy 1 sovereign test relay (`packages/senda-relay`).
+- **M1 (Days 1–30 — Protocol & Persistence Lock):** #151, #152, #154, #155 y #156 ya están fusionadas; queda resolver/mergear el borrador PR #150 (9 decisiones de `COMPLIANCE_MATRIX.md` §4), implementar SQLite WAL + IndexedDB atómico + Worker OSINT y desplegar 1 relé soberano de prueba.
 - **M2 (Days 31–60 — Physical Validation TRL 4):** Execute EXP-01 through EXP-10 (`SENDA_PHYSICAL_VALIDATION_PLAN.md`) on 3 real Android phones + 2 CE-marked EU868 LoRa nodes; publish raw SHA-256 field evidence.
 - **M3 (Days 61–120 — Independent Audit & Municipal Drill TRL 5):** Commission third-party cryptographic/security review; complete DPO-reviewed DPIA; run 30-day non-operational drill with 20–50 volunteers.
 - **M4 (Months 5–12 — Institutional Pilot & Certification Track TRL 6):** Signed pilot with 1 municipal/regional partner; initiate ENS/BIO compliance & CE/RED lab testing if hardware units are commercialized.
@@ -69,7 +69,7 @@ Consistent with [`docs/investor/FINANCIAL_SCENARIOS.md`](FINANCIAL_SCENARIOS.md)
 - **Contingency:** ~5%
 
 ## 12. Measurable Go/No-Go Milestones
-- **G1 (Day 30):** Single unified wire protocol (`SendaBundle v1`), zero stale evidence SHAs, 100% crash-consistent storage tests, live test relay.
+- **G1 (Day 30):** Protocolo de cable unificado (decisión sobre `SendaBundle v1`, hoy solo en PR #150), SHAs de evidencia frescos, pruebas de almacenamiento crash-consistent y relé de prueba desplegado.
 - **G2 (Day 60):** ≥ 30 physical trials/experiment (EXP-01..10) published with raw logs; measured BLE/LoRa PDR and battery drain replace simulation priors in `ADAPT-01`.
 - **G3 (Day 120):** Independent external security audit report with zero open Critical/High findings + 1 signed municipal/regional drill report.
 

@@ -43,6 +43,10 @@ jobs:
         run: NODE_PATH=/tmp/pw/node_modules node investor-next/scripts/senda-screens-e2e.mjs
       - name: E2E «Sin red» (alertas OAL1, citas, tomografía, auditor; escritorio y móvil)
         run: NODE_PATH=/tmp/pw/node_modules node investor-next/scripts/senda-sinred-e2e.mjs
+      - name: E2E «Arena Purple Team» (5 auditorías PT01-PT05 Red vs Blue y controles benignos)
+        run: NODE_PATH=/tmp/pw/node_modules node investor-next/scripts/senda-purple-e2e.mjs
+      - name: E2E «Árbol maestro» (10 correlaciones C01-C10, puertas anti-alucinación y veredicto físico)
+        run: NODE_PATH=/tmp/pw/node_modules node investor-next/scripts/senda-arbol-e2e.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

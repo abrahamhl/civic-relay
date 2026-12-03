@@ -1,18 +1,36 @@
 # SENDA — Master Engineering Audit, Independent Red Team & Funding Readiness Assessment
 
-**Date:** 03 December 2026  
-**Repository:** `https://github.com/abrahamhl/civic-relay`  
-**Audited Baseline (`master`):** `2a8f0596d22d745f02a96747e3369db0e3730fae` (Merge PR #149, `2026-12-02T22:45:06Z`)  
-**Audited Production (`https://civic-relay-investor.vercel.app`):** `2a8f0596d22d745f02a96747e3369db0e3730fae` (`workingTree: "MODIFIED"`, deployed `2026-12-02T22:54:05Z` by `vercel[bot]`, `physicalValidation: "NOT_PERFORMED"`, `emergencyService: false`)  
-**Open Draft PR Inspected:** PR #150 (`ccr-2c38b984-yaiu0m`, 9 commits, 84 files, 19/19 CI checks green, **NOT merged to `master` and NOT deployed**)  
-**Reference Prior Audit:** [`docs/audits/AUDITORIA_DD_2026-11-30.md`](AUDITORIA_DD_2026-11-30.md)  
+**Date:** 03 December 2026
+**Repository:** `https://github.com/abrahamhl/civic-relay`
+**Audited Baseline (`master`):** `e74cbd42ed722a91042c62f8ff0997fc2c00f394` (merge de PR #156, tras #151/#152/#154/#155; `2026-12-03`)
+**Baseline anterior citado en la primera pasada:** `2a8f059` (PR #149). Se conserva para trazabilidad; las cifras de esta revisión usan el baseline nuevo cuando se indica.
+**Audited Production (`https://civic-relay-investor.vercel.app`):** `2a8f0596d22d745f02a96747e3369db0e3730fae` (`workingTree: "MODIFIED"`, deployed `2026-12-02T22:54:05Z` by `vercel[bot]`, `physicalValidation: "NOT_PERFORMED"`, `emergencyService: false`)
+**Open Draft PR Inspected:** PR #150 (`ccr-2c38b984-yaiu0m`, 84 files, **NOT merged to `master` and NOT deployed**).
+**Merged after the first pass:** PR #151 (`c8ffc8d`), PR #154 (`0744cce`), PR #152 (`4c71303`), PR #155 (`352d1fb`), PR #156 (`e74cbd4`). PR #153 (este documento) queda pendiente de fusión en el momento de escribir.
+**Reference Prior Audit:** [`docs/audits/AUDITORIA_DD_2026-11-30.md`](AUDITORIA_DD_2026-11-30.md)
 **Epistemic Rule (`CLAUDE.md` §1):** Every number is measured by executed code/CI or cited from a verified artifact; unmeasured values are marked `null` / "no medido"; every simulation is labeled `SIMULATION`.
+
+---
+
+## 0. Revisión posterior a las fusiones (#151–#156)
+
+Esta sección corrige la primera pasada. Las PR #151, #154, #152, #155 y #156 están en `master`; sus CI quedaron verdes y sus suites se ejecutaron localmente con Node 22. La PR #153 (este documento) sigue pendiente de fusión.
+
+| PR | SHA de merge | Qué aporta | Estado real |
+|---|---|---|---|
+| #151 | `c8ffc8d` | Endurecimiento del reassembler Reed-Solomon y `splitShards` | Fusionada; pruebas adversariales |
+| #154 | `0744cce` | Meshtastic WebBluetooth fail-closed y `verifyLedger` con `expectedHeadHash`/`minRecords` | Fusionada; 31 core + 14 PCI |
+| #152 | `4c71303` | ADAPT-01: dominios correlacionados, puerta epistémica, batería/coste y LP independiente | Fusionada; oráculo exacto y benchmark |
+| #155 | `352d1fb` | Árbol Maestro C01–C10 y `/senda/arbol` | Fusionada; 10/10 y E2E |
+| #156 | `e74cbd4` | Purple Team PT01–PT05 **remediado** y `/senda/purple` | Fusionada; main + adversarial + E2E |
+
+**Corrección explícita de la primera pasada:** la PR #152 y la PR #155 no estaban fusionadas cuando se escribió el primer borrador; ahora sí. Las cifras de la primera pasada que decían «PR open» quedan obsoletas. El estado físico sigue siendo **0 ensayos reales**.
 
 ---
 
 ## 1. Executive Summary (Unvarnished)
 
-SENDA has built an unusually broad, mathematically disciplined software research core (**278 civil modules** on `master`, **293** on draft PR #150; **5 defense modules** strictly isolated in `packages/senda/src/defense/`), backed by **1,596+ passing Node.js core tests**, strict epistemic gating (`route-class.mjs`, `cla.mjs`, `delivery-state.mjs`), and a live public web showcase (`https://civic-relay-investor.vercel.app`).
+SENDA has built an unusually broad, mathematically disciplined software research core (**278 civil modules** on `master`, **293** on draft PR #150; **5 defense modules** strictly isolated in `packages/senda/src/defense/`), backed by **1,600+ passing Node.js tests** (núcleo + adversarial; el conteo exacto depende de la suite y se cita abajo), strict epistemic gating (`route-class.mjs`, `cla.mjs`, `delivery-state.mjs`), and a live public web showcase (`https://civic-relay-investor.vercel.app`).
 
 However, **software maturity is not operational readiness**:
 1. **Zero physical RF/device validation exists.** `evidence/field/latest.json` is `SIMULATED_VALIDATED` on `HTTP_LOCALHOST` (`PENDING_REAL_DEVICES`). `evidence/device-field/summary.json` is `REAL_CHROMIUM_BROWSER_APIS_NOT_PHONE_D2D` (`sha: "LOCAL"`, `2026-10-24`).
@@ -31,8 +49,11 @@ However, **software maturity is not operational readiness**:
 | **PR #148** (`a29403b`) — 5 decentralization guarantees (seniority buffer, Marzullo witness clock, HLL welfare census, rotating mailbox, survival relay) | Yes | Yes (unit + oracles) | Yes (declared) | **No** | **No** | **No** | Yes (in `/senda/sinred` ch. 07) |
 | **PR #149** (`2a8f059`) — Analytic dictamen (ICD 203), capture-recapture, rogue-cell detector, attribution gate, coordination detector, evidence graph, IBLT, goal planner, `/senda/inteligencia` | Yes | Yes (unit + E2E) | Yes (declared) | **No** | **No** | **No** | Yes (`/senda/inteligencia` HTTP 200) |
 | **PR #150 (DRAFT)** (`ccr-2c38b984-yaiu0m`) — Device assist, `foreign-path.mjs` (SN2 + DKIM), `shard-commit.mjs`, `lt-fountain.mjs`, `rlnc.mjs`, `SendaBundle v1` (CBOR+COSE+BLAKE2b), `dtn-state.mjs`, `cap-xml.mjs`, `osint-sandbox.mjs`, AUD-01–07 | Yes (branch only) | Yes (19/19 CI checks on branch) | Yes (`SIMULATION_RESULTS.json`) | **No** | **No** | **No** | **No** (`/senda/asistencia` HTTP 404) |
-| **PR #151** (`fix/P0-reassembler-hardening`) — Legacy RS reassembler (`erasure.mjs`) & `splitShards` (`bearers.mjs`) hardening against poisoning, OOM DoS, `k=0` | Yes (PR #151) | Yes (8 new adversarial tests, 96.44% line cov) | N/A | **No** | **No** | **No** | **No** (PR open) |
-| **ADAPT-01** (`feat/ADAPT-01-correlated-adaptive-router`) — Correlated-domain multi-objective epistemically-gated adaptive router | Yes (PR) | Yes (unit + exact oracle + 20k MC benchmark) | Yes (declared, seed 20261203) | **No** | **No** | **No** | **No** (PR open) |
+| **PR #151** (`c8ffc8d`) — Legacy RS reassembler (`erasure.mjs`) & `splitShards` (`bearers.mjs`) hardening against poisoning, OOM DoS, `k=0` | Yes | Yes (8 new adversarial tests, 96.44% line cov) | N/A | **No** | **No** | **No** | Merged in `master` |
+| **ADAPT-01 / PR #152** (`4c71303`) — Correlated-domain multi-objective epistemically-gated adaptive router | Yes | Yes (unit + exact oracle + independent brute-force test + 20k MC benchmark) | Yes (declared, seed 20261203) | **No** | **No** | **No** | Merged in `master` |
+| **PR #154** (`0744cce`) — Meshtastic GATT fail-closed + PCI ledger head pinning | Yes | Yes (31 core + 14 PCI tests) | Yes (declared) | **No** | **No** | **No** | Merged in `master` |
+| **PR #155** (`352d1fb`) — Árbol Maestro C01–C10 + `/senda/arbol` | Yes | Yes (10/10 unit + Chromium E2E in CI) | Yes (declared) | **No** | **No** | **No** | Merged in `master` |
+| **PR #156** (`e74cbd4`) — Purple Team PT01–PT05 remediado + `/senda/purple` | Yes | Yes (main + adversarial + Chromium E2E in CI) | Yes (declared) | **No** | **No** | **No** | Merged in `master` |
 | **Android App** (`apps/senda-android`, `eu.senda.field`) — BLE beacon/mailbox, Wi-Fi survey, USB-CDC, offline WebView | Yes | Yes (JVM tests + debug APK CI) | N/A | **No** (test keystore; no field log) | **No** | **No** | **No** (no Play Store release; `SENDA_UPLOAD_KEYSTORE_B64` missing) |
 | **iOS App** (`apps/senda-ios`) — Drive autostart + bundled web | Yes (minimal) | Yes (CI simulator) | N/A | **No** | **No** | **No** | **No** |
 | **Desktop Command Center** (`apps/command-center`, Tauri + Vite) | Yes | Yes (59 tests) | Yes | **No** | **No** | **No** | Tag `senda-desktop-latest` only |
@@ -116,7 +137,7 @@ Attempting to break SENDA's claims, protocols, and architecture:
 
 | Dimension | Current Maturity | Verdict | Blocking Requirement to Advance |
 |---|---|---|---|
-| **Software Core & Verification** | High (1,596+ tests, zero-dep core, strict epistemic gates) | **READY for R&D grant / technical due diligence** | Merge PR #150 (after resolving 9 decisions) & PR #151; refresh stale coverage/mutation/proof SHAs |
+| **Software Core & Verification** | High (1,596+ tests, zero-dep core, strict epistemic gates) | **READY for R&D grant / technical due diligence** | PR #151/#152/#154/#155/#156 ya están en `master`; queda PR #150 (borrador) y refrescar coverage/mutation/proof SHAs |
 | **Physical Field Validation (TRL)** | **TRL 3** (analytical & software proof-of-concept; 0 physical trials) | **NOT READY for institutional procurement or Series A** | Execute ≥ 30-trial 2-Android + 2-LoRa field campaign (`SENDA_PHYSICAL_VALIDATION_PLAN.md`) |
 | **Security & Regulatory Readiness** | Pre-audit (no external pentest, no DPIA signed by DPO, no CE/RED) | **BLOCKED for operational emergency deployment** | Independent cryptographic/code audit, DPO-reviewed DPIA, CE/RED lab testing for hardware |
 | **Commercial & Institutional Traction** | Zero signed pilots, zero LoIs, zero revenue | **PRE-COMMERCIAL (Grant / Pre-Seed R&D stage only)** | Secure 1 municipal Civil Protection / Proteccion Civil drill pilot (30–60 days, zero-fee or grant-funded) |

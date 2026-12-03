@@ -1,9 +1,10 @@
 # SENDA — Adaptive Multi-Network Routing Under Correlated Failure Domains
 
-**Date:** 03 December 2026  
-**Module:** [`packages/senda/src/adaptive-router.mjs`](../../packages/senda/src/adaptive-router.mjs) (`ADAPT-01`)  
-**Benchmark Script:** [`packages/senda/scripts/benchmark-adaptive-router.mjs`](../../packages/senda/scripts/benchmark-adaptive-router.mjs)  
-**Test Suite:** [`packages/senda/tests/adaptive-router.test.mjs`](../../packages/senda/tests/adaptive-router.test.mjs)  
+**Date:** 03 December 2026
+**Module:** [`packages/senda/src/adaptive-router.mjs`](../../packages/senda/src/adaptive-router.mjs) (`ADAPT-01`)
+**Benchmark Script:** [`packages/senda/scripts/benchmark-adaptive-router.mjs`](../../packages/senda/scripts/benchmark-adaptive-router.mjs)
+**Estado de integración:** ADAPT-01 está fusionado en `master` (PR #152, merge `4c71303`). Se añadió una prueba con **oráculo independiente** por enumeración exhaustiva de dominios/fragmentos y un **óptimo bruto** para instancias pequeñas (`packages/senda/tests/adaptive-router-independent.test.mjs`).
+**Test Suite:** [`packages/senda/tests/adaptive-router.test.mjs`](../../packages/senda/tests/adaptive-router.test.mjs)
 **Evidence Classification:** **Implemented, analytically verified, and simulated (seed `20261203`, 20,000 Monte Carlo trials per scenario). NOT measured with physical hardware.**
 
 ---
@@ -70,7 +71,7 @@ Because $P_{\text{corr}}(\ge k)$ is non-submodular, greedy marginal gain + 1-swa
 
 ## 4. Reproducible Comparative Experiment (`basis: 'SIMULATION'`)
 
-**Command:** `node packages/senda/scripts/benchmark-adaptive-router.mjs`  
+**Command:** `node packages/senda/scripts/benchmark-adaptive-router.mjs`
 **Seed:** `20261203` (Mulberry32 PRNG) · **Monte Carlo Trials:** 20,000 per scenario · **Target:** $k = 3$
 
 | Scenario | Correlated Planner (ADAPT-01) Exact $P$ | ADAPT-01 MC $P$ (Error) | ADAPT-01 Allocation & Energy | Naive Independent Claimed $P$ | Naive Actual Correlated $P$ (MC) | Naive Overestimation Gap $\Delta_{\text{opt}}$ | **Actual Delivery Gain** |
@@ -84,6 +85,7 @@ Because $P_{\text{corr}}(\ge k)$ is non-submodular, greedy marginal gain + 1-swa
 1. **Substantial measurable gain under shared-domain traps (S4):** When two bearers in the same failure domain (`CELL_DATA` + `SMS`) individually look stronger than orthogonal alternatives, a naive independent planner places all shards on the shared tower, hitting a hard ceiling at $q_{\text{cell}} = 0.72$ while falsely promising $0.9203$. ADAPT-01 escapes the non-submodular trap via multi-start search, achieving **0.8426 (+12.27 pp real delivery gain)**.
 2. **Elimination of false safety (S1, S2, S4):** Even when allocations coincide (S2, negative result on delivery gain), the naive baseline overstates reliability by **+5.89 pp**; ADAPT-01 reports exact correlated probability (within $\le 0.0021$ of 20,000-trial Monte Carlo).
 3. **Negative control confirmed (S3):** When domains do not suffer correlated outages ($q_d = 1.0$), ADAPT-01 reduces identically to exact independent optimization ($\Delta = 0.0000$).
+4. **Independent solvers:** `adaptive-router-independent.test.mjs` compara la convolución con una enumeración exhaustiva de estados de dominio y fragmentos, y el planificador con el mejor reparto por fuerza bruta en instancias pequeñas. Las probabilidades `q_d` y `p_b` siguen siendo **escenarios declarados**, no medidas de campo.
 4. **Energy efficiency (S1):** In S1, diversifying into `BLE_MESH` instead of a 4th `IRIDIUM_SBD` shard achieves higher correlated reliability (`0.9470` vs `0.9426`) with **14.7% less energy** (`21.5 J` vs `25.2 J`).
 
 ---
