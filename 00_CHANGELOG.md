@@ -1,5 +1,168 @@
 # Changelog
 
+## SENDA · 03-12-2026 (IV) · Especificación Maestra: protocolo SendaBundle v1, máquina de estados DTN y auditoría AUD-01…07
+
+**Entrada (fundador):** una «Especificación Maestra» redactada por otra IA pide cuatro cosas: diagnóstico, núcleo (crypto, fec, cap, dtn y storage), suite adversaria con SEED 20261203 y cuatro documentos para el regulador.
+
+**Auditoría de la especificación antes de implementarla.** Fallos encontrados, todos demostrados o con fuente:
+- Etiquetas COSE 10–13 ya registradas en IANA.
+- `kid` repetido en las dos cabeceras, contra RFC 9052 §3.
+- `bundle_type` sin firmar.
+- `trust_tier` autodeclarado.
+- Revocación por `issued_at` esquivable antedatando. AUD-02 lo demuestra.
+- T_mono sin cota, que permite adelantar el reloj.
+- Bloom de 128 bits con un 14,7 % de falsos positivos teóricos a 32 saltos.
+- Balizas firmadas con una clave estable, lo que rompe la rotación de id.
+- Fórmula S(b) ausente en el texto recibido.
+
+**Procesamiento (commit `ab8ae5e`):**
+- `blake2b.mjs`, `cbor-det.mjs`, `cose-sign1.mjs`, con vectores de RFC 7693, 8949, 9052 C.2.1 y 8032.
+- `senda-bundle.mjs`, `dtn-state.mjs`, `cap-xml.mjs`, `osint-sandbox.mjs`.
+- 42 pruebas nuevas y el simulador `scripts/audit-sim.mjs`.
+- Documentos en `docs/audit/`.
+
+**Validación:**
+- Núcleo 1667/1667.
+- AUD-01…07 pasan. AUD-02 pasa con los modos `RECEIVED_AT` y `ALL_FROM_KID`; con el texto literal falla, como se documenta.
+- Claims-lint PASS, prove 21/21.
+
+**Salida — decisiones pendientes del fundador** (`docs/audit/COMPLIANCE_MATRIX.md` §4):
+- perfil de etiquetas;
+- modo de revocación;
+- S(b);
+- margen de reloj;
+- firma por fragmento o manifiesto Merkle;
+- balizas;
+- carpetas;
+- Ed25519 o P-256;
+- Zstd.
+
+**Pendiente:**
+- adaptadores SQLite/IndexedDB transaccionales;
+- caja OSINT en un Worker;
+- cuantificación de polígonos CAP;
+- reparto de fragmentos frente a ráfagas (la reconstrucción cae de 0,93 a 0,79 con la misma pérdida media, en simulación).
+
+## SENDA · 03-12-2026 (III) · Auditoría de alcance sin límites autoimpuestos: siete desarrollos
+
+**Entrada (fundador):** volver a auditar SENDA, corregir todo lo que tenga un alcance menor del posible y aportar unos siete desarrollos avanzados en matemáticas, física, redes, ciberseguridad y propagación. La política la decide el órgano regulador.
+
+**Contraste previo del repo:** ya existían y se reutilizan, sin duplicar:
+- reparto óptimo con fallos correlacionados;
+- spray-and-wait y enrutamiento oportunista;
+- flujo máximo en grafo temporal;
+- localización conjunta posición + modelo (`rf-hud`);
+- verificación de firmas Nostr;
+- Marzullo.
+
+Durante el ciclo sobrescribí por error `temporal-flow.mjs`; se restauró con `git checkout` antes del commit.
+
+**Procesamiento (commit `16552c5`):**
+- `shard-commit.mjs`: Merkle firmado para fragmentos públicos.
+- `lt-fountain.mjs`: código LT sin tasa.
+- `rlnc.mjs`: codificación de red con MAC homomórfico.
+- `secret-split.mjs`: SSMS de Krawczyk.
+- `rf-fisher.mjs`: cota de Cramér-Rao con parámetros de molestia y MLE con elipse del 95 %.
+- `arrival-bounds.mjs`: problema temporal simple para relojes no fiables.
+- `deadline-curve.mjs`: entrega antes de plazo, con Clopper-Pearson y reparto exacto.
+- Documento `docs/research/AUDITORIA_ALCANCE_SIN_LIMITES_2026-12-03.md`.
+
+**Correcciones de veracidad:**
+- `drive-field-lab.mjs`: se quitan `n ?? 2.8`, los suelos de σ sin fuente y el recorte de n. La cota de Cramér-Rao es ahora la de modelo desconocido.
+- `rubble.mjs`: sin valores por defecto −59 dBm / n = 3,2.
+- Documento de camino ajeno: la firma Nostr ya existía.
+
+**Oráculos independientes:**
+- Raíz de Merkle con `node:crypto`.
+- Linealidad de la etiqueta en 500 pares.
+- Tasa de falsificación con L = 1 sobre 20 000 vectores.
+- Secreto perfecto exhaustivo para k = 2.
+- Fisher por diferencias finitas.
+- STP frente a fuerza bruta en rejilla.
+- Cobertura exacta de Clopper-Pearson.
+- Reparto óptimo frente a búsqueda independiente.
+
+**Cifras calculadas en simulaciones declaradas:**
+- LT con K = 100 y pérdida del 50 %: mediana de 1,05·K símbolos.
+- Elipse del 95 %: cobertura del 94,0 % en 300 ensayos.
+- Cota de Cramér-Rao: 0,69 m (optimista) frente a 0,76 m (honesta); RMSE de 0,97 m.
+
+**Validación:**
+- Núcleo 1625/1625 (41 pruebas nuevas).
+- investor-next 198/198.
+- `claims-lint` PASS.
+- `prove` 21/21.
+- Type-check sin errores en los archivos tocados.
+
+**Pendiente:**
+- `building-twin.mjs` tiene un valor por defecto sin fuente que usa `/senda/coord`.
+- `bearers.mjs` debe usar `shard-commit` y `foreign-path` por defecto.
+- Filtrado en ruta para RLNC.
+- ARC.
+- Medidas de campo.
+- Pieza web.
+
+— Firma: Claude (Asistente de Orquestación Senior)
+
+## SENDA · 03-12-2026 (II) · Camino ajeno verificado: entregar y demostrarlo sin SENDA por el camino
+
+**Entrada (fundador):** que el mensaje de un contacto SENDA llegue a otro contacto SENDA aunque por el camino no haya SENDA. El camino tiene que quedar 100 % verificado y ser bidireccional. Los límites de política los fija después el órgano regulador, no el código.
+
+**Contraste previo del repo:** `erasure.mjs`, `bearers.mjs` (tramas SND1), `courier.mjs`, `delivery-assurance.mjs`, `route-class.mjs` y `message-trace.mjs`, este último con recibos solo de portadores SENDA. **Fallo encontrado:** `createReassembler` no autentica los fragmentos. Un fragmento falso cierra el grupo, entrega basura y bloquea los fragmentos buenos; se reproduce en una prueba.
+
+**Procesamiento (commit `c9b7fe0`):**
+- `foreign-path.mjs`, fragmento sellado: cada fragmento va cifrado y autenticado (AES-256-GCM, clave de pareja ECDH P-256 + HKDF). Quien lo transporta no puede correlacionar fragmentos ni inyectar uno falso.
+- Texto `SN2-…`. en base32 de Crockford, tolerante a apps y teclados.
+- Evidencia de redes ajenas, clasificada en FIRMADO_POR_INTERMEDIARIO, DECLARADO_POR_LA_RED y OBSERVADO_POR_DESTINATARIO:
+  - DKIM, con Ed25519 y RSA;
+  - SMS recibido (TP-SCTS);
+  - acuse de SMS enviado (TP-DT/TP-ST);
+  - saltos Meshtastic.
+- Informe de entrega firmado por el destinatario, que vuelve por cualquier canal. El emisor obtiene una traza verificada (NO_CONSTA, nunca «perdido») y una estadística por canal hecha solo con trazas verificadas.
+- Documento `docs/research/CAMINO_AJENO_VERIFICADO_2026-12-03.md` con fuentes y la lista para el comité.
+
+**Oráculos independientes:**
+- Los dos mensajes firmados del RFC 8463 A.3 verifican, y fallan si cambia el cuerpo, el asunto o la clave.
+- El ejemplo del Reino Unido de TS 23.040 §9.2.3.11.
+- Un codificador SCTS escrito a partir del texto de la norma, no del decodificador.
+- Las 20 combinaciones de 3 de 6 fragmentos.
+- Cambiar 1 bit del informe firmado (116 B con 3 fragmentos): 17 posiciones, una cada 7 bytes, todas rechazadas.
+
+**Validación:**
+- Núcleo 1584/1584 (21 pruebas nuevas).
+- investor-next 198/198.
+- `claims-lint` PASS.
+- `prove` 21/21.
+- Type-check sin errores en el módulo nuevo.
+
+**Límites:**
+- No hay medidas de campo de ningún canal.
+- El remitente de un SMS no está autenticado, y TP-SCTS/TP-DT los declara el operador.
+- `hop_limit` de Meshtastic puede alterarse.
+- DKIM prueba el dominio, no la persona.
+- El reensamblador antiguo sigue sin autenticar en `bearers.mjs` (pendiente).
+- Sin pieza web en este ciclo.
+- ARC y la firma Nostr no están implementados.
+
+— Firma: Claude (Asistente de Orquestación Senior)
+
+## SENDA · 03-12-2026 · Asistencia a dispositivo: el organismo pide, el móvil decide (primer ciclo)
+
+**Entrada (fundador):** consola de operador institucional (112) con acceso a acuses y al estado de los dispositivos que HAYAN CONSENTIDO; SENDA no es una puerta trasera; cuatro candados en cada capacidad (consentimiento previo, autoridad verificada, sistema operativo, auditoría); primer ciclo = máquina de estados fail-closed con pruebas y pieza viva.
+
+**Contraste previo del repo:** ya existía `remote-command.mjs` (órdenes firmadas con un único consentimiento booleano, sin registro y apagado en público, SEC-02). Se reutiliza su ligadura clave↔credencial (`keyThumb`), `roles.mjs` (credenciales y lista cerrada de roles) y el canónico SHA-256 de `analytic-dictamen.mjs`; el consentimiento pasa a ser granular, firmado, versionado y revocable.
+
+**Procesamiento (commit `08d3b3f`):**
+- `device-assist.mjs`: capacidades GPS preciso, baliza, encender Bluetooth, ofrecer cámara y enviar estado; política del dueño NO / PREGUNTAR / PREAUTORIZADO por capacidad, con duración máxima obligatoria (sin valor por defecto) y sin vuelta a versiones anteriores; estados RECIBIDA → DENEGADA | OFERTA_PENDIENTE | CONCEDIDA → CADUCADA | REVOCADA | FINALIZADA en una única tabla; respuesta firmada por el móvil con la cabeza de la cadena; estado del móvil siempre «reportado por el móvil».
+- Restricciones del SO con fuente (consultadas el 03-12-2026): Android 9 sin cámara/micro en segundo plano; Android 12 indicador; Android 13 las apps no encienden Bluetooth; ubicación precisa o aproximada la elige el usuario. iOS: solo la existencia del caso `videoDeviceNotAvailableInBackground` (no verificado en detalle).
+- Pantalla `/senda/asistencia` (simulación declarada) enlazada desde portada, app, catálogo y guía; precaché v80.
+
+**Defectos encontrados y corregidos en el ciclo:** expectativas erróneas de dos pruebas (borrar una entrada intermedia da `LINK_BROKEN`; 7 —no 3— combinaciones conceden sin toque); duplicado en la precaché; `intel-core.mjs` faltaba en la precaché (afectaba también a `/senda/inteligencia` sin red); ruta limpia sin regla (404); objetivos táctiles de 34 px; tabla y etiquetas de veracidad rotas en móvil; flecha del diagrama cruzada.
+
+**Validación:** núcleo 1563/1563 (14 pruebas nuevas, con oráculo independiente de 480 combinaciones y 300 manipulaciones que nunca conceden); investor-next 198/198; E2E de `/senda/asistencia` en Chromium escritorio 1440 y móvil 390 sin errores ni desborde (capturas revisadas); barrido `senda-site-qa` 200, 0 errores; `claims-lint` PASS; `prove` 21/21. Type-check: sin errores en los archivos tocados; los de `investor-next` y `schemas/validate.mjs` son del entorno (faltan dependencias instaladas).
+
+**Límites:** sin PKI institucional real (función apagada en público); la zona declarada llega como dato, su firma la decide un comité; recortar la cola del registro solo lo detecta la cabeza firmada que conserva el operador; no hay app nativa que aplique esto en un teléfono real. No se afirma conformidad legal ni certificación. — Firma: Claude (Asistente de Orquestación Senior)
+
 ## SENDA · 02-12-2026 (IV) · Investigación de frontera para un comité: cinco capacidades y dictamen analítico normalizado
 
 **Entrada (fundador):** investigación en OSINT, telecomunicaciones, ciberseguridad e IA de frontera aplicable al censo y al alcance de SENDA, con el rigor de un comité interno del máximo nivel; los límites los pone un comité certificado; calidad sin defectos.

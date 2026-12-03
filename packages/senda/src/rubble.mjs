@@ -12,8 +12,14 @@
  *    muro: muestra dónde está la señal.
  */
 
-/** Modelo log-distancia. n≈2 aire libre; n≈3–4 a través de escombros/hormigón. */
-export function rssiToDistanceM(rssi, { txPower1m = -59, n = 3.2 } = {}) {
+/**
+ * Modelo log-distancia. Sin valores por defecto (CLAUDE.md §1): −59 dBm y n = 3,2 no tenían fuente.
+ * Quien llama aporta un modelo MEDIDO (rf-hud › fitPathLoss) o un escenario declarado; para estimar posición
+ * y modelo a la vez solo con lecturas, rf-hud › locateJoint o rf-fisher › locateMle.
+ */
+export function rssiToDistanceM(rssi, model) {
+  const { txPower1m, n } = model ?? {};
+  if (!Number.isFinite(txPower1m) || !(n > 0)) throw new RangeError('rssiToDistanceM: modelo obligatorio {txPower1m, n} (medido o escenario declarado)');
   return 10 ** ((txPower1m - rssi) / (10 * n));
 }
 
@@ -22,7 +28,7 @@ export function rssiToDistanceM(rssi, { txPower1m = -59, n = 3.2 } = {}) {
  * @param {Array<{x:number,y:number,z?:number,rssi:number}>} reads posiciones del buscador (m) y RSSI medido
  * @returns {{x,y,z,errorM,reads}|null}
  */
-export function locateBeacon(reads, model = {}) {
+export function locateBeacon(reads, model) {
   if (!Array.isArray(reads) || reads.length < 3) return null;
   const pts = [];
   for (const read of reads) {

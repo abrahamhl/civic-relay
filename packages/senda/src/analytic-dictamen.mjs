@@ -44,8 +44,9 @@ export function deriveConfidence(sources) {
   return 'BAJA';
 }
 
-const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}` : JSON.stringify(v));
-async function sha256Hex(s) {
+/** Serialización canónica (claves ordenadas) compartida con otras cadenas de auditoría (device-assist.mjs). */
+export const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}` : JSON.stringify(v));
+export async function sha256Hex(s) {
   const d = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

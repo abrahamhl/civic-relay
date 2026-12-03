@@ -21,6 +21,7 @@
  *    AUTOPRUEBA = el software se comprueba a sí mismo en memoria; no es una medida del mundo (auditoría 2026-11-30).
  */
 
+import { positionCrlb } from './rf-fisher.mjs';
 import { sendaToDenm, encodeDenmCompact, decodeDenmCompact } from './cits-denm.mjs';
 import { twoRayV2vChannel, rssLongitudinalSameDir, EXAMPLE_RSS_PARAMS } from './drive-physics-v2.mjs';
 import { movingQueueIntercept, EXAMPLE_LWR_HIGHWAY } from './traffic-shockwave.mjs';
@@ -203,34 +204,22 @@ export function analyzeRfEnvironment(samples = []) {
       den += (xs[i] - mx) ** 2;
     }
     if (den > 1e-6) {
-      pathLossN = +Math.max(1.2, Math.min(6.0, num / den)).toFixed(2);
+      pathLossN = +(num / den).toFixed(2); // sin recorte: el recorte [1,2; 6] no tenía fuente y ocultaba medidas anómalas
       p0Dbm = +(my - pathLossN * mx).toFixed(1);
       const res2 = xs.reduce((acc, x, i) => acc + (ys[i] - (p0Dbm + pathLossN * x)) ** 2, 0);
       shadowingSigmaDb = +Math.sqrt(res2 / Math.max(1, xs.length - 2)).toFixed(2);
     }
   }
 
-  // 3. Cota Inferior de Cramér–Rao 2D (FIM) cuando hay ≥3 anclas con geometría relativa (dxM, dyM)
-  let crlbPosM = null;
+  // 3. Cota Inferior de Cramér–Rao 2D. Solo con n y σ MEDIDOS (antes: n ?? 2.8 y suelos de σ de 1,5/2,5 dB sin fuente).
+  //    P0 y n se estiman de las mismas lecturas, así que la cota honesta es la de modelo desconocido
+  //    (complemento de Schur, rf-fisher.mjs); se da también la de modelo conocido para ver la diferencia.
+  let crlbPosM = null, crlbKnownModelPosM = null;
   const withVec = valid.filter((s) => Number.isFinite(s.dxM) && Number.isFinite(s.dyM) && Math.hypot(s.dxM, s.dyM) >= 1);
-  if (withVec.length >= 3) {
-    const nEff = pathLossN ?? 2.8;
-    const sigEff = Math.max(1.5, shadowingSigmaDb ?? Math.max(2.5, rssiStdDb));
-    const c = (10 * nEff) / (Math.LN10 * sigEff);
-    let jxx = 0, jxy = 0, jyy = 0;
-    for (const s of withVec) {
-      const d = Math.hypot(s.dxM, s.dyM);
-      const ux = s.dxM / d, uy = s.dyM / d;
-      const w = (c / d) ** 2;
-      jxx += w * ux * ux;
-      jxy += w * ux * uy;
-      jyy += w * uy * uy;
-    }
-    const det = jxx * jyy - jxy * jxy;
-    if (det > 1e-12) {
-      const traceInv = (jxx + jyy) / det;
-      crlbPosM = +Math.sqrt(Math.max(0, traceInv)).toFixed(2);
-    }
+  if (withVec.length >= 4 && pathLossN != null && pathLossN > 0 && shadowingSigmaDb > 0) {
+    const c = positionCrlb(withVec.map((s) => [s.dxM, s.dyM]), [0, 0], { sigmaDb: shadowingSigmaDb, n: pathLossN });
+    if (Number.isFinite(c.unknownModelM)) crlbPosM = +c.unknownModelM.toFixed(2);
+    if (Number.isFinite(c.knownModelM)) crlbKnownModelPosM = +c.knownModelM.toFixed(2);
   }
 
   // 4. Margen BLE Coded PHY S=8 (−103 dBm) y capacidad Shannon sobre 1 MHz (NF 7 dB → N0 = −107 dBm)
@@ -258,6 +247,7 @@ export function analyzeRfEnvironment(samples = []) {
     p0Dbm,
     shadowingSigmaDb,
     crlbPosM,
+    crlbKnownModelPosM,
     bleCodedMarginDb,
     shannonKbps1Mhz,
     securityStatus,

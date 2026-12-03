@@ -118,3 +118,20 @@ export * from './epistemic-routing.mjs';
 export * from './svbe.mjs';
 // HazardNotice v1: se exporta con nombre para no chocar con HAZARD_KINDS de hazard-reports.mjs.
 export { createHazardNotice, signHazardNotice, verifyHazardNotice, describeHazardNotice, createSignedStoppedVehicle, hazardDedupeKey, PROVENANCE as HAZARD_PROVENANCE, HAZARD_KINDS as HAZARD_NOTICE_KINDS, MAX_NOTICE_TTL_MS as HAZARD_MAX_NOTICE_TTL_MS } from './hazard-notice.mjs';
+export * from './foreign-path.mjs';
+export * from './shard-commit.mjs';
+export * from './lt-fountain.mjs';
+export * from './rlnc.mjs';
+export * from './secret-split.mjs';
+export * from './rf-fisher.mjs';
+export * from './arrival-bounds.mjs';
+export * from './deadline-curve.mjs';
+// Protocolo de la Especificación Maestra (docs/audit/): BLAKE2b, CBOR determinista, COSE_Sign1, SendaBundle,
+// máquina de estados DTN, lector CAP seguro y caja OSINT. Nombres genéricos se exportan con prefijo.
+export { blake2b } from './blake2b.mjs';
+export { encode as cborEncode, decode as cborDecode, Tagged as CborTagged, CborError } from './cbor-det.mjs';
+export * from './cose-sign1.mjs';
+export * from './senda-bundle.mjs';
+export { STATE as DTN_STATE, PARTITION_SHARE as DTN_PARTITION_SHARE, P3_MAX_OBJECTS as DTN_P3_MAX_OBJECTS, createDtnNode, createMemoryStore as createDtnMemoryStore, bloomAdd, bloomHas, bloomFalsePositive } from './dtn-state.mjs';
+export * from './cap-xml.mjs';
+export * from './osint-sandbox.mjs';
