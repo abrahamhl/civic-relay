@@ -221,6 +221,7 @@
       "senda/efs-session.test.mjs",
       "senda/epoch-keys.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/message-media.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/nostr-mailbox.test.mjs",
@@ -231,7 +232,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 160
+     "tests": 181
     },
     {
      "module": "remote-command",
@@ -543,6 +544,7 @@
       "senda/efs-session.test.mjs",
       "senda/epoch-keys.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/message-media.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/nostr-mailbox.test.mjs",
@@ -553,7 +555,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 160
+     "tests": 181
     },
     {
      "module": "erasure",
@@ -564,11 +566,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 75
     },
     {
      "module": "evidence-contract",
@@ -1917,11 +1920,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 75
     },
     {
      "module": "flood-watch",
@@ -2367,6 +2371,7 @@
       "senda/efs-session.test.mjs",
       "senda/epoch-keys.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/message-media.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/nostr-mailbox.test.mjs",
@@ -2377,7 +2382,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 160
+     "tests": 181
     },
     {
      "module": "erasure",
@@ -2388,11 +2393,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 75
     },
     {
      "module": "feeds",
@@ -2773,11 +2779,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 75
     }
    ]
   },
@@ -3091,11 +3098,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 75
     },
     {
      "module": "interop",
@@ -3268,6 +3276,7 @@
       "senda/efs-session.test.mjs",
       "senda/epoch-keys.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/message-media.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/nostr-mailbox.test.mjs",
@@ -3278,7 +3287,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 160
+     "tests": 181
     },
     {
      "module": "erasure",
@@ -3289,11 +3298,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 75
     },
     {
      "module": "geo-offline",
@@ -4298,6 +4308,7 @@
       "senda/efs-session.test.mjs",
       "senda/epoch-keys.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/message-media.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/nostr-mailbox.test.mjs",
@@ -4308,7 +4319,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 160
+     "tests": 181
     },
     {
      "module": "erasure",
@@ -4319,11 +4330,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 75
     },
     {
      "module": "stranger-gateway",
