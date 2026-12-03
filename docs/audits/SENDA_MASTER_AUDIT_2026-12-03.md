@@ -6,7 +6,7 @@
 **Baseline anterior citado en la primera pasada:** `2a8f059` (PR #149). Se conserva para trazabilidad; las cifras de esta revisión usan el baseline nuevo cuando se indica.
 **Audited Production (`https://civic-relay-investor.vercel.app`):** `2a8f0596d22d745f02a96747e3369db0e3730fae` (`workingTree: "MODIFIED"`, deployed `2026-12-02T22:54:05Z` by `vercel[bot]`, `physicalValidation: "NOT_PERFORMED"`, `emergencyService: false`)
 **Open Draft PR Inspected:** PR #150 (`ccr-2c38b984-yaiu0m`, 84 files, **NOT merged to `master` and NOT deployed**).
-**Merged after the first pass:** PR #151 (`c8ffc8d`), PR #154 (`0744cce`), PR #152 (`4c71303`), PR #155 (`352d1fb`), PR #156 (`e74cbd4`). PR #153 (este documento) queda pendiente de fusión en el momento de escribir.
+**Merged after the first pass:** PR #151 (`c8ffc8d`), PR #154 (`0744cce`), PR #152 (`4c71303`), PR #155 (`352d1fb`), PR #156 (`e74cbd4`). **Cierre:** PR #153 (`e4a7da3`) y PR #157 (`2eef1e2`, evidencia `proof-2026-12-03.json`) fusionadas; el baseline de código auditado sigue siendo `e74cbd4` y los cambios posteriores son documentación/evidencia.
 **Reference Prior Audit:** [`docs/audits/AUDITORIA_DD_2026-11-30.md`](AUDITORIA_DD_2026-11-30.md)
 **Epistemic Rule (`CLAUDE.md` §1):** Every number is measured by executed code/CI or cited from a verified artifact; unmeasured values are marked `null` / "no medido"; every simulation is labeled `SIMULATION`.
 
