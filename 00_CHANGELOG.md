@@ -1,5 +1,48 @@
 # Changelog
 
+## SENDA · 03-12-2026 (IV) · Especificación Maestra: protocolo SendaBundle v1, máquina de estados DTN y auditoría AUD-01…07
+
+**Entrada (fundador):** una «Especificación Maestra» redactada por otra IA pide cuatro cosas: diagnóstico, núcleo (crypto, fec, cap, dtn y storage), suite adversaria con SEED 20261203 y cuatro documentos para el regulador.
+
+**Auditoría de la especificación antes de implementarla.** Fallos encontrados, todos demostrados o con fuente:
+- Etiquetas COSE 10–13 ya registradas en IANA.
+- `kid` repetido en las dos cabeceras, contra RFC 9052 §3.
+- `bundle_type` sin firmar.
+- `trust_tier` autodeclarado.
+- Revocación por `issued_at` esquivable antedatando. AUD-02 lo demuestra.
+- T_mono sin cota, que permite adelantar el reloj.
+- Bloom de 128 bits con un 14,7 % de falsos positivos teóricos a 32 saltos.
+- Balizas firmadas con una clave estable, lo que rompe la rotación de id.
+- Fórmula S(b) ausente en el texto recibido.
+
+**Procesamiento (commit `ab8ae5e`):**
+- `blake2b.mjs`, `cbor-det.mjs`, `cose-sign1.mjs`, con vectores de RFC 7693, 8949, 9052 C.2.1 y 8032.
+- `senda-bundle.mjs`, `dtn-state.mjs`, `cap-xml.mjs`, `osint-sandbox.mjs`.
+- 42 pruebas nuevas y el simulador `scripts/audit-sim.mjs`.
+- Documentos en `docs/audit/`.
+
+**Validación:**
+- Núcleo 1667/1667.
+- AUD-01…07 pasan. AUD-02 pasa con los modos `RECEIVED_AT` y `ALL_FROM_KID`; con el texto literal falla, como se documenta.
+- Claims-lint PASS, prove 21/21.
+
+**Salida — decisiones pendientes del fundador** (`docs/audit/COMPLIANCE_MATRIX.md` §4):
+- perfil de etiquetas;
+- modo de revocación;
+- S(b);
+- margen de reloj;
+- firma por fragmento o manifiesto Merkle;
+- balizas;
+- carpetas;
+- Ed25519 o P-256;
+- Zstd.
+
+**Pendiente:**
+- adaptadores SQLite/IndexedDB transaccionales;
+- caja OSINT en un Worker;
+- cuantificación de polígonos CAP;
+- reparto de fragmentos frente a ráfagas (la reconstrucción cae de 0,93 a 0,79 con la misma pérdida media, en simulación).
+
 ## SENDA · 03-12-2026 (III) · Auditoría de alcance sin límites autoimpuestos: siete desarrollos
 
 **Entrada (fundador):** volver a auditar SENDA, corregir todo lo que tenga un alcance menor del posible y aportar unos siete desarrollos avanzados en matemáticas, física, redes, ciberseguridad y propagación. La política la decide el órgano regulador.
