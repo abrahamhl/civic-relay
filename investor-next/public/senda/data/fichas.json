@@ -194,7 +194,7 @@
      "testFiles": [
       "senda/device-assist.test.mjs"
      ],
-     "tests": 14
+     "tests": 15
     },
     {
      "module": "envelope",
@@ -233,7 +233,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 188
+     "tests": 189
     },
     {
      "module": "remote-command",
@@ -248,7 +248,7 @@
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs"
      ],
-     "tests": 40
+     "tests": 41
     },
     {
      "module": "roles",
@@ -264,7 +264,7 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/security-rescue.test.mjs"
      ],
-     "tests": 50
+     "tests": 51
     }
    ]
   },
@@ -557,7 +557,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 188
+     "tests": 189
     },
     {
      "module": "erasure",
@@ -662,7 +662,7 @@
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs"
      ],
-     "tests": 40
+     "tests": 41
     },
     {
      "module": "robust-assurance-audit",
@@ -691,7 +691,7 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/security-rescue.test.mjs"
      ],
-     "tests": 50
+     "tests": 51
     },
     {
      "module": "routing-canonical",
@@ -1756,7 +1756,7 @@
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs"
      ],
-     "tests": 40
+     "tests": 41
     },
     {
      "module": "rescue-scenario",
@@ -2393,7 +2393,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 188
+     "tests": 189
     },
     {
      "module": "erasure",
@@ -2535,7 +2535,7 @@
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs"
      ],
-     "tests": 40
+     "tests": 41
     },
     {
      "module": "roles",
@@ -2551,7 +2551,7 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/security-rescue.test.mjs"
      ],
-     "tests": 50
+     "tests": 51
     },
     {
      "module": "safety-number",
@@ -2893,7 +2893,7 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/security-rescue.test.mjs"
      ],
-     "tests": 50
+     "tests": 51
     }
    ]
   },
@@ -3311,7 +3311,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 188
+     "tests": 189
     },
     {
      "module": "erasure",
@@ -4348,7 +4348,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 188
+     "tests": 189
     },
     {
      "module": "erasure",
