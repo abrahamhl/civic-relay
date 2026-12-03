@@ -2968,6 +2968,24 @@
     }
    ]
   },
+  "purple": {
+   "description": null,
+   "modules": [
+    {
+     "module": "purple-team-propagation",
+     "inCore": true,
+     "what": "Ingeniería Purple Team de Producto y Propagación Adversaria (`purple-team-propagation.mjs`)",
+     "science": "Propósito: Evaluar de forma cerrada (Red Team en gemelo digital determinista ↔ Blue Team verificable) cinco vulnerabilidades estructurales reales tanto DENTRO de los módulos de SENDA como en su PROPAGACIÓN oportunista, epidémica y multicanal, sin rebautizar algoritmos clásicos como invenciones propias y sin ejecutar acciones ofensivas sobre redes o espectro real.\n Reglas de veracidad (CLAUDE.md / AGENTS.md):\n  - Todas las campañas adversarias en memoria devuelven `basis: 'SIMULATION'` y `hardwareRfChamberMeasured: false`.\n  - Cada función cita explícitamente sus ladrillos matemáticos clásicos (`priorArt`).\n  - Cada detector incorpora puerta explícita contra falsos positivos bajo ruido/partición benigna.",
+     "bases": [
+      "SIMULATION"
+     ],
+     "testFiles": [
+      "senda/purple-team-propagation.test.mjs"
+     ],
+     "tests": 7
+    }
+   ]
+  },
   "radar": {
    "description": "Avisos oficiales y eventos naturales del mundo en un globo: AEMET y los servicios de MeteoAlarm, terremotos de USGS y EMSC, alertas GDACS y eventos de NASA EONET. SENDA detecta los nuevos y calcula a quién despertar alrededor: testigos, pasarelas y ayuda cercana.",
    "modules": [
