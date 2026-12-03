@@ -1,5 +1,22 @@
 # Changelog
 
+## SENDA · 03-12-2026 · Asistencia a dispositivo: el organismo pide, el móvil decide (primer ciclo)
+
+**Entrada (fundador):** consola de operador institucional (112) con acceso a acuses y al estado de los dispositivos que HAYAN CONSENTIDO; SENDA no es una puerta trasera; cuatro candados en cada capacidad (consentimiento previo, autoridad verificada, sistema operativo, auditoría); primer ciclo = máquina de estados fail-closed con pruebas y pieza viva.
+
+**Contraste previo del repo:** ya existía `remote-command.mjs` (órdenes firmadas con un único consentimiento booleano, sin registro y apagado en público, SEC-02). Se reutiliza su ligadura clave↔credencial (`keyThumb`), `roles.mjs` (credenciales y lista cerrada de roles) y el canónico SHA-256 de `analytic-dictamen.mjs`; el consentimiento pasa a ser granular, firmado, versionado y revocable.
+
+**Procesamiento (commit `08d3b3f`):**
+- `device-assist.mjs`: capacidades GPS preciso, baliza, encender Bluetooth, ofrecer cámara y enviar estado; política del dueño NO / PREGUNTAR / PREAUTORIZADO por capacidad, con duración máxima obligatoria (sin valor por defecto) y sin vuelta a versiones anteriores; estados RECIBIDA → DENEGADA | OFERTA_PENDIENTE | CONCEDIDA → CADUCADA | REVOCADA | FINALIZADA en una única tabla; respuesta firmada por el móvil con la cabeza de la cadena; estado del móvil siempre «reportado por el móvil».
+- Restricciones del SO con fuente (consultadas el 03-12-2026): Android 9 sin cámara/micro en segundo plano; Android 12 indicador; Android 13 las apps no encienden Bluetooth; ubicación precisa o aproximada la elige el usuario. iOS: solo la existencia del caso `videoDeviceNotAvailableInBackground` (no verificado en detalle).
+- Pantalla `/senda/asistencia` (simulación declarada) enlazada desde portada, app, catálogo y guía; precaché v80.
+
+**Defectos encontrados y corregidos en el ciclo:** expectativas erróneas de dos pruebas (borrar una entrada intermedia da `LINK_BROKEN`; 7 —no 3— combinaciones conceden sin toque); duplicado en la precaché; `intel-core.mjs` faltaba en la precaché (afectaba también a `/senda/inteligencia` sin red); ruta limpia sin regla (404); objetivos táctiles de 34 px; tabla y etiquetas de veracidad rotas en móvil; flecha del diagrama cruzada.
+
+**Validación:** núcleo 1563/1563 (14 pruebas nuevas, con oráculo independiente de 480 combinaciones y 300 manipulaciones que nunca conceden); investor-next 198/198; E2E de `/senda/asistencia` en Chromium escritorio 1440 y móvil 390 sin errores ni desborde (capturas revisadas); barrido `senda-site-qa` 200, 0 errores; `claims-lint` PASS; `prove` 21/21. Type-check: sin errores en los archivos tocados; los de `investor-next` y `schemas/validate.mjs` son del entorno (faltan dependencias instaladas).
+
+**Límites:** sin PKI institucional real (función apagada en público); la zona declarada llega como dato, su firma la decide un comité; recortar la cola del registro solo lo detecta la cabeza firmada que conserva el operador; no hay app nativa que aplique esto en un teléfono real. No se afirma conformidad legal ni certificación. — Firma: Claude (Asistente de Orquestación Senior)
+
 ## SENDA · 02-12-2026 (IV) · Investigación de frontera para un comité: cinco capacidades y dictamen analítico normalizado
 
 **Entrada (fundador):** investigación en OSINT, telecomunicaciones, ciberseguridad e IA de frontera aplicable al censo y al alcance de SENDA, con el rigor de un comité interno del máximo nivel; los límites los pone un comité certificado; calidad sin defectos.
