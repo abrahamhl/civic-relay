@@ -403,7 +403,7 @@
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 58
+     "tests": 59
     },
     {
      "module": "bridging-trust",
@@ -483,7 +483,7 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 61
+     "tests": 62
     },
     {
      "module": "evidence-contract",
@@ -1782,7 +1782,7 @@
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 58
+     "tests": 59
     },
     {
      "module": "blackout",
@@ -1835,7 +1835,7 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 61
+     "tests": 62
     },
     {
      "module": "flood-watch",
@@ -2306,7 +2306,7 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 61
+     "tests": 62
     },
     {
      "module": "feeds",
@@ -2690,7 +2690,7 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 61
+     "tests": 62
     }
    ]
   },
@@ -2748,7 +2748,7 @@
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 58
+     "tests": 59
     },
     {
      "module": "orbital",
@@ -2972,7 +2972,7 @@
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 58
+     "tests": 59
     },
     {
      "module": "blackout",
@@ -3010,7 +3010,7 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 61
+     "tests": 62
     },
     {
      "module": "interop",
@@ -3208,7 +3208,7 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 61
+     "tests": 62
     },
     {
      "module": "geo-offline",
@@ -3779,7 +3779,7 @@
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 58
+     "tests": 59
     },
     {
      "module": "delivery-assurance",
@@ -4188,7 +4188,7 @@
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 58
+     "tests": 59
     },
     {
      "module": "envelope",
@@ -4240,7 +4240,7 @@
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 61
+     "tests": 62
     },
     {
      "module": "stranger-gateway",
