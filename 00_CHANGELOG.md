@@ -1,5 +1,66 @@
 # Changelog
 
+## SENDA · 03-12-2026 (III) · Auditoría de alcance sin límites autoimpuestos: siete desarrollos
+
+**Entrada (fundador):** volver a auditar SENDA, corregir todo lo que tenga un alcance menor del posible y aportar unos siete desarrollos avanzados en matemáticas, física, redes, ciberseguridad y propagación. La política la decide el órgano regulador.
+
+**Contraste previo del repo:** ya existían y se reutilizan, sin duplicar:
+- reparto óptimo con fallos correlacionados;
+- spray-and-wait y enrutamiento oportunista;
+- flujo máximo en grafo temporal;
+- localización conjunta posición + modelo (`rf-hud`);
+- verificación de firmas Nostr;
+- Marzullo.
+
+Durante el ciclo sobrescribí por error `temporal-flow.mjs`; se restauró con `git checkout` antes del commit.
+
+**Procesamiento (commit `16552c5`):**
+- `shard-commit.mjs`: Merkle firmado para fragmentos públicos.
+- `lt-fountain.mjs`: código LT sin tasa.
+- `rlnc.mjs`: codificación de red con MAC homomórfico.
+- `secret-split.mjs`: SSMS de Krawczyk.
+- `rf-fisher.mjs`: cota de Cramér-Rao con parámetros de molestia y MLE con elipse del 95 %.
+- `arrival-bounds.mjs`: problema temporal simple para relojes no fiables.
+- `deadline-curve.mjs`: entrega antes de plazo, con Clopper-Pearson y reparto exacto.
+- Documento `docs/research/AUDITORIA_ALCANCE_SIN_LIMITES_2026-12-03.md`.
+
+**Correcciones de veracidad:**
+- `drive-field-lab.mjs`: se quitan `n ?? 2.8`, los suelos de σ sin fuente y el recorte de n. La cota de Cramér-Rao es ahora la de modelo desconocido.
+- `rubble.mjs`: sin valores por defecto −59 dBm / n = 3,2.
+- Documento de camino ajeno: la firma Nostr ya existía.
+
+**Oráculos independientes:**
+- Raíz de Merkle con `node:crypto`.
+- Linealidad de la etiqueta en 500 pares.
+- Tasa de falsificación con L = 1 sobre 20 000 vectores.
+- Secreto perfecto exhaustivo para k = 2.
+- Fisher por diferencias finitas.
+- STP frente a fuerza bruta en rejilla.
+- Cobertura exacta de Clopper-Pearson.
+- Reparto óptimo frente a búsqueda independiente.
+
+**Cifras calculadas en simulaciones declaradas:**
+- LT con K = 100 y pérdida del 50 %: mediana de 1,05·K símbolos.
+- Elipse del 95 %: cobertura del 94,0 % en 300 ensayos.
+- Cota de Cramér-Rao: 0,69 m (optimista) frente a 0,76 m (honesta); RMSE de 0,97 m.
+
+**Validación:**
+- Núcleo 1625/1625 (41 pruebas nuevas).
+- investor-next 198/198.
+- `claims-lint` PASS.
+- `prove` 21/21.
+- Type-check sin errores en los archivos tocados.
+
+**Pendiente:**
+- `building-twin.mjs` tiene un valor por defecto sin fuente que usa `/senda/coord`.
+- `bearers.mjs` debe usar `shard-commit` y `foreign-path` por defecto.
+- Filtrado en ruta para RLNC.
+- ARC.
+- Medidas de campo.
+- Pieza web.
+
+— Firma: Claude (Asistente de Orquestación Senior)
+
 ## SENDA · 03-12-2026 (II) · Camino ajeno verificado: entregar y demostrarlo sin SENDA por el camino
 
 **Entrada (fundador):** que el mensaje de un contacto SENDA llegue a otro contacto SENDA aunque por el camino no haya SENDA. El camino tiene que quedar 100 % verificado y ser bidireccional. Los límites de política los fija después el órgano regulador, no el código.
