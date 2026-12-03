@@ -34,6 +34,8 @@ const ECDSA = { name: 'ECDSA', namedCurve: 'P-256' };
 const SIG = { name: 'ECDSA', hash: 'SHA-256' };
 
 export const DEVICE_ASSIST_PUBLIC_ENABLED = false;
+/** La función pública solo se ejecuta si el interruptor está activo o si el llamador declara simulación. */
+export function deviceAssistAllowed({ simulation = false } = {}) { return DEVICE_ASSIST_PUBLIC_ENABLED || simulation === true; }
 /** Tolerancia de reloj: la misma convención de diseño que roles/custody/signed-beacon (no es un dato medido). */
 export const CLOCK_SKEW_MS = 5 * 60 * 1000;
 
@@ -241,8 +243,12 @@ export function decide({ capability, level, inDeclaredZone, os, issuerOrgKind, o
  */
 export async function receiveRequest(req, ctx) {
   const { now, ledger } = ctx;
-  const auth = await checkAuthority(req, ctx);
   const base = { at: now, requestId: typeof req?.id === 'string' ? req.id : null, capability: CAPABILITIES[req?.capability] ? req.capability : null, purpose: typeof req?.purpose === 'string' ? req.purpose : null, incidentId: typeof req?.incidentId === 'string' ? req.incidentId : null };
+  if (!deviceAssistAllowed({ simulation: ctx.simulation === true })) {
+    await appendLedger(ledger, { ...base, event: 'EVALUATE_DENY', state: 'DENEGADA', issuer: null, reason: 'PUBLIC_DEVICE_ASSIST_DISABLED' });
+    return { requestId: base.requestId, capability: base.capability, issuer: null, state: 'DENEGADA', reason: 'PUBLIC_DEVICE_ASSIST_DISABLED', osPrompt: false, indicator: false, offerExpiresAt: null, grantEndsAt: null };
+  }
+  const auth = await checkAuthority(req, ctx);
   await appendLedger(ledger, { ...base, event: 'RECEIVED', state: 'RECIBIDA', issuer: auth.ok ? auth.issuer : null, reason: null });
   const finish = async (d, issuer) => {
     const state = nextState('RECIBIDA', d.event);

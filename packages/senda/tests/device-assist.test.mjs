@@ -22,7 +22,7 @@ async function world({ role = 'INSTITUTIONAL_OPERATOR', levels = {}, orgKinds = 
   const owner = await generateIdentity();
   const deviceFp = owner.publicIdentity.fingerprint;
   const policy = await signPolicy(owner.sign, { deviceFp, version: 1, issuedAt: NOW - 1000, maxGrantS, orgKinds, levels });
-  const ctx = (extra = {}) => ({ anchors: [org.anchor], policy, ownerPub: owner.publicIdentity.signPub, inDeclaredZone: true, os: OS_ALL, seen: new Set(), ledger: [], now: NOW, ...extra });
+  const ctx = (extra = {}) => ({ anchors: [org.anchor], policy, ownerPub: owner.publicIdentity.signPub, inDeclaredZone: true, os: OS_ALL, seen: new Set(), ledger: [], now: NOW, simulation: true, ...extra });
   const request = (capability, extra = {}) => signAssistRequest({ issuerKeys: op.sign, credential, capability, incidentId: 'INC-1', purpose: 'Localizar a una persona atrapada', target: { deviceFp }, issuedAt: NOW - 1000, expiresAt: NOW + 900_000, ...extra });
   return { org, op, credential, owner, deviceFp, policy, ctx, request };
 }
@@ -300,4 +300,15 @@ test('estructura: interruptor público apagado, sin red ni acceso a cámara en e
   assert.deepEqual(HARD_LIMITS.map((l) => l.id), ['APAGADO', 'ENCUBIERTO', 'SIN_CONSENTIMIENTO']);
   assert.ok(COMMITTEE_REVIEW.length >= 5);
   assert.ok(Object.values(LEVELS).length === 3);
+});
+
+
+test('interruptor público: sin simulación declarada la petición se deniega y queda auditada', async () => {
+  const w = await world({ levels: { SEND_STATUS: 'PREAUTORIZADO' } });
+  const c = w.ctx({ simulation: false });
+  const out = await receiveRequest(await w.request('SEND_STATUS'), c);
+  assert.equal(out.state, 'DENEGADA');
+  assert.equal(out.reason, 'PUBLIC_DEVICE_ASSIST_DISABLED');
+  assert.equal((await verifyLedger(c.ledger)).ok, true);
+  assert.equal(c.ledger.at(-1).reason, 'PUBLIC_DEVICE_ASSIST_DISABLED');
 });

@@ -57,7 +57,7 @@ async function boot() {
   setInterval(onTick, 1000);
 }
 
-const ctxFor = (d, now) => ({ anchors: [S.org.anchor], policy: d.policy, ownerPub: d.id_.publicIdentity.signPub, inDeclaredZone: S.zone, os: d.os, seen: d.seen, ledger: d.ledger, now });
+const ctxFor = (d, now) => ({ anchors: [S.org.anchor], policy: d.policy, ownerPub: d.id_.publicIdentity.signPub, inDeclaredZone: S.zone, os: d.os, seen: d.seen, ledger: d.ledger, now, simulation: true });
 
 async function respond(d, session, now) {
   d.resp = await signResponse(d.id_.sign, { session, deviceFp: d.fp, at: now, ledger: d.ledger, status: { battery: d.battery, sensors: d.sensors, deviceType: d.kind } });
