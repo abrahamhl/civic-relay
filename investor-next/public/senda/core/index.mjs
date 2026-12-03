@@ -126,3 +126,12 @@ export * from './secret-split.mjs';
 export * from './rf-fisher.mjs';
 export * from './arrival-bounds.mjs';
 export * from './deadline-curve.mjs';
+// Protocolo de la Especificación Maestra (docs/audit/): BLAKE2b, CBOR determinista, COSE_Sign1, SendaBundle,
+// máquina de estados DTN, lector CAP seguro y caja OSINT. Nombres genéricos se exportan con prefijo.
+export { blake2b } from './blake2b.mjs';
+export { encode as cborEncode, decode as cborDecode, Tagged as CborTagged, CborError } from './cbor-det.mjs';
+export * from './cose-sign1.mjs';
+export * from './senda-bundle.mjs';
+export { STATE as DTN_STATE, PARTITION_SHARE as DTN_PARTITION_SHARE, P3_MAX_OBJECTS as DTN_P3_MAX_OBJECTS, createDtnNode, createMemoryStore as createDtnMemoryStore, bloomAdd, bloomHas, bloomFalsePositive } from './dtn-state.mjs';
+export * from './cap-xml.mjs';
+export * from './osint-sandbox.mjs';

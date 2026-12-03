@@ -574,9 +574,10 @@
       "senda/properties-critical.test.mjs",
       "senda/rlnc.test.mjs",
       "senda/secret-split.test.mjs",
+      "senda/senda-bundle.test.mjs",
       "senda/shard-commit.test.mjs"
      ],
-     "tests": 94
+     "tests": 102
     },
     {
      "module": "evidence-contract",
@@ -1931,9 +1932,10 @@
       "senda/properties-critical.test.mjs",
       "senda/rlnc.test.mjs",
       "senda/secret-split.test.mjs",
+      "senda/senda-bundle.test.mjs",
       "senda/shard-commit.test.mjs"
      ],
-     "tests": 94
+     "tests": 102
     },
     {
      "module": "flood-watch",
@@ -2408,9 +2410,10 @@
       "senda/properties-critical.test.mjs",
       "senda/rlnc.test.mjs",
       "senda/secret-split.test.mjs",
+      "senda/senda-bundle.test.mjs",
       "senda/shard-commit.test.mjs"
      ],
-     "tests": 94
+     "tests": 102
     },
     {
      "module": "feeds",
@@ -2797,9 +2800,10 @@
       "senda/properties-critical.test.mjs",
       "senda/rlnc.test.mjs",
       "senda/secret-split.test.mjs",
+      "senda/senda-bundle.test.mjs",
       "senda/shard-commit.test.mjs"
      ],
-     "tests": 94
+     "tests": 102
     }
    ]
   },
@@ -3119,9 +3123,10 @@
       "senda/properties-critical.test.mjs",
       "senda/rlnc.test.mjs",
       "senda/secret-split.test.mjs",
+      "senda/senda-bundle.test.mjs",
       "senda/shard-commit.test.mjs"
      ],
-     "tests": 94
+     "tests": 102
     },
     {
      "module": "interop",
@@ -3323,9 +3328,10 @@
       "senda/properties-critical.test.mjs",
       "senda/rlnc.test.mjs",
       "senda/secret-split.test.mjs",
+      "senda/senda-bundle.test.mjs",
       "senda/shard-commit.test.mjs"
      ],
-     "tests": 94
+     "tests": 102
     },
     {
      "module": "geo-offline",
@@ -4359,9 +4365,10 @@
       "senda/properties-critical.test.mjs",
       "senda/rlnc.test.mjs",
       "senda/secret-split.test.mjs",
+      "senda/senda-bundle.test.mjs",
       "senda/shard-commit.test.mjs"
      ],
-     "tests": 94
+     "tests": 102
     },
     {
      "module": "stranger-gateway",

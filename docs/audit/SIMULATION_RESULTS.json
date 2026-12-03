@@ -1,0 +1,616 @@
+{
+  "basis": "SIMULATION",
+  "seed": 20261203,
+  "generatedBy": "packages/senda/scripts/audit-sim.mjs",
+  "runtimeMs": 19179,
+  "scenarioParams": {
+    "burst": {
+      "pGB": 0.0625,
+      "pBG": 0.25
+    },
+    "network": {
+      "nodes": 30,
+      "rounds": 40,
+      "q": 0.5,
+      "roundSec": 600
+    },
+    "note": "q, roundSec, BURST y la topología (contactos aleatorios por pares) son parámetros de escenario, no medidas."
+  },
+  "linkRs": {
+    "k": 8,
+    "m": 4,
+    "trials": 200000,
+    "realTrials": 300,
+    "rows": [
+      {
+        "channel": "UNIFORME",
+        "p": 0.1,
+        "monteCarlo": 0.99547,
+        "analytic": 0.9956706567300003,
+        "realNodes": 1
+      },
+      {
+        "channel": "UNIFORME",
+        "p": 0.2,
+        "monteCarlo": 0.928695,
+        "analytic": 0.9274445004800007,
+        "realNodes": 0.9133333333333333
+      },
+      {
+        "channel": "UNIFORME",
+        "p": 0.33,
+        "monteCarlo": 0.640005,
+        "analytic": 0.6410338379379227,
+        "realNodes": 0.6033333333333334
+      },
+      {
+        "channel": "RAFAGAS_GILBERT_ELLIOTT",
+        "meanLoss": 0.2,
+        "meanBurstLen": 4,
+        "params": {
+          "pGB": 0.0625,
+          "pBG": 0.25
+        },
+        "monteCarlo": 0.787955,
+        "uniformSameMeanAnalytic": 0.9274445004800007,
+        "realNodes": 0.7866666666666666
+      }
+    ]
+  },
+  "network": [
+    {
+      "name": "uniforme 10 %",
+      "params": {
+        "nodes": 30,
+        "rounds": 40,
+        "q": 0.5,
+        "roundSec": 600,
+        "p": 0.1
+      },
+      "runs": 20,
+      "roundAllReal": {
+        "p50": 15,
+        "p90": 20,
+        "max": 21,
+        "neverCount": 0
+      },
+      "roundHalfReal": {
+        "p50": 8,
+        "max": 13
+      },
+      "roundAllCrl": null,
+      "roundNoFakeActive": null,
+      "maxFakeActive": null,
+      "lossObserved": 0.09607504852275178,
+      "example": {
+        "nodes": 30,
+        "rounds": 40,
+        "q": 0.5,
+        "p": 0.1,
+        "burst": null,
+        "roundSec": 600,
+        "partition": null,
+        "roundAllReal": 17,
+        "roundHalfReal": 8,
+        "roundAllCrl": null,
+        "roundNoFakeActive": null,
+        "maxFakeActive": 0,
+        "transfers": 473,
+        "lostTransfers": 33,
+        "bytesSent": 107235,
+        "seriesEvery5": [
+          {
+            "round": 0,
+            "real": 2,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 5,
+            "real": 9,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 10,
+            "real": 24,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 15,
+            "real": 29,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 20,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 25,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 30,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 35,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "uniforme 20 %",
+      "params": {
+        "nodes": 30,
+        "rounds": 40,
+        "q": 0.5,
+        "roundSec": 600,
+        "p": 0.2
+      },
+      "runs": 20,
+      "roundAllReal": {
+        "p50": 18,
+        "p90": 26,
+        "max": 27,
+        "neverCount": 0
+      },
+      "roundHalfReal": {
+        "p50": 9,
+        "max": 17
+      },
+      "roundAllCrl": null,
+      "roundNoFakeActive": null,
+      "maxFakeActive": null,
+      "lossObserved": 0.19378366247755835,
+      "example": {
+        "nodes": 30,
+        "rounds": 40,
+        "q": 0.5,
+        "p": 0.2,
+        "burst": null,
+        "roundSec": 600,
+        "partition": null,
+        "roundAllReal": 17,
+        "roundHalfReal": 8,
+        "roundAllCrl": null,
+        "roundNoFakeActive": null,
+        "maxFakeActive": 0,
+        "transfers": 473,
+        "lostTransfers": 73,
+        "bytesSent": 107708,
+        "seriesEvery5": [
+          {
+            "round": 0,
+            "real": 2,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 5,
+            "real": 9,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 10,
+            "real": 24,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 15,
+            "real": 29,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 20,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 25,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 30,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 35,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "uniforme 33 %",
+      "params": {
+        "nodes": 30,
+        "rounds": 40,
+        "q": 0.5,
+        "roundSec": 600,
+        "p": 0.33
+      },
+      "runs": 20,
+      "roundAllReal": {
+        "p50": 22,
+        "p90": 30,
+        "max": 31,
+        "neverCount": 0
+      },
+      "roundHalfReal": {
+        "p50": 10,
+        "max": 19
+      },
+      "roundAllCrl": null,
+      "roundNoFakeActive": null,
+      "maxFakeActive": null,
+      "lossObserved": 0.3253644314868805,
+      "example": {
+        "nodes": 30,
+        "rounds": 40,
+        "q": 0.5,
+        "p": 0.33,
+        "burst": null,
+        "roundSec": 600,
+        "partition": null,
+        "roundAllReal": 23,
+        "roundHalfReal": 9,
+        "roundAllCrl": null,
+        "roundNoFakeActive": null,
+        "maxFakeActive": 0,
+        "transfers": 415,
+        "lostTransfers": 120,
+        "bytesSent": 94480,
+        "seriesEvery5": [
+          {
+            "round": 0,
+            "real": 2,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 5,
+            "real": 5,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 10,
+            "real": 17,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 15,
+            "real": 23,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 20,
+            "real": 28,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 25,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 30,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 35,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "ráfagas GE (media 20 %)",
+      "params": {
+        "nodes": 30,
+        "rounds": 40,
+        "q": 0.5,
+        "roundSec": 600,
+        "burst": {
+          "pGB": 0.0625,
+          "pBG": 0.25
+        }
+      },
+      "runs": 20,
+      "roundAllReal": {
+        "p50": 20,
+        "p90": 27,
+        "max": 27,
+        "neverCount": 0
+      },
+      "roundHalfReal": {
+        "p50": 10,
+        "max": 16
+      },
+      "roundAllCrl": null,
+      "roundNoFakeActive": null,
+      "maxFakeActive": null,
+      "lossObserved": 0.20044595704729493,
+      "example": {
+        "nodes": 30,
+        "rounds": 40,
+        "q": 0.5,
+        "p": null,
+        "burst": {
+          "pGB": 0.0625,
+          "pBG": 0.25
+        },
+        "roundSec": 600,
+        "partition": null,
+        "roundAllReal": 22,
+        "roundHalfReal": 13,
+        "roundAllCrl": null,
+        "roundNoFakeActive": null,
+        "maxFakeActive": 0,
+        "transfers": 393,
+        "lostTransfers": 68,
+        "bytesSent": 89450,
+        "seriesEvery5": [
+          {
+            "round": 0,
+            "real": 1,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 5,
+            "real": 3,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 10,
+            "real": 8,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 15,
+            "real": 24,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 20,
+            "real": 29,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 25,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 30,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 35,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "partición + clave robada + CRL (p = 20 %)",
+      "params": {
+        "nodes": 30,
+        "rounds": 60,
+        "q": 0.5,
+        "roundSec": 600,
+        "p": 0.2,
+        "partition": {
+          "from": 0,
+          "to": 30,
+          "injectFakeAt": 5,
+          "compromiseRound": 4,
+          "crlAt": 10
+        }
+      },
+      "runs": 20,
+      "roundAllReal": {
+        "p50": 39,
+        "p90": 45,
+        "max": 49,
+        "neverCount": 0
+      },
+      "roundHalfReal": {
+        "p50": 30,
+        "max": 36
+      },
+      "roundAllCrl": {
+        "p50": 42,
+        "max": 51,
+        "neverCount": 0
+      },
+      "roundNoFakeActive": {
+        "p50": 42,
+        "max": 51
+      },
+      "maxFakeActive": 21,
+      "lossObserved": 0.1950223082298554,
+      "example": {
+        "nodes": 30,
+        "rounds": 60,
+        "q": 0.5,
+        "p": 0.2,
+        "burst": null,
+        "roundSec": 600,
+        "partition": {
+          "from": 0,
+          "to": 30,
+          "injectFakeAt": 5,
+          "compromiseRound": 4,
+          "crlAt": 10
+        },
+        "roundAllReal": 40,
+        "roundHalfReal": 30,
+        "roundAllCrl": 47,
+        "roundNoFakeActive": 47,
+        "maxFakeActive": 13,
+        "transfers": 930,
+        "lostTransfers": 198,
+        "bytesSent": 191228,
+        "seriesEvery5": [
+          {
+            "round": 0,
+            "real": 1,
+            "fakeActive": 0,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 5,
+            "real": 1,
+            "fakeActive": 1,
+            "fakeRevoked": 0,
+            "crl": 0
+          },
+          {
+            "round": 10,
+            "real": 2,
+            "fakeActive": 2,
+            "fakeRevoked": 0,
+            "crl": 1
+          },
+          {
+            "round": 15,
+            "real": 6,
+            "fakeActive": 3,
+            "fakeRevoked": 0,
+            "crl": 3
+          },
+          {
+            "round": 20,
+            "real": 8,
+            "fakeActive": 5,
+            "fakeRevoked": 0,
+            "crl": 3
+          },
+          {
+            "round": 25,
+            "real": 11,
+            "fakeActive": 10,
+            "fakeRevoked": 0,
+            "crl": 4
+          },
+          {
+            "round": 30,
+            "real": 15,
+            "fakeActive": 12,
+            "fakeRevoked": 1,
+            "crl": 9
+          },
+          {
+            "round": 35,
+            "real": 25,
+            "fakeActive": 8,
+            "fakeRevoked": 9,
+            "crl": 20
+          },
+          {
+            "round": 40,
+            "real": 30,
+            "fakeActive": 4,
+            "fakeRevoked": 14,
+            "crl": 26
+          },
+          {
+            "round": 45,
+            "real": 30,
+            "fakeActive": 1,
+            "fakeRevoked": 17,
+            "crl": 29
+          },
+          {
+            "round": 50,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 18,
+            "crl": 30
+          },
+          {
+            "round": 55,
+            "real": 30,
+            "fakeActive": 0,
+            "fakeRevoked": 18,
+            "crl": 30
+          }
+        ]
+      }
+    }
+  ]
+}
