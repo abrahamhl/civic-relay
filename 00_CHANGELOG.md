@@ -22,7 +22,7 @@
 - El ejemplo del Reino Unido de TS 23.040 §9.2.3.11.
 - Un codificador SCTS escrito a partir del texto de la norma, no del decodificador.
 - Las 20 combinaciones de 3 de 6 fragmentos.
-- Cambiar 1 bit del informe firmado: 12 posiciones (cada 7 bytes), todas rechazadas.
+- Cambiar 1 bit del informe firmado (116 B con 3 fragmentos): 17 posiciones, una cada 7 bytes, todas rechazadas.
 
 **Validación:**
 - Núcleo 1584/1584 (21 pruebas nuevas).
