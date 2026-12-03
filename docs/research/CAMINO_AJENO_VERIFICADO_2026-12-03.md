@@ -76,8 +76,8 @@ Límites técnicos, cada uno con su fuente:
 ## 7. No cubierto todavía (siguiente ciclo)
 
 - ARC (RFC 8617): conserva la prueba DKIM a través de listas de correo y reenvíos. Fuente no releída en esta sesión.
-- Firma Nostr (NIP-01, Schnorr secp256k1) como evidencia del autor. WebCrypto no ofrece secp256k1, así que hace falta una implementación auditada. **No verificado** en esta sesión.
-- Migrar o envolver `createReassembler` (erasure/bearers) con autenticación.
+- Firma Nostr (NIP-01, Schnorr secp256k1) como evidencia del autor. **Corrección (auditoría del 03-12-2026):** no hace falta implementarla; el repo ya trae `noble-secp256k1.mjs` y `nostr-mailbox.mjs › verifyEvent`. Lo pendiente es solo engancharla como clase de evidencia.
+- ~~Migrar o envolver `createReassembler` (erasure/bearers) con autenticación.~~ Hecho en `shard-commit.mjs` (fragmentos comprometidos con árbol de Merkle firmado); falta que `bearers.mjs` lo use por defecto.
 - Pieza web en vivo según la skill `senda-cinematic-web`.
 - Medidas de campo reales por canal. Hoy no hay ninguna.
 

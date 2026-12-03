@@ -65,7 +65,12 @@ test('Física RF pasiva: factor K de Rice, OLS log-distancia n̂, CRLB 2D, anoma
   });
   const fit = analyzeRfEnvironment(anchors);
   assert.ok(Math.abs(fit.pathLossN - nTrue) < 0.05, `esperado n≈3.2, got ${fit.pathLossN}`);
-  assert.ok(fit.crlbPosM != null && fit.crlbPosM > 0 && fit.crlbPosM < 30);
+  // Datos sin ruido: σ medida = 0 → no hay cota que dar (antes salía de un suelo de σ inventado).
+  assert.equal(fit.crlbPosM, null);
+  // Con dispersión medida (residuos de ±2 dB de escenario declarado) la cota existe y la de modelo desconocido ≥ conocido.
+  const noisy = analyzeRfEnvironment([...anchors, { bssid: '11:22:33:44:55:05', dxM: -20, dyM: -30, distM: Math.hypot(20, 30) }].map((a, i) => ({ ...a, rssiDbm: +(p0 - 10 * nTrue * Math.log10(a.distM) + [2, -2, 1.5, -1, -0.5][i]).toFixed(2) })));
+  assert.ok(noisy.crlbPosM != null && noisy.crlbPosM > 0 && noisy.crlbPosM < 1000, `crlb ${noisy.crlbPosM}`);
+  assert.ok(noisy.crlbPosM >= noisy.crlbKnownModelPosM);
   assert.equal(fit.securityStatus, 'INTEGRITY_OK');
 
   // 3) Anomalía pasiva por saturación RSSI (> -15 dBm)

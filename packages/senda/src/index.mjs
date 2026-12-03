@@ -119,3 +119,10 @@ export * from './svbe.mjs';
 // HazardNotice v1: se exporta con nombre para no chocar con HAZARD_KINDS de hazard-reports.mjs.
 export { createHazardNotice, signHazardNotice, verifyHazardNotice, describeHazardNotice, createSignedStoppedVehicle, hazardDedupeKey, PROVENANCE as HAZARD_PROVENANCE, HAZARD_KINDS as HAZARD_NOTICE_KINDS, MAX_NOTICE_TTL_MS as HAZARD_MAX_NOTICE_TTL_MS } from './hazard-notice.mjs';
 export * from './foreign-path.mjs';
+export * from './shard-commit.mjs';
+export * from './lt-fountain.mjs';
+export * from './rlnc.mjs';
+export * from './secret-split.mjs';
+export * from './rf-fisher.mjs';
+export * from './arrival-bounds.mjs';
+export * from './deadline-curve.mjs';

@@ -228,11 +228,12 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
+      "senda/shard-commit.test.mjs",
       "senda/signed-beacon.test.mjs",
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 181
+     "tests": 188
     },
     {
      "module": "remote-command",
@@ -551,11 +552,12 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
+      "senda/shard-commit.test.mjs",
       "senda/signed-beacon.test.mjs",
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 181
+     "tests": 188
     },
     {
      "module": "erasure",
@@ -569,9 +571,12 @@
       "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/rlnc.test.mjs",
+      "senda/secret-split.test.mjs",
+      "senda/shard-commit.test.mjs"
      ],
-     "tests": 75
+     "tests": 94
     },
     {
      "module": "evidence-contract",
@@ -1923,9 +1928,12 @@
       "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/rlnc.test.mjs",
+      "senda/secret-split.test.mjs",
+      "senda/shard-commit.test.mjs"
      ],
-     "tests": 75
+     "tests": 94
     },
     {
      "module": "flood-watch",
@@ -2378,11 +2386,12 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
+      "senda/shard-commit.test.mjs",
       "senda/signed-beacon.test.mjs",
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 181
+     "tests": 188
     },
     {
      "module": "erasure",
@@ -2396,9 +2405,12 @@
       "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/rlnc.test.mjs",
+      "senda/secret-split.test.mjs",
+      "senda/shard-commit.test.mjs"
      ],
-     "tests": 75
+     "tests": 94
     },
     {
      "module": "feeds",
@@ -2782,9 +2794,12 @@
       "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/rlnc.test.mjs",
+      "senda/secret-split.test.mjs",
+      "senda/shard-commit.test.mjs"
      ],
-     "tests": 75
+     "tests": 94
     }
    ]
   },
@@ -3101,9 +3116,12 @@
       "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/rlnc.test.mjs",
+      "senda/secret-split.test.mjs",
+      "senda/shard-commit.test.mjs"
      ],
-     "tests": 75
+     "tests": 94
     },
     {
      "module": "interop",
@@ -3283,11 +3301,12 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
+      "senda/shard-commit.test.mjs",
       "senda/signed-beacon.test.mjs",
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 181
+     "tests": 188
     },
     {
      "module": "erasure",
@@ -3301,9 +3320,12 @@
       "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/rlnc.test.mjs",
+      "senda/secret-split.test.mjs",
+      "senda/shard-commit.test.mjs"
      ],
-     "tests": 75
+     "tests": 94
     },
     {
      "module": "geo-offline",
@@ -4315,11 +4337,12 @@
       "senda/remote-command-hardening.test.mjs",
       "senda/safety-number.test.mjs",
       "senda/security-rescue.test.mjs",
+      "senda/shard-commit.test.mjs",
       "senda/signed-beacon.test.mjs",
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 181
+     "tests": 188
     },
     {
      "module": "erasure",
@@ -4333,9 +4356,12 @@
       "senda/foreign-path.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/rlnc.test.mjs",
+      "senda/secret-split.test.mjs",
+      "senda/shard-commit.test.mjs"
      ],
-     "tests": 75
+     "tests": 94
     },
     {
      "module": "stranger-gateway",

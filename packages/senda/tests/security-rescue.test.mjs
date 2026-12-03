@@ -92,7 +92,8 @@ test('coordinación: el familiar solo ve a su persona; el voluntario no cambia e
 });
 
 test('escombros: trilateración RSSI ubica a la víctima con error de metros y la proyecta en la cámara', () => {
-  assert.ok(Math.abs(rssiToDistanceM(-59) - 1) < 1e-9);
+  assert.ok(Math.abs(rssiToDistanceM(-59, { txPower1m: -59, n: 3.2 }) - 1) < 1e-9); // escenario declarado
+  assert.throws(() => rssiToDistanceM(-59), /modelo obligatorio/);
   const s = scenarioRubble();
   assert.ok(s.horizontalErrorM < 2, `error ${s.horizontalErrorM}`);
   assert.ok(s.arOverlay.u > 0 && s.arOverlay.v > 0);
