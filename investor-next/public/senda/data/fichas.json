@@ -443,11 +443,12 @@
       "senda/bearers-basis.test.mjs",
       "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 51
+     "tests": 59
     },
     {
      "module": "bridging-trust",
@@ -522,11 +523,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 62
     },
     {
      "module": "evidence-contract",
@@ -1822,11 +1824,12 @@
       "senda/bearers-basis.test.mjs",
       "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 51
+     "tests": 59
     },
     {
      "module": "blackout",
@@ -1874,11 +1877,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 62
     },
     {
      "module": "flood-watch",
@@ -2344,11 +2348,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 62
     },
     {
      "module": "feeds",
@@ -2728,11 +2733,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 62
     }
    ]
   },
@@ -2785,11 +2791,12 @@
       "senda/bearers-basis.test.mjs",
       "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 51
+     "tests": 59
     },
     {
      "module": "orbital",
@@ -3008,11 +3015,12 @@
       "senda/bearers-basis.test.mjs",
       "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 51
+     "tests": 59
     },
     {
      "module": "blackout",
@@ -3045,11 +3053,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 62
     },
     {
      "module": "interop",
@@ -3242,11 +3251,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 62
     },
     {
      "module": "geo-offline",
@@ -3812,11 +3822,12 @@
       "senda/bearers-basis.test.mjs",
       "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 51
+     "tests": 59
     },
     {
      "module": "delivery-assurance",
@@ -4221,11 +4232,12 @@
       "senda/bearers-basis.test.mjs",
       "senda/bearers-epistemic.test.mjs",
       "senda/delivery-assurance.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/familiar-chat-smoke.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/incident-ops.test.mjs"
      ],
-     "tests": 51
+     "tests": 59
     },
     {
      "module": "envelope",
@@ -4272,11 +4284,12 @@
      "testFiles": [
       "senda/deadline-redundancy.test.mjs",
       "senda/dtn-hardening.test.mjs",
+      "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
       "senda/properties-critical.test.mjs"
      ],
-     "tests": 54
+     "tests": 62
     },
     {
      "module": "stranger-gateway",

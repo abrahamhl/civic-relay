@@ -137,10 +137,17 @@ export function shardForPlan(bytes, plan, id = globalThis.crypto.getRandomValues
 
 /** Separa un mensaje recibido que contiene uno o varios fragmentos concatenados (el tamaño sale de la cabecera). */
 export function splitShards(bytes) {
-  if (bytes.length < SHARD_HEADER) return [];
-  const k = bytes[3], len = (bytes[14] << 8) | bytes[15], shardSize = Math.max(1, Math.ceil(len / k));
+  if (!(bytes instanceof Uint8Array) || bytes.length < SHARD_HEADER) return [];
+  if (bytes[0] !== 0x53 || bytes[1] !== 0x46 || bytes[2] !== 1) return [];
+  const k = bytes[3], n = bytes[4], len = (bytes[14] << 8) | bytes[15];
+  if (k < 1 || n < k || n > 255 || len < 1) return [];
+  const shardSize = Math.max(1, Math.ceil(len / k));
   const step = SHARD_HEADER + shardSize, out = [];
-  for (let o = 0; o + step <= bytes.length; o += step) out.push(bytes.subarray(o, o + step));
+  for (let o = 0; o + step <= bytes.length; o += step) {
+    const slice = bytes.subarray(o, o + step);
+    if (slice[0] !== 0x53 || slice[1] !== 0x46 || slice[2] !== 1) break;
+    out.push(slice);
+  }
   return out;
 }
 

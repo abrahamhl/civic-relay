@@ -67,8 +67,11 @@ export function decodeShards(received, { k, len }) {
 }
 
 /**
- * Fragmento autodescriptivo para cualquier portador: 'S','F', ver, k, n, índice, id(8), len(2), crc8 + datos.
- * Así un receptor que solo oye fragmentos sueltos (por LoRa, SMS o satélite) sabe agruparlos.
+ * Fragmento autodescriptivo heredado (formato SF v1, SIN autenticación en cabecera):
+ * 'S','F', ver(1), k(1), n(1), índice(1), id(8), len(2) + datos.
+ * AVISO DE SEGURIDAD: este formato no lleva MAC ni firma por fragmento; para canales hostiles
+ * usar `verifyShard`/`verifyReconstructed` en `createReassembler`, SN2 (`foreign-path.mjs`) o
+ * `RS_SHARD_BLOCK` (`senda-bundle.mjs`).
  */
 export const SHARD_HEADER = 16;
 export function packShard({ id, k, n, len, index, data }) {
@@ -79,25 +82,144 @@ export function packShard({ id, k, n, len, index, data }) {
   return out;
 }
 export function unpackShard(b) {
-  if (b.length < SHARD_HEADER || b[0] !== 0x53 || b[1] !== 0x46 || b[2] !== 1) return null;
+  if (!(b instanceof Uint8Array) || b.length < SHARD_HEADER || b[0] !== 0x53 || b[1] !== 0x46 || b[2] !== 1) return null;
+  const k = b[3], n = b[4], index = b[5], len = (b[14] << 8) | b[15];
+  if (k < 1 || n < k || n > 255 || index >= n || len < 1) return null;
+  const shardSize = Math.max(1, Math.ceil(len / k));
+  const data = b.subarray(SHARD_HEADER);
+  if (data.length !== shardSize) return null;
   const id = b.subarray(6, 14);
-  return { id: [...id].map((x) => x.toString(16).padStart(2, '0')).join(''), k: b[3], n: b[4], index: b[5], len: (b[14] << 8) | b[15], data: b.subarray(SHARD_HEADER) };
+  return { id: [...id].map((x) => x.toString(16).padStart(2, '0')).join(''), k, n, index, len, data };
 }
 
-/** Reensamblador: acumula fragmentos de muchos portadores y entrega cada mensaje al completarse. */
-export function createReassembler() {
-  const groups = new Map();
+/**
+ * Reensamblador endurecido: acumula fragmentos con cuota acotada de memoria (`maxGroups`, `maxBytes`),
+ * comprobación de consistencia de parámetros `(k, n, len, shardSize)` y ganchos opcionales fail-closed
+ * de verificación (`verifyShard`, `verifyReconstructed`, `requireAuth`).
+ *
+ * @param {{
+ *   maxGroups?: number,
+ *   maxBytes?: number,
+ *   maxDone?: number,
+ *   verifyShard?: ((shard: ReturnType<typeof unpackShard>, raw: Uint8Array, via: string) => boolean) | null,
+ *   verifyReconstructed?: ((data: Uint8Array, meta: {id:string, k:number, n:number, len:number, via:string[]}) => boolean) | null,
+ *   requireAuth?: boolean,
+ * }} [opts]
+ */
+export function createReassembler({
+  maxGroups = 64,
+  maxBytes = 4 * 1024 * 1024,
+  maxDone = 256,
+  verifyShard = null,
+  verifyReconstructed = null,
+  requireAuth = false,
+} = {}) {
+  if (!Number.isInteger(maxGroups) || maxGroups < 1) throw new RangeError('maxGroups debe ser entero ≥ 1');
+  if (!Number.isInteger(maxBytes) || maxBytes < 64) throw new RangeError('maxBytes debe ser entero ≥ 64');
+  if (verifyShard != null && typeof verifyShard !== 'function') throw new TypeError('verifyShard debe ser función');
+  if (verifyReconstructed != null && typeof verifyReconstructed !== 'function') throw new TypeError('verifyReconstructed debe ser función');
+  if (requireAuth && !verifyShard && !verifyReconstructed) throw new Error('REQUIRE_AUTH_NEEDS_VERIFIER');
+
+  const authenticated = Boolean(verifyShard || verifyReconstructed);
+  /** @type {Map<string, {k:number, n:number, len:number, shardSize:number, got:Map<number, {index:number, data:Uint8Array}>, vias:Set<string>, bytes:number, failedOnce:boolean}>} */
+  const pending = new Map();
+  /** @type {Set<string>} */
+  const doneIds = new Set();
+  let totalBytes = 0;
+  let rejectedShards = 0;
+  let evictedGroups = 0;
+  let failedReconstructions = 0;
+
+  function evictOldest() {
+    const oldestKey = pending.keys().next().value;
+    if (oldestKey === undefined) return false;
+    const old = pending.get(oldestKey);
+    if (old) totalBytes -= old.bytes;
+    pending.delete(oldestKey);
+    evictedGroups++;
+    return true;
+  }
+
+  function markDone(id) {
+    const g = pending.get(id);
+    if (g) { totalBytes -= g.bytes; pending.delete(id); }
+    doneIds.add(id);
+    while (doneIds.size > maxDone) {
+      const first = doneIds.values().next().value;
+      if (first === undefined) break;
+      doneIds.delete(first);
+    }
+  }
+
   return {
     add(bytes, via = '?') {
-      const s = unpackShard(bytes); if (!s) return null;
-      const g = groups.get(s.id) ?? { k: s.k, n: s.n, len: s.len, got: new Map(), vias: new Set(), done: false };
-      groups.set(s.id, g);
-      if (g.done) return null;
-      g.got.set(s.index, { index: s.index, data: Uint8Array.from(s.data) }); g.vias.add(via);
+      const s = unpackShard(bytes);
+      if (!s) { rejectedShards++; return null; }
+      if (doneIds.has(s.id)) return null;
+      if (verifyShard) {
+        let ok = false;
+        try { ok = verifyShard(s, bytes, via) === true; } catch { ok = false; }
+        if (!ok) { rejectedShards++; return null; }
+      }
+      const shardBytes = s.data.length;
+      if (shardBytes > maxBytes) { rejectedShards++; return null; }
+
+      let g = pending.get(s.id);
+      if (!g) {
+        while (pending.size >= maxGroups || (totalBytes + shardBytes > maxBytes && pending.size > 0)) {
+          if (!evictOldest()) break;
+        }
+        if (totalBytes + shardBytes > maxBytes) { rejectedShards++; return null; }
+        g = { k: s.k, n: s.n, len: s.len, shardSize: shardBytes, got: new Map(), vias: new Set(), bytes: 0, failedOnce: false };
+        pending.set(s.id, g);
+      } else {
+        if (s.k !== g.k || s.n !== g.n || s.len !== g.len || shardBytes !== g.shardSize) {
+          rejectedShards++;
+          return null;
+        }
+      }
+
+      if (g.got.has(s.index)) {
+        if (!g.failedOnce) return null;
+        g.got.set(s.index, { index: s.index, data: Uint8Array.from(s.data) });
+      } else {
+        while (totalBytes + shardBytes > maxBytes && pending.size > 1) {
+          const oldestKey = pending.keys().next().value;
+          if (oldestKey === s.id) break;
+          evictOldest();
+        }
+        if (totalBytes + shardBytes > maxBytes) { rejectedShards++; return null; }
+        g.got.set(s.index, { index: s.index, data: Uint8Array.from(s.data) });
+        g.bytes += shardBytes;
+        totalBytes += shardBytes;
+      }
+      g.vias.add(via);
       if (g.got.size < g.k) return null;
-      g.done = true;
-      return { id: s.id, data: decodeShards([...g.got.values()], g), via: [...g.vias] };
+
+      let decoded;
+      try {
+        decoded = decodeShards([...g.got.values()], g);
+      } catch {
+        failedReconstructions++;
+        g.failedOnce = true;
+        return null;
+      }
+
+      const vias = [...g.vias];
+      if (verifyReconstructed) {
+        let ok = false;
+        try { ok = verifyReconstructed(decoded, { id: s.id, k: g.k, n: g.n, len: g.len, via: vias }) === true; } catch { ok = false; }
+        if (!ok) {
+          failedReconstructions++;
+          g.failedOnce = true;
+          return null;
+        }
+      }
+
+      markDone(s.id);
+      return { id: s.id, data: decoded, via: vias, authenticated };
     },
-    pending: () => [...groups.entries()].filter(([, g]) => !g.done).map(([id, g]) => ({ id, have: g.got.size, need: g.k })),
+    pending: () => [...pending.entries()].map(([id, g]) => ({ id, have: g.got.size, need: g.k })),
+    stats: () => ({ pendingGroups: pending.size, totalBytes, rejectedShards, evictedGroups, failedReconstructions, authenticated }),
   };
 }
