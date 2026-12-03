@@ -180,6 +180,92 @@
     }
    ]
   },
+  "asistencia": {
+   "description": "Consola de operador: un organismo verificado pide ayuda a móviles que han dado su consentimiento (GPS preciso, baliza, Bluetooth, cámara, estado). Cada móvil decide según la política que firmó su dueño. Cuatro candados: autoridad, consentimiento, sistema operativo y auditoría. Simulación con el núcleo real.",
+   "modules": [
+    {
+     "module": "device-assist",
+     "inCore": true,
+     "what": "Petición de asistencia a dispositivo, con cuatro candados y máquina de estados fail-closed.",
+     "science": "Qué es: un organismo verificado (p. ej. un 112) PIDE a un móvil que le ayude en un operativo (subir la precisión del GPS, emitir baliza, encender Bluetooth, ofrecer la cámara, enviar su estado). El móvil —que controla su dueño— DECIDE según una política que el dueño firmó de antemano. Qué NO es: una puerta trasera. El organismo nunca «entra» en el móvil; sin política que lo cubra, la respuesta es DENEGADA.\n Los cuatro candados, en este orden y sin excepción:\n 1. AUTORIDAD   petición firmada con la clave ligada a una credencial institucional (roles.mjs), vigente, de un rol de la lista cerrada, sin repetición (anti-replay).\n 2. CONSENTIMIENTO política firmada por el dueño, granular por capacidad (NO / PREGUNTAR / PREAUTORIZADO), versionada (no se puede volver a una versión anterior) y revocable.\n 3. SISTEMA OPERATIVO nada encubierto: lo que el SO exige que pase por el dueño, pasa por el dueño.\n 4. AUDITORÍA   cada petición, decisión y cambio de estado entra en una cadena SHA-256 a prueba de manipulación (la de analytic-dictamen.mjs) que el dueño ve. La respuesta del móvil va firmada por el propio móvil (mismo patrón que custody-receipt.mjs: serialización canónica en array fijo + ECDSA P-256).\n Interruptor público: igual que las órdenes remotas (remote-command.mjs, auditoría SEC-02), esto queda APAGADO en superficies públicas mientras no exista una PKI institucional con anclas …",
+     "bases": [
+      "REPORTADO_POR_EL_MOVIL"
+     ],
+     "testFiles": [
+      "senda/device-assist.test.mjs"
+     ],
+     "tests": 14
+    },
+    {
+     "module": "envelope",
+     "inCore": true,
+     "what": "Sobre cifrado de extremo a extremo SENDA v2 (WebCrypto estándar, sin dependencias; idéntico en navegador, service worker y Node): - Firma del emisor: ECDSA P-256 / SHA-256 sobre cabecera + texto cifrado. - Cifrado: ECDH P-256 efímero-estático → HKDF-SHA-256 → AES-256-GCM (cabecera como AAD). - Recibo infalsificable: solo el destinatario conoce `ackSecret` (va cifrado); la cabecera lleva los 16 primeros bytes de su SHA-256. Los relés solo ven la CABECERA: id, destino (huella), prioridad, caducidad, tipo. `packEnvelope` produce un binario compacto (~300 B + texto) apto para sonido, SMS o QR.",
+     "science": null,
+     "bases": [],
+     "testFiles": [
+      "senda-relay/hardening.test.mjs",
+      "senda-relay/long-distance.test.mjs",
+      "senda-relay/nostr.test.mjs",
+      "senda-relay/push-latency.test.mjs",
+      "senda-relay/relay.test.mjs",
+      "senda/audit-dtn-p2.test.mjs",
+      "senda/bundle-eviction.test.mjs",
+      "senda/citizen-report.test.mjs",
+      "senda/coordination-flow.test.mjs",
+      "senda/courier.test.mjs",
+      "senda/custody-receipt.test.mjs",
+      "senda/device-assist.test.mjs",
+      "senda/dtn-hardening.test.mjs",
+      "senda/dtn.test.mjs",
+      "senda/echo-gateway.test.mjs",
+      "senda/efs-session.test.mjs",
+      "senda/epoch-keys.test.mjs",
+      "senda/familiar-chat-smoke.test.mjs",
+      "senda/message-media.test.mjs",
+      "senda/multimodal-nexus.test.mjs",
+      "senda/nostr-mailbox.test.mjs",
+      "senda/remote-command-hardening.test.mjs",
+      "senda/safety-number.test.mjs",
+      "senda/security-rescue.test.mjs",
+      "senda/signed-beacon.test.mjs",
+      "senda/stranger-gateway.test.mjs",
+      "senda/svbe.test.mjs"
+     ],
+     "tests": 160
+    },
+    {
+     "module": "remote-command",
+     "inCore": true,
+     "what": "Órdenes remotas de un coordinador verificado a los teléfonos de una zona.",
+     "science": "Caso: alguien está atrapado en el edificio 14 y no puede tocar su móvil. El coordinador (credencial institucional firmada, ver roles.mjs) envía una orden a los teléfonos SENDA de ese edificio/planta: «emite baliza Bluetooth», «haz sonar la sirena», «barre Wi-Fi y dime qué routers ves», «informa de batería y sensores». El teléfono SOLO la ejecuta si:\n  1. la firma es de un coordinador verificado y la orden no ha caducado ni se ha repetido;\n  2. su dueño preautorizó las órdenes remotas al instalar (consentimiento explícito);\n  3. hay una zona de emergencia declarada que lo incluye. Después planifica según la batería y lo que el sistema operativo permite (nunca enciende radios a escondidas: si el SO exige un toque, lo deja pedido en pantalla y con sonido).",
+     "bases": [],
+     "testFiles": [
+      "senda/building-twin.test.mjs",
+      "senda/coordination-flow.test.mjs",
+      "senda/device-assist.test.mjs",
+      "senda/incident-ops.test.mjs",
+      "senda/remote-command-hardening.test.mjs"
+     ],
+     "tests": 40
+    },
+    {
+     "module": "roles",
+     "inCore": true,
+     "what": "Coordinación en zona: coordinadores, familias, documentos seguros y canales internos de policía, bomberos, protección civil y sanidad.",
+     "science": "Identidad institucional = credencial firmada (ECDSA P-256) por la clave de la organización, que SENDA distribuye como ancla de confianza tras un convenio. Sin credencial, cualquiera puede declararse «coordinador voluntario», pero con permisos limitados y siempre etiquetado como NO VERIFICADO.",
+     "bases": [],
+     "testFiles": [
+      "senda/building-twin.test.mjs",
+      "senda/coordination-flow.test.mjs",
+      "senda/device-assist.test.mjs",
+      "senda/incident-ops.test.mjs",
+      "senda/remote-command-hardening.test.mjs",
+      "senda/security-rescue.test.mjs"
+     ],
+     "tests": 50
+    }
+   ]
+  },
   "atlas": {
    "description": "Mapa de eventos con línea de tiempo, reproducción y perímetro: detecciones reales de satélite, cámaras y reportes ciudadanos, con su fuente.",
    "modules": [
@@ -450,6 +536,7 @@
       "senda/coordination-flow.test.mjs",
       "senda/courier.test.mjs",
       "senda/custody-receipt.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
@@ -466,7 +553,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 146
+     "tests": 160
     },
     {
      "module": "erasure",
@@ -562,10 +649,11 @@
      "testFiles": [
       "senda/building-twin.test.mjs",
       "senda/coordination-flow.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs"
      ],
-     "tests": 26
+     "tests": 40
     },
     {
      "module": "robust-assurance-audit",
@@ -589,11 +677,12 @@
      "testFiles": [
       "senda/building-twin.test.mjs",
       "senda/coordination-flow.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs",
       "senda/security-rescue.test.mjs"
      ],
-     "tests": 36
+     "tests": 50
     },
     {
      "module": "routing-canonical",
@@ -1654,10 +1743,11 @@
      "testFiles": [
       "senda/building-twin.test.mjs",
       "senda/coordination-flow.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs"
      ],
-     "tests": 26
+     "tests": 40
     },
     {
      "module": "rescue-scenario",
@@ -2270,6 +2360,7 @@
       "senda/coordination-flow.test.mjs",
       "senda/courier.test.mjs",
       "senda/custody-receipt.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
@@ -2286,7 +2377,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 146
+     "tests": 160
     },
     {
      "module": "erasure",
@@ -2419,10 +2510,11 @@
      "testFiles": [
       "senda/building-twin.test.mjs",
       "senda/coordination-flow.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs"
      ],
-     "tests": 26
+     "tests": 40
     },
     {
      "module": "roles",
@@ -2433,11 +2525,12 @@
      "testFiles": [
       "senda/building-twin.test.mjs",
       "senda/coordination-flow.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs",
       "senda/security-rescue.test.mjs"
      ],
-     "tests": 36
+     "tests": 50
     },
     {
      "module": "safety-number",
@@ -2769,11 +2862,12 @@
      "testFiles": [
       "senda/building-twin.test.mjs",
       "senda/coordination-flow.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/incident-ops.test.mjs",
       "senda/remote-command-hardening.test.mjs",
       "senda/security-rescue.test.mjs"
      ],
-     "tests": 36
+     "tests": 50
     }
    ]
   },
@@ -3167,6 +3261,7 @@
       "senda/coordination-flow.test.mjs",
       "senda/courier.test.mjs",
       "senda/custody-receipt.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
@@ -3183,7 +3278,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 146
+     "tests": 160
     },
     {
      "module": "erasure",
@@ -4196,6 +4291,7 @@
       "senda/coordination-flow.test.mjs",
       "senda/courier.test.mjs",
       "senda/custody-receipt.test.mjs",
+      "senda/device-assist.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/dtn.test.mjs",
       "senda/echo-gateway.test.mjs",
@@ -4212,7 +4308,7 @@
       "senda/stranger-gateway.test.mjs",
       "senda/svbe.test.mjs"
      ],
-     "tests": 146
+     "tests": 160
     },
     {
      "module": "erasure",

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SENDA · Asistencia a dispositivo</title>
+<meta name="description" content="Consola de operador: un organismo verificado pide ayuda a móviles que han dado su consentimiento (GPS preciso, baliza, Bluetooth, cámara, estado). Cada móvil decide según la política que firmó su dueño. Cuatro candados: autoridad, consentimiento, sistema operativo y auditoría. Simulación con el núcleo real.">
+<meta name="theme-color" content="#0c0e11">
+<link rel="icon" href="/senda/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/senda/fonts/fonts.css">
+<script type="module" src="/senda/app-chrome.mjs"></script>
+<style>
+:root{--bg:#0c0e11;--p:#13161a;--p2:#181c21;--line:#252a31;--line2:#30363e;--t:#e6e8eb;--m:#8a929c;--d:#808893;--acc:#f0a73a;--red:#e5484d;--blue:#4f8cff;--ok:#3fb27f;--sky:#91d7e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:13.5px/1.45 "Inter",system-ui,sans-serif;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px}
+a{color:#8fb4ff}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button,select{font:inherit;color:var(--t);background:var(--p2);border:1px solid var(--line2);border-radius:6px;padding:6px 11px;min-height:40px;cursor:pointer}
+button:hover{border-color:#4a525d}button.pri{background:var(--t);color:#0c0e11;border-color:var(--t);font-weight:600}
+button[aria-pressed=true]{background:#1f2a3b;border-color:var(--blue);color:#dfe8ff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.bar{display:flex;align-items:center;gap:16px;min-height:52px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--p);flex-wrap:wrap}
+.bar .brand{font-weight:650}.bar .brand span{color:var(--m);font-weight:450;margin-left:8px}
+.bar .sp{flex:1}.ex{font-size:11.5px;color:var(--acc);border:1px solid #6b4a14;padding:3px 8px;border-radius:4px}
+.thesis{padding:18px 16px 16px;border-bottom:1px solid var(--line)}
+.thesis h1{font-size:clamp(24px,3.2vw,40px);line-height:1.08;letter-spacing:-.03em;font-weight:620;margin:0 0 8px}
+.thesis p{margin:0;color:#c9ced4;max-width:88ch;font-size:15px}
+.truth{display:flex;gap:7px;align-items:baseline;font-size:12px;color:var(--m);margin:8px 0 0;flex-wrap:nowrap;max-width:100%}
+.truth i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none;transform:translateY(1px)}
+.t-sim i{background:var(--acc)}.t-calc i{background:var(--blue)}.t-real i{background:var(--ok)}.t-no i{background:var(--red)}
+.truth code{overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:calc(100vh - 52px)}
+.col{border-right:1px solid var(--line);min-width:0}.col:last-child{border-right:0;border-left:1px solid var(--line)}
+.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
+.h{font-size:11.5px;font-weight:600;color:var(--m);margin:0 0 10px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.h small{font-weight:450;color:var(--d);text-align:right}
+.caps{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.caps button{text-align:left}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.note{font-size:12px;color:var(--d);margin:8px 0 0}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top;font-size:12.5px}
+th{color:var(--m);font-weight:500;font-size:11.5px;border-top:0}
+tr.sel td{background:#161b22}
+tbody tr{cursor:pointer}
+.st{font-weight:600;white-space:nowrap}
+.st-CONCEDIDA{color:var(--ok)}.st-DENEGADA,.st-RESPUESTA_NO_VERIFICADA{color:var(--red)}.st-OFERTA_PENDIENTE{color:var(--acc)}
+.st-CADUCADA,.st-FINALIZADA,.st-SIN_RESPUESTA,.st-REVOCADA{color:var(--m)}
+.why{color:var(--d);font-size:11.5px;overflow-wrap:anywhere}
+.badges{display:flex;gap:4px;flex-wrap:wrap}
+.b{font-size:11px;color:var(--m);white-space:nowrap}.b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;background:var(--line2)}
+.b.L-PREAUTORIZADO::before{background:var(--ok)}.b.L-PREGUNTAR::before{background:var(--acc)}.b.L-NO::before{background:#3a2024}
+.fsmwrap{overflow-x:auto}#fsm{width:100%;min-width:560px;height:auto;display:block}
+.pol{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.pol label{font-size:12.5px;color:#c9ced4}
+.offer{border:1px solid #6b4a14;border-radius:6px;padding:10px;margin-bottom:8px;background:#19150d}
+.offer p{margin:0 0 8px}
+.log{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}
+.log li{padding:6px 0;border-top:1px solid var(--line);font-size:12px;color:#c9ced4}
+.log .t{color:var(--m);font-family:"IBM Plex Mono",monospace;font-size:11px;margin-right:6px}
+.limits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.limits div{background:var(--p);padding:16px}.limits b{display:block;margin-bottom:6px}
+.limits p{margin:0;color:#c9ced4}
+details.sci{padding:14px 16px;border-top:1px solid var(--line)}
+details.sci summary{cursor:pointer;color:var(--m);font-weight:600}
+details.sci li{margin:4px 0;color:#c9ced4}
+@media (max-width:640px){thead{display:none}#board tr{display:block;border-top:1px solid var(--line);padding:6px 0}#board td{display:block;border:0;padding:3px 6px}}
+@media (max-width:1100px){.grid{grid-template-columns:minmax(0,1fr)}.col,.col:last-child{border:0;border-bottom:1px solid var(--line)}.limits{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">SENDA <span>Asistencia a dispositivo</span></div>
+  <div class="sp"></div>
+  <span class="ex">Simulación · función apagada en público</span>
+</header>
+
+<section class="thesis">
+  <h1>El organismo pide. El móvil decide.</h1>
+  <p>SENDA no es una puerta trasera: el 112 no entra en ningún teléfono. Envía una petición firmada y cada móvil la evalúa contra la política que su dueño firmó antes. Sin política que lo cubra, la respuesta es <b>denegada</b>. Todo queda en un registro que el dueño ve y puede revocar.</p>
+  <p class="truth t-sim"><i></i><span>Organismo, móviles, baterías y políticas inventados; claves ECDSA generadas en este navegador. No hay PKI institucional real todavía.</span></p>
+  <p class="truth t-calc"><i></i><span>Cada decisión la calcula <code>device-assist.mjs</code>, el mismo código que pasa las pruebas.</span></p>
+</section>
+
+<main class="grid">
+  <div class="col">
+    <div class="sec">
+      <p class="h">Operador <small id="who">preparando claves…</small></p>
+      <p class="note" style="margin-top:0">Incidente <span class="mono">INC-SIM-1</span> · finalidad que verá el dueño:</p>
+      <p style="margin:4px 0 0;color:#c9ced4">«Localizar a personas atrapadas en el edificio 14»</p>
+    </div>
+    <div class="sec">
+      <p class="h">Zona de emergencia</p>
+      <button id="zone" aria-pressed="true">Zona declarada: sí</button>
+      <p class="note">Las preautorizaciones del dueño solo valen dentro de una zona declarada. Fuera, todo se convierte en oferta.</p>
+    </div>
+    <div class="sec">
+      <p class="h">Pedir a todos los móviles <small>petición firmada</small></p>
+      <div class="caps" id="caps"></div>
+      <div class="row2"><button id="tamper">Probar una petición manipulada</button></div>
+      <p class="note" id="lastreq"></p>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="sec">
+      <p class="h">Operativo · acuses verificados <small id="clock" class="mono"></small></p>
+      <table>
+        <thead><tr><th>Móvil</th><th>Consentimiento (firmado por el dueño)</th><th>Última respuesta</th><th>Estado reportado</th></tr></thead>
+        <tbody id="board"></tbody>
+      </table>
+      <p class="note">Solo se muestra lo que llega firmado por el propio móvil. La batería es la que reporta el móvil, no una medida del organismo.</p>
+    </div>
+    <div class="sec">
+      <p class="h">Máquina de estados del móvil seleccionado <small>fail-closed: sin política, denegada</small></p>
+      <div class="fsmwrap"><svg id="fsm" viewBox="0 0 720 230" role="img" aria-label="Diagrama de estados de la petición"></svg></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="sec">
+      <p class="h">Vista del dueño · <span id="ownername">—</span> <small id="polver"></small></p>
+      <div id="offers"></div>
+      <div class="pol" id="policy"></div>
+      <p class="note">Cambiar un permiso firma una política nueva (versión +1). Bajarlo a «No» corta lo que estuviera concedido. No se puede volver a una versión anterior.</p>
+    </div>
+    <div class="sec">
+      <p class="h">Quién me pidió qué <small id="chain"></small></p>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+</main>
+
+<section class="limits" aria-label="Límites que no se rodean" id="limits"></section>
+<details class="sci">
+  <summary>Ciencia: candados, fuentes del sistema operativo y decisiones del comité</summary>
+  <p class="truth t-real"><i></i><span>Restricciones del SO con su fuente (consultadas el 03-12-2026):</span></p>
+  <ul id="sources"></ul>
+  <p class="truth t-no"><i></i><span>Lo decide un comité certificado, no este código (valores actuales provisionales y conservadores):</span></p>
+  <ul id="committee"></ul>
+  <p class="note">Orden de evaluación: autoridad (firma, credencial vigente, rol de lista cerrada, sin repetición) → consentimiento (política firmada por el dueño, nivel por capacidad, tipo de organismo) → sistema operativo (permiso, radio, gesto obligatorio) → auditoría (cadena SHA-256; la respuesta firmada lleva la cabeza de la cadena).</p>
+</details>
+
+<script type="module" src="/senda/asistencia.mjs"></script>
+</body>
+</html>

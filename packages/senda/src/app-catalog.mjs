@@ -79,6 +79,7 @@ const M = [
   ['primera-vez', 'Primera vez', 'Qué es SENDA y un ejercicio guiado en 4 pasos (simulación declarada)', 'simular', C],
   ['medir', 'Cómo mide SENDA', 'Avisos DGT/V16, intensidad, tiempo de vuelo y eco acústico en vivo', 'simular', C],
   ['inteligencia', 'Inteligencia auditable', 'Los que faltan, antenas falsas, IA que cita, campañas y grafo de evidencia', 'ciencia', C],
+  ['asistencia', 'Asistencia a dispositivo', 'El 112 pide, tu móvil decide: cuatro candados y registro que tú ves (simulación declarada)', 'ciencia', C],
   ['sinred', 'Sin red: el móvil sigue sirviendo', 'Alertas oficiales firmadas, ayuda, relé y citas a ciegas sin cobertura ni SIM', 'redes', C],
   ['arquitectura', 'Arquitectura', 'Cómo está hecho', 'ciencia', O],
   ['paper', 'Paper V', 'Incendios y viento 3D', 'ciencia', O],

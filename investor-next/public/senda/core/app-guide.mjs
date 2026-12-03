@@ -448,6 +448,11 @@ export const GUIDES = Object.freeze({
     ['En 01 mueve los canales y pulsa Estimar: compara el intervalo con la verdad simulada.', 'En 02 quita y pon la antena clonada; en 03 comprueba la extracción de la IA.', 'En 05 añade la cámara de la DGT y después el tuit contradictorio; mira la cadena de dictámenes.'],
     'Escenarios simulados; los límites de uso los fija un comité certificado. Nada identifica ni rastrea personas.', 'sinred'),
 
+  asistencia: g('mando', 'lab', 'SIMULACION', 'Asistencia a dispositivo',
+    'Un organismo verificado pide ayuda a móviles (GPS preciso, baliza, Bluetooth, cámara, estado) y cada móvil decide según la política que firmó su dueño: autoridad, consentimiento, sistema operativo y auditoría. Sin política, denegada.',
+    ['Pulsa «Enviar estado»: A concede, B pregunta a su dueño, C no tiene política y D está apagado.', 'Selecciona el Móvil B y acepta la oferta; después baja un permiso a «No» y mira cómo se revoca.', 'Pulsa «Probar una petición manipulada» y mira cómo todos la deniegan y queda en el registro.'],
+    'Organismo, móviles y políticas simulados; no hay PKI institucional real y la función está apagada en público. Un móvil apagado no se enciende y la cámara nunca se activa sin el dueño.', 'sinred'),
+
   sinred: g('mando', 'core', 'CALCULO', 'Sin red: el móvil sigue sirviendo',
     'Qué hace un móvil sin Internet, cobertura ni SIM: recibir y comprobar alertas oficiales firmadas (y su retirada), pedir ayuda, hacer de relé y portador, esperar días a la familia con citas secretas y dibujar el mapa del apagón con los acuses.',
     ['En 01 mira qué puede hacer este móvil y qué le falta.', 'En 02 pulsa Emitir, A se cruza con B, Retirarla, Retirada falsa y Pasan 3 h.', 'En 03 sube los puntos de siembra y compara el tiempo con la predicción; en 06 pulsa Comprobar.'],
