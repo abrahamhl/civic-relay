@@ -1,5 +1,47 @@
 # Changelog
 
+## SENDA · 03-12-2026 (II) · Camino ajeno verificado: entregar y demostrarlo sin SENDA por el camino
+
+**Entrada (fundador):** que el mensaje de un contacto SENDA llegue a otro contacto SENDA aunque por el camino no haya SENDA. El camino tiene que quedar 100 % verificado y ser bidireccional. Los límites de política los fija después el órgano regulador, no el código.
+
+**Contraste previo del repo:** `erasure.mjs`, `bearers.mjs` (tramas SND1), `courier.mjs`, `delivery-assurance.mjs`, `route-class.mjs` y `message-trace.mjs`, este último con recibos solo de portadores SENDA. **Fallo encontrado:** `createReassembler` no autentica los fragmentos. Un fragmento falso cierra el grupo, entrega basura y bloquea los fragmentos buenos; se reproduce en una prueba.
+
+**Procesamiento (commit `c9b7fe0`):**
+- `foreign-path.mjs`, fragmento sellado: cada fragmento va cifrado y autenticado (AES-256-GCM, clave de pareja ECDH P-256 + HKDF). Quien lo transporta no puede correlacionar fragmentos ni inyectar uno falso.
+- Texto `SN2-…`. en base32 de Crockford, tolerante a apps y teclados.
+- Evidencia de redes ajenas, clasificada en FIRMADO_POR_INTERMEDIARIO, DECLARADO_POR_LA_RED y OBSERVADO_POR_DESTINATARIO:
+  - DKIM, con Ed25519 y RSA;
+  - SMS recibido (TP-SCTS);
+  - acuse de SMS enviado (TP-DT/TP-ST);
+  - saltos Meshtastic.
+- Informe de entrega firmado por el destinatario, que vuelve por cualquier canal. El emisor obtiene una traza verificada (NO_CONSTA, nunca «perdido») y una estadística por canal hecha solo con trazas verificadas.
+- Documento `docs/research/CAMINO_AJENO_VERIFICADO_2026-12-03.md` con fuentes y la lista para el comité.
+
+**Oráculos independientes:**
+- Los dos mensajes firmados del RFC 8463 A.3 verifican, y fallan si cambia el cuerpo, el asunto o la clave.
+- El ejemplo del Reino Unido de TS 23.040 §9.2.3.11.
+- Un codificador SCTS escrito a partir del texto de la norma, no del decodificador.
+- Las 20 combinaciones de 3 de 6 fragmentos.
+- Cambiar 1 bit del informe firmado: 12 posiciones (cada 7 bytes), todas rechazadas.
+
+**Validación:**
+- Núcleo 1584/1584 (21 pruebas nuevas).
+- investor-next 198/198.
+- `claims-lint` PASS.
+- `prove` 21/21.
+- Type-check sin errores en el módulo nuevo.
+
+**Límites:**
+- No hay medidas de campo de ningún canal.
+- El remitente de un SMS no está autenticado, y TP-SCTS/TP-DT los declara el operador.
+- `hop_limit` de Meshtastic puede alterarse.
+- DKIM prueba el dominio, no la persona.
+- El reensamblador antiguo sigue sin autenticar en `bearers.mjs` (pendiente).
+- Sin pieza web en este ciclo.
+- ARC y la firma Nostr no están implementados.
+
+— Firma: Claude (Asistente de Orquestación Senior)
+
 ## SENDA · 03-12-2026 · Asistencia a dispositivo: el organismo pide, el móvil decide (primer ciclo)
 
 **Entrada (fundador):** consola de operador institucional (112) con acceso a acuses y al estado de los dispositivos que HAYAN CONSENTIDO; SENDA no es una puerta trasera; cuatro candados en cada capacidad (consentimiento previo, autoridad verificada, sistema operativo, auditoría); primer ciclo = máquina de estados fail-closed con pruebas y pieza viva.
