@@ -164,6 +164,51 @@
     }
    ]
   },
+  "arbol": {
+   "description": "Consola viva del Árbol Maestro de SENDA: 10 correlaciones causales entre física de amenazas, red adaptativa, confianza RF/cripto, censo HLL y veredicto físico con puertas anti-alucinación.",
+   "modules": [
+    {
+     "module": "master-tree",
+     "inCore": true,
+     "what": "Árbol Maestro de Convergencia Causal y Epistémica (TREE-01).",
+     "science": "Cierra la brecha estructural señalada en la auditoría externa: conecta los motores verificados del repositorio (física de amenazas, supervivencia eléctrica de torres, detección de antenas clonadas, tomografía booleana de acuses, censo HLL + captura-recaptura, ondas de choque LWR, reloj de testigos de Marzullo, grafo de linaje ATMS, suelo energético de supervivencia, física ITU-R P.526/P.838 y contrato CLA/PCI) en DIEZ CORRELACIONES TRANSVERSALES (C01..C10).\n Reglas innegociables (CLAUDE.md §1):\n - Prohibido renombrar algoritmos clásicos como invenciones: cada correlación declara sus ladrillos clásicos (`priorArt`) y qué acoplamiento entre dominios ejecuta (`coupling`).\n - Toda correlación incluye una PUERTA ANTI-FALSOS POSITIVOS / ANTI-ALUCINACIÓN (`gate`): si falta observabilidad, quórum, múltiples invariantes o hardware real, se abstiene o bloquea la alarma.\n - Ningún parámetro físico sin fuente lleva valor oculto; el veredicto físico global (`C10`) jamás devuelve `OPERATIONAL_FIELD_VERIFIED` sin hardware conectado, ACK remoto, SHA de binario y ledger fijado.",
+     "bases": [
+      "SIMULATION"
+     ],
+     "testFiles": [
+      "senda/master-tree.test.mjs"
+     ],
+     "tests": 10
+    },
+    {
+     "module": "traffic-shockwave",
+     "inCore": true,
+     "what": "SENDA Drive · Física de Ondas de Choque de Tráfico (PDE hiperbólica LWR: Lighthill–Whitham–Richards 1955/56) y Retransmisión BLE/V2V por Calzada Contraria (0 €, 100 % en el dispositivo, sin red).",
+     "science": "Ecuaciones exactas de conservación de flujo vehicular: ∂k/∂t + ∂q(k)/∂x = 0  con diagrama fundamental triangular Newell–Daganzo (1993/1994) y condición de salto de Rankine–Hugoniot: u_s = (q_2 − q_1) / (k_2 − k_1)\n Resuelve el problema crítico de los alcances mortales en autopista (ES y NL): la cola del atasco crece HACIA ATRÁS a velocidad |u_s| (10–20 km/h), de modo que el conductor impacta con el final móvil de la retención mucho antes de llegar a la coordenada fija del accidente o puente levadizo.\n Veracidad (CLAUDE.md §1): todos los parámetros de diagrama fundamental deben declararse explícitamente (`EXAMPLE_LWR_HIGHWAY` está etiquetado como escenario declarado de ejemplo, no calibrado para una vía).",
+     "bases": [],
+     "testFiles": [
+      "senda/master-tree.test.mjs",
+      "senda/traffic-shockwave.test.mjs"
+     ],
+     "tests": 12
+    },
+    {
+     "module": "welfare-census",
+     "inCore": true,
+     "what": "Censo «Estoy bien» sin servidor: ¿cuántas personas distintas de esta zona han dicho que están bien, aunque nadie tenga red?",
+     "science": "Bloqueo real: tras una catástrofe, el 112 se satura con llamadas de «¿sabéis algo de…?» y nadie sabe cuántos vecinos están a salvo. Contar sin servidor es difícil: el mismo «estoy bien» llega por diez caminos y se contaría diez veces.\n Reinterpretación: cada móvil lleva un boceto HyperLogLog (Flajolet et al., 2007) de 256 registros (256 B). Fusionar dos bocetos es tomar el máximo registro a registro: es idempotente, conmutativo y asociativo, así que da igual por cuántos caminos llegue cada «estoy bien»: nunca cuenta doble.\n Garantías (tests/welfare-census.test.mjs): H1 merge(a, a) = a; merge(a, b) = merge(b, a); merge(merge(a, b), c) = merge(a, merge(b, c)). H2 Error típico ≈ 1,04/√m (m = 256 → ≈ 6,5 %); comprobado en 200 ensayos. H3 Privacidad: se inserta un seudónimo HMAC(clave de campaña, identificador), no el identificador. Lo que NO hace: decir QUIÉN está bien (eso es el mensaje familiar), ni autenticar que cada «estoy bien» es de una persona real (ver seniority-buffer.mjs para acotar inundaciones).",
+     "bases": [
+      "PROBABILISTIC_SKETCH"
+     ],
+     "testFiles": [
+      "senda/five-blockers.test.mjs",
+      "senda/frontier-intel.test.mjs",
+      "senda/master-tree.test.mjs"
+     ],
+     "tests": 38
+    }
+   ]
+  },
   "arquitectura": {
    "description": "Cómo funciona SENDA por dentro: sensores y radios, portadores, núcleo en el teléfono, aplicaciones y destinos. Escenarios animados y estado real de cada pieza.",
    "modules": [
@@ -1208,9 +1253,10 @@
      "science": "Ecuaciones exactas de conservación de flujo vehicular: ∂k/∂t + ∂q(k)/∂x = 0  con diagrama fundamental triangular Newell–Daganzo (1993/1994) y condición de salto de Rankine–Hugoniot: u_s = (q_2 − q_1) / (k_2 − k_1)\n Resuelve el problema crítico de los alcances mortales en autopista (ES y NL): la cola del atasco crece HACIA ATRÁS a velocidad |u_s| (10–20 km/h), de modo que el conductor impacta con el final móvil de la retención mucho antes de llegar a la coordenada fija del accidente o puente levadizo.\n Veracidad (CLAUDE.md §1): todos los parámetros de diagrama fundamental deben declararse explícitamente (`EXAMPLE_LWR_HIGHWAY` está etiquetado como escenario declarado de ejemplo, no calibrado para una vía).",
      "bases": [],
      "testFiles": [
+      "senda/master-tree.test.mjs",
       "senda/traffic-shockwave.test.mjs"
      ],
-     "tests": 2
+     "tests": 12
     },
     {
      "module": "voice-copilot",
@@ -1385,9 +1431,10 @@
      "science": "Ecuaciones exactas de conservación de flujo vehicular: ∂k/∂t + ∂q(k)/∂x = 0  con diagrama fundamental triangular Newell–Daganzo (1993/1994) y condición de salto de Rankine–Hugoniot: u_s = (q_2 − q_1) / (k_2 − k_1)\n Resuelve el problema crítico de los alcances mortales en autopista (ES y NL): la cola del atasco crece HACIA ATRÁS a velocidad |u_s| (10–20 km/h), de modo que el conductor impacta con el final móvil de la retención mucho antes de llegar a la coordenada fija del accidente o puente levadizo.\n Veracidad (CLAUDE.md §1): todos los parámetros de diagrama fundamental deben declararse explícitamente (`EXAMPLE_LWR_HIGHWAY` está etiquetado como escenario declarado de ejemplo, no calibrado para una vía).",
      "bases": [],
      "testFiles": [
+      "senda/master-tree.test.mjs",
       "senda/traffic-shockwave.test.mjs"
      ],
-     "tests": 2
+     "tests": 12
     }
    ]
   },
@@ -2546,9 +2593,10 @@
      ],
      "testFiles": [
       "senda/five-blockers.test.mjs",
-      "senda/frontier-intel.test.mjs"
+      "senda/frontier-intel.test.mjs",
+      "senda/master-tree.test.mjs"
      ],
-     "tests": 28
+     "tests": 38
     }
    ]
   },
@@ -3998,9 +4046,10 @@
      ],
      "testFiles": [
       "senda/five-blockers.test.mjs",
-      "senda/frontier-intel.test.mjs"
+      "senda/frontier-intel.test.mjs",
+      "senda/master-tree.test.mjs"
      ],
-     "tests": 28
+     "tests": 38
     },
     {
      "module": "witness-clock",
