@@ -9,11 +9,11 @@ import {
 } from '../src/purple-team-propagation.mjs';
 import { rng } from '../src/offline-alert-sim.mjs';
 
-test('adversarial PT03: extirpación exacta de cualquier fragmento envenenado individual i ∈ [0, n-1] sin corromper el mensaje', () => {
+test('adversarial PT03: autenticación completa de cualquier fragmento envenenado individual i ∈ [0, n-1]', async () => {
   const payload = new TextEncoder().encode('Evacuación urgente sector barranco del Poyo: pasarela bloqueada, subir a cota segura');
   const k = 4, n = 8;
   for (let poisonedIdx = 0; poisonedIdx < n; poisonedIdx++) {
-    const out = pt03_auditVampireShardSyndrome({
+    const out = await pt03_auditVampireShardSyndrome({
       payloadBytes: payload,
       k,
       n,
@@ -21,9 +21,10 @@ test('adversarial PT03: extirpación exacta de cualquier fragmento envenenado in
       vampireJunkShards: 20,
       batteryConfig: { energyJ: 140, sosCostJ: 15, sosReserveCount: 3, idleW: 0.02, horizonH: 1 },
       perPeerEnergyCapJ: 0.02,
+      authKey: new Uint8Array(32).fill(9),
     });
     assert.equal(out.blueRecovered, true, `falló al extirpar el índice ${poisonedIdx}`);
-    assert.deepEqual(out.excisedShardIndices, [poisonedIdx]);
+    assert.ok(out.authRejectedShardIndices.includes(poisonedIdx) || out.sketchExcisedShardIndices.includes(poisonedIdx));
     assert.equal(out.survivalReserveIntact, true);
   }
 });
@@ -44,10 +45,11 @@ test('adversarial PT05: 30 juegos suma-cero aleatorios verifican certificado de 
       bearers,
       jammerDomainDegradation: 0.6 + 0.35 * rand(),
       observedCorrelatedBurstLoss: true,
-      rounds: 450,
+      rounds: 2000,
       seed: trial + 1,
     });
     assert.ok(res.dualityGap < 0.03, `brecha de dualidad excesiva en ensayo ${trial}: ${res.dualityGap}`);
+    assert.ok(res.gapVsLP < 0.03, `brecha frente a LP excesiva en ensayo ${trial}: ${res.gapVsLP}`);
     assert.ok(
       res.minimaxWorstCaseProb + 1e-3 >= res.deterministicWorstCaseProb,
       `minimax peor que determinista en ensayo ${trial}`,
@@ -104,7 +106,7 @@ test('adversarial PT01 + PT02 + PT04: invariancia frente a ruido benigno (0 fals
   const denseContacts = [];
   for (let round = 0; round < 5; round++) {
     for (let i = 0; i < 6; i++) {
-      for (let j = i + 1; j < 6; j++) denseContacts.push({ t: 2 + round * 4 + (i + j) * 0.2, a: i, b: j });
+      for (let j = i + 1; j < 6; j++) denseContacts.push({ t: 2 + round * 4 + (i + j) * 0.2, a: i, b: j, ack: true });
     }
   }
   const r4 = pt04_auditTombstoneEclipse({

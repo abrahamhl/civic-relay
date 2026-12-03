@@ -144,9 +144,9 @@ function buildCampaignInput(s) {
 const META = [
   {
     id: 'PT01', axis: 'PRODUCTO INTERNO · METADATOS', mod: 'rotating-mailbox.mjs',
-    title: 'Enlace Inter-Época en Buzones Rotatorios ↔ Chaff Acotado por Fano',
-    plain: 'Rotar el buzón con HMAC en cada época impide seguir la etiqueta en estático, pero un relé pasivo que mira el ritmo y el tamaño de ráfaga al cruzar de la época e a e+1 re-identifica a las familias por emparejamiento bipartito. PT01 cuantiza las salidas e inyecta el relleno mínimo dictado por la desigualdad de Fano.',
-    eq: 'H(U | V) ≥ H_b(P_e) + P_e·log2(K−1) ⇒ Precisión_adv → 1/K',
+    title: 'Enlace Inter-Época en Buzones Rotatorios ↔ Chaff y estimación heurística',
+    plain: 'Rotar el buzón con HMAC en cada época impide seguir la etiqueta en estático, pero un relé pasivo que mira el ritmo y el tamaño de ráfaga al cruzar de la época e a e+1 re-identifica a las familias por emparejamiento bipartito. PT01 cuantiza las salidas e inyecta relleno, pero declara una ESTIMACIÓN HEURÍSTICA: Fano no demuestra precisión 1/K para un adversario concreto.',
+    eq: 'Estimación heurística; garantía de anonimato = NONE',
     benign: () => { st.flowSpread = 0; st.chaffBudgetJ = 10; },
     controls: [
       { key: 'flowSpread', label: 'Asimetría de cadencia/ráfaga entre familias', min: 0, max: 1, step: 0.05 },
@@ -155,8 +155,8 @@ const META = [
   },
   {
     id: 'PT02', axis: 'PROPAGACIÓN MULTI-SALTO · ESPACIO-TIEMPO', mod: 'witness-clock.mjs · envelope.mjs',
-    title: 'Túnel Wormhole con Firma Ed25519 Válida ↔ Cono de Luz RF + e-Proceso de Ville',
-    plain: 'Dos nodos coludidos capturan un paquete BLE auténtico y lo reinyectan a 22 km por Internet oculto para deformar el mapa de apagón sin tocar la firma Ed25519. PT02 cruza el reloj de testigos de Marzullo con la envolvente física del portador y aísla el relé mediante un e-proceso secuencial válido en cualquier parada.',
+    title: 'Túnel Wormhole con Firma Ed25519 Válida ↔ Cono de Luz RF (puntuación heurística)',
+    plain: 'Dos nodos coludidos capturan un paquete BLE auténtico y lo reinyectan a 22 km por Internet oculto para deformar el mapa de apagón sin tocar la firma Ed25519. PT02 cruza el reloj de testigos de Marzullo con la envolvente física del portador; una violación del cono es una imposibilidad bajo el modelo declarado, no un e-proceso de Ville. No se afirma garantía de falsas alarmas.',
     eq: 'd_geo ≤ d_PHY(b) + v_max·(t_hi,rx − t_lo,tx) ; E_t = Π e_s ≥ 1/α',
     benign: () => { st.hopDistKm = 12; st.hopElapsedSec = 900; },
     controls: [
@@ -167,7 +167,7 @@ const META = [
   {
     id: 'PT03', axis: 'PRODUCTO + DIFUSIÓN · CÓDIGOS Y BATERÍA', mod: 'erasure.mjs · survival-relay.mjs',
     title: 'Vampiro Energético y Envenenamiento Reed-Solomon ↔ Síndrome Cauchy GF(256)',
-    plain: 'En difusión abierta, decodeShards(.slice(0,k)) falla si 1 solo fragmento entre los primeros k está corrupto, y probar combinaciones C(m,k) vacía la batería. PT03 proyecta una huella de 16 B en el subespacio de Cauchy GF(256), extirpa el índice envenenado antes de reconstruir y blinda la reserva vital de 3 SOS.',
+    plain: 'En difusión abierta, decodeShards(.slice(0,k)) falla si 1 solo fragmento entre los primeros k está corrupto, y probar combinaciones C(m,k) vacía la batería. PT03 usa el síndrome Cauchy de 16 B solo como filtro preliminar y exige HMAC-SHA-256 sobre el fragmento completo; un ataque que toca bytes posteriores al 16 pasa el síndrome y lo detecta la autenticación.',
     eq: '∀ i ∈ Honest: c_i · S_sketch = frag_i[0..16]  (GF(2^8)) ; E_rem ≥ E_survival',
     benign: () => { st.poisonCount = 0; st.junkShards = 0; st.batteryJ = 155; },
     controls: [
@@ -190,9 +190,9 @@ const META = [
   },
   {
     id: 'PT05', axis: 'PROPAGACIÓN MULTICANAL · TEORÍA DE JUEGOS', mod: 'adaptive-router.mjs',
-    title: 'Explotación del Router Predecible ↔ Equilibrio Minimax Suma-Cero (OMWU)',
+    title: 'Explotación del Router Predecible ↔ Equilibrio Minimax Suma-Cero (Hedge/MW)',
     plain: 'Un router determinista que elige siempre la mejor vía nominal pierde hasta el 88 % de los envíos frente a un interferidor/censor selectivo que deduce esa misma elección. PT05 resuelve el equilibrio de silla de montar de von Neumann mediante Pesos Multiplicativos Optimistas con brecha de dualidad certificada.',
-    eq: 'V* = max_{p∈Δ} min_{q∈Δ_jam} p^T M q  (OMWU gap = v_sup − v_inf < 0.02)',
+    eq: 'V* = max_p min_q p^T M q  (Hedge/MW comparado con LP independiente)',
     benign: () => { st.adversarialBurst = false; },
     controls: [
       { key: 'jamSeverity', label: 'Degradación inducida en el dominio atacado', min: 0.2, max: 0.95, step: 0.05 },
@@ -203,9 +203,9 @@ const META = [
 
 function shortBadge(v) {
   switch (v.id) {
-    case 'PT01': return `${Math.round(v.redLinkPrecision * 100)}%→${Math.round(v.blueLinkPrecision * 100)}%`;
+    case 'PT01': return `${Math.round(v.redLinkPrecision * 100)}%→${Math.round(v.blueLinkPrecisionEstimate * 100)}%`;
     case 'PT02': return v.quarantinedRelays.length ? `${v.quarantinedRelays.length} AISLADO` : 'CONO OK';
-    case 'PT03': return v.excisedShardIndices.length ? `EXTIRPADO #${v.excisedShardIndices[0]}` : 'LIMPIO';
+    case 'PT03': return v.rejectedShardIndices?.length ? `RECHAZADO #${v.rejectedShardIndices[0]}` : 'LIMPIO';
     case 'PT04': return v.exposureReductionPct > 0 ? `−${v.exposureReductionPct}%` : `λ₂=${v.lambda2Fiedler.toFixed(2)}`;
     case 'PT05': return v.minimaxGainPp > 0 ? `+${Math.round(v.minimaxGainPp)} pp` : 'ÓPTIMO DET.';
     default: return '';
@@ -225,16 +225,16 @@ function duelData(v) {
         desc: `Conjunto de anonimato K=${v.anonymitySetSize} (azar puro = ${(v.uniformRandomGuess * 100).toFixed(0)} %). Fuga reducida de ${v.leakedBitsBefore} bits a ${v.leakedBitsAfter} bits (${v.chaffInjectedShards} fragmentos chaff).`,
         rows: [
           ['Éxito re-identificación Red', v.redLinkPrecision * 100, `${(v.redLinkPrecision * 100).toFixed(0)} %`, '#ff556b'],
-          ['Éxito tras escudo Fano Blue', v.blueLinkPrecision * 100, `${(v.blueLinkPrecision * 100).toFixed(0)} %`, '#2ee59d'],
+          ['Estimación heurística Blue (no garantía)', v.blueLinkPrecisionEstimate * 100, `${(v.blueLinkPrecisionEstimate * 100).toFixed(0)} %`, '#2ee59d'],
         ],
       };
     case 'PT02': {
       const mainHop = v.hopAudits[v.hopAudits.length - 1];
       return {
-        desc: `Salto principal: distancia ${mainHop.distM} m frente a radio causal máximo ${mainHop.causalRadiusM ?? 0} m. Estadístico secuencial de Ville E_t = ${v.maxEValue} (umbral 1/α = ${v.threshold}).`,
+        desc: `Salto principal: distancia ${mainHop.distM} m frente a radio causal máximo ${mainHop.causalRadiusM ?? 0} m. Detector heurístico: ${v.detectorType}; e-proceso de Ville válido = ${v.villeEProcessValid}; garantía de falsas alarmas = ${v.falseAlarmGuarantee}.`,
         rows: [
           ['Exceso sobre cono de luz RF', Math.min(100, (mainHop.excessRatio ?? 0) * 35), `×${mainHop.excessRatio ?? 0}`, '#ff556b'],
-          ['Evidencia Ville log10(E_t)', Math.min(100, Math.max(4, Math.log10(Math.max(1, v.maxEValue)) * 38)), `E=${v.maxEValue}`, v.quarantinedRelays.length ? '#b58cff' : '#2ee59d'],
+          ['Puntuación heurística acumulada', Math.min(100, Math.max(4, Math.log10(Math.max(1, v.maxHeuristicScore)) * 38)), `score=${v.maxHeuristicScore}`, v.quarantinedRelays.length ? '#b58cff' : '#2ee59d'],
         ],
       };
     }
@@ -243,12 +243,12 @@ function duelData(v) {
         desc: `Factor de amplificación vampiro reducido de ×${v.redAmplificationGamma} a ×${v.blueAmplificationGamma}. Reserva vital de 3 SOS (${v.reserveFloorJ} J) intacta: quedan ${v.remainingBatteryJ} J.`,
         rows: [
           ['Drenaje inducido sin defensa', Math.min(100, v.redVictimEnergyJ * 1.4), `${v.redVictimEnergyJ.toFixed(2)} J`, '#ff556b'],
-          ['Coste con síndrome Cauchy GF(256)', Math.max(2, Math.min(100, v.blueVictimEnergyJ * 20)), `${v.blueVictimEnergyJ.toFixed(3)} J`, '#2ee59d'],
+          ['Coste con HMAC + síndrome preliminar', Math.max(2, Math.min(100, v.blueVictimEnergyJ * 20)), `${v.blueVictimEnergyJ.toFixed(3)} J`, '#2ee59d'],
         ],
       };
     case 'PT04':
       return {
-        desc: `Conectividad espectral de Fiedler λ₂(L) = ${v.lambda2Fiedler}. Nodos eclipsados sin retirada: ${v.redEclipsedNodes} (Red) → ${v.blueEclipsedNodes} (Blue).`,
+        desc: `Conectividad espectral de Fiedler λ₂(L) = ${v.lambda2Fiedler}. Solo se propaga con ACK y ventana de contacto; inyecciones directas = ${v.retractionDirectInjections}. Nodos eclipsados: ${v.redEclipsedNodes} (Red) → ${v.blueEclipsedNodes} (Blue).`,
         rows: [
           ['Exposición alerta zombi (Red)', Math.min(100, v.redStaleExposurePersonMin / 2), `${v.redStaleExposurePersonMin} p·min`, '#ff556b'],
           ['Exposición con puente Fiedler', Math.min(100, v.blueStaleExposurePersonMin / 2), `${v.blueStaleExposurePersonMin} p·min`, '#2ee59d'],
@@ -297,7 +297,7 @@ function drawStage() {
     ctx.fillText('ÉPOCA e+1 (HMAC tag_e+1)', xR, 28);
 
     const ys = Array.from({ length: K }, (_, i) => 76 + i * ((H - 120) / (K - 1)));
-    const shielded = v.blueLinkPrecision <= v.uniformRandomGuess + 0.05;
+    const shielded = v.blueLinkPrecisionEstimate <= v.uniformRandomGuess + 0.05;
 
     for (let i = 0; i < K; i++) {
       for (let j = 0; j < K; j++) {
@@ -335,8 +335,8 @@ function drawStage() {
     ctx.font = '600 12px "Inter", sans-serif';
     ctx.fillText(
       shielded
-        ? `Escudo Fano: ${K}! cruces equiprobables (${Math.round(v.blueLinkPrecision * 100)} % = azar 1/${K})`
-        : `Sin chaff: enlace inter-época del ${Math.round(v.blueLinkPrecision * 100)} %`,
+        ? `Estimación heurística: ${Math.round(v.blueLinkPrecisionEstimate * 100)} % (no es garantía; azar 1/${K})`
+        : `Sin chaff: estimación de enlace inter-época ${Math.round(v.blueLinkPrecisionEstimate * 100)} %`,
       W / 2,
       H - 16,
       W - 28,
@@ -396,7 +396,7 @@ function drawStage() {
     ctx.font = '600 11.5px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillText(
-      bad ? `WORMHOLE AISLADO (E=${v.maxEValue})` : `MULA HONESTA (E=${v.maxEValue})`,
+      bad ? `WORMHOLE AISLADO (score=${v.maxHeuristicScore})` : `MULA HONESTA (score=${v.maxHeuristicScore})`,
       Math.max(ox + 95, Math.min(maxX - 95, px)),
       py - 14,
       190,
@@ -431,7 +431,7 @@ function drawStage() {
       const x = pad + colIdx * (boxW + gap);
       const y = y0 + rowIdx * (boxH + 8);
       const isDropped = i === 6;
-      const isPoison = v.excisedShardIndices.includes(i) || (st.poisonCount > 0 && i === 1);
+      const isPoison = (v.rejectedShardIndices ?? []).includes(i) || (st.poisonCount > 0 && i === 1);
       const col = isPoison ? '#ff556b' : (isDropped ? '#475569' : '#2ee59d');
       ctx.fillStyle = '#0e1624';
       ctx.strokeStyle = col;
@@ -476,7 +476,7 @@ function drawStage() {
     ctx.font = '600 11.5px "IBM Plex Mono", monospace';
     ctx.fillText(
       v.blueRecovered
-        ? '✔ Reconstrucción exacta 100 % tras extirpar #1 por síndrome de 16 B'
+        ? `✔ Reconstrucción exacta solo con fragmentos autenticados (HMAC); rechazados=${v.authRejectedShardIndices.join(',') || 'ninguno'}${v.tailAttackDetected ? '; ataque de cola detectado' : ''}`
         : '⚠ Sin fragmentos íntegros suficientes',
       pad,
       H - 22,
@@ -628,9 +628,9 @@ function renderControls() {
   }
 }
 
-function recompute() {
+async function recompute() {
   const t0 = performance.now();
-  lastCampaign = runPurpleTeamCampaign(buildCampaignInput(st));
+  lastCampaign = await runPurpleTeamCampaign(buildCampaignInput(st));
   const dt = performance.now() - t0;
 
   document.getElementById('pt-ms').textContent = `${dt.toFixed(1)} ms`;

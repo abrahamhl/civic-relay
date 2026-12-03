@@ -50,6 +50,98 @@ function haversineM(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+
+/**
+ * Solucionador exacto de asignación bipartita de peso máximo (programación dinámica sobre máscaras).
+ * Devuelve la precisión determinista, la precisión MAP invariante a permutación y la entropía
+ * condicional media. Es un adversario ESTADÍSTICO declarado: asume que conoce la matriz de
+ * verosimilitud y el prior uniforme; no es una garantía de anonimato.
+ */
+function solveBipartiteAssignment(scoreMatrix) {
+  const K = scoreMatrix.length;
+  if (K < 1 || scoreMatrix.some((r) => !Array.isArray(r) || r.length !== K)) throw new RangeError('matriz de asignación KxK requerida');
+  const sizeMask = 1 << K;
+  const dp = new Float64Array(sizeMask).fill(-Infinity);
+  const ways = new Float64Array(sizeMask).fill(0);
+  const parentCol = new Int16Array(sizeMask).fill(-1);
+  dp[0] = 0; ways[0] = 1;
+  const EPS_TIE = 1e-9;
+  for (let mask = 0; mask < sizeMask - 1; mask++) {
+    let row = 0, m = mask;
+    while (m) { row += m & 1; m >>= 1; }
+    if (row >= K) continue;
+    for (let col = 0; col < K; col++) {
+      if ((mask & (1 << col)) !== 0) continue;
+      const cand = dp[mask] + scoreMatrix[row][col];
+      const next = mask | (1 << col);
+      if (cand > dp[next] + EPS_TIE) { dp[next] = cand; ways[next] = ways[mask]; parentCol[next] = col; }
+      else if (Math.abs(cand - dp[next]) <= EPS_TIE) ways[next] += ways[mask];
+    }
+  }
+  const assignment = new Array(K).fill(0);
+  let curMask = sizeMask - 1;
+  for (let row = K - 1; row >= 0; row--) {
+    const col = parentCol[curMask];
+    if (col < 0) break;
+    assignment[row] = col;
+    curMask ^= 1 << col;
+  }
+  let correctDeterministic = 0, posteriorEntropySum = 0, posteriorMapAccSum = 0;
+  for (let i = 0; i < K; i++) {
+    if (assignment[i] === i) correctDeterministic++;
+    const colScores = scoreMatrix.map((r) => r[i]);
+    const mx = Math.max(...colScores);
+    const weights = colScores.map((sc) => Math.exp(sc - mx));
+    const Z = weights.reduce((a, b) => a + b, 0);
+    let hCol = 0, maxPr = 0;
+    for (const w of weights) {
+      const pr = w / Z;
+      if (pr > maxPr) maxPr = pr;
+      if (pr > 1e-12) hCol -= pr * Math.log2(pr);
+    }
+    posteriorEntropySum += hCol / K;
+    posteriorMapAccSum += maxPr / K;
+  }
+  const tiedOptimalMatchings = ways[sizeMask - 1];
+  const precision = tiedOptimalMatchings <= 1.5 ? correctDeterministic / K : posteriorMapAccSum;
+  return {
+    precision: +precision.toFixed(4),
+    deterministicPrecision: +(correctDeterministic / K).toFixed(4),
+    mapPrecision: +posteriorMapAccSum.toFixed(4),
+    meanConditionalEntropyBits: +(posteriorEntropySum).toFixed(4),
+    tiedOptimalMatchings,
+  };
+}
+
+/** Entropía media por columna (bits) de una matriz de puntuaciones, sin asumir un prior no uniforme. */
+function meanConditionalEntropyBits(scoreMatrix) {
+  const K = scoreMatrix.length;
+  let sum = 0;
+  for (let i = 0; i < K; i++) {
+    const col = scoreMatrix.map((r) => r[i]);
+    const mx = Math.max(...col);
+    const w = col.map((x) => Math.exp(x - mx));
+    const Z = w.reduce((a, b) => a + b, 0);
+    let h = 0;
+    for (const x of w) { const pr = x / Z; if (pr > 1e-12) h -= pr * Math.log2(pr); }
+    sum += h / K;
+  }
+  return +sum.toFixed(4);
+}
+
+/** Puntación de verosimilitud declarada: tiempo entre llegadas + tamaño de ráfaga (+ tamaño de fragmento si existe). */
+function epochLinkScoreMatrix(flows) {
+  return flows.map((fi) => flows.map((fjObs) => {
+    const lamSec = Math.max(1e-4, fi.ratePerMin / 60);
+    const dt = Math.max(0.1, fjObs.nextInterArrivalSec);
+    const logTime = Math.log(lamSec) - lamSec * dt;
+    const logSize = -1.35 * Math.abs(fi.burstShards - fjObs.nextBurstShards);
+    const sizePenalty = Number.isFinite(fi.shardSizeBytes) && Number.isFinite(fjObs.nextShardSizeBytes)
+      ? -0.02 * Math.abs(fi.shardSizeBytes - fjObs.nextShardSizeBytes) : 0;
+    return logTime + logSize + sizePenalty;
+  }));
+}
+
 /** Fila i de la matriz generadora sistemática de Cauchy sobre GF(2^8) idéntica a erasure.mjs. */
 function cauchyGenRow(i, k) {
   const row = new Uint8Array(k);
@@ -101,14 +193,22 @@ function invertGf256(M, k) {
 
 /**
  * Evalúa cuántas parejas pseudónimas logra re-identificar un relé pasivo al cruzar la frontera
- * de época `e -> e+1` explotando cadencia y tamaño de ráfaga (a pesar del HMAC rotatorio),
- * y aplica el escudo de cuantización + relleno (chaff) gobernado por la desigualdad de Fano.
+ * de época `e -> e+1` explotando cadencia y tamaño de ráfaga (a pesar del HMAC rotatorio).
+ *
+ * REMEDIACIÓN PT01 (auditoría científica): NO se afirma que aplicar Fano produzca precisión 1/K.
+ * Fano acota el error a partir de la entropía condicional, no la precisión de un adversario concreto.
+ * El resultado `blueLinkPrecisionEstimate` es una ESTIMACIÓN HEURÍSTICA bajo el modelo de metadatos
+ * declarado; si no se igualan TODOS los metadatos observables (p. ej. tiempos entre llegadas), se
+ * declara la fuga residual. La garantía de anonimato es `NONE`.
  *
  * @param {{
- *   flows: Array<{id:string, ratePerMin:number, burstShards:number, nextInterArrivalSec:number, nextBurstShards:number}>,
+ *   flows: Array<{id:string, ratePerMin:number, burstShards:number, nextInterArrivalSec:number,
+ *     nextBurstShards:number, shardSizeBytes?:number, nextShardSizeBytes?:number}>,
  *   maxLinkRisk: number,
  *   chaffCostJPerShard: number,
- *   availableChaffBudgetJ: number
+ *   availableChaffBudgetJ: number,
+ *   synchronousEpochRelease?: boolean,
+ *   batchIntervalSec?: number
  * }} p
  */
 export function pt01_auditEpochLinkability(p) {
@@ -116,138 +216,105 @@ export function pt01_auditEpochLinkability(p) {
   const maxLinkRisk = req(p.maxLinkRisk, 'maxLinkRisk', (v) => Number.isFinite(v) && v > 0 && v < 1);
   const chaffCostJ = req(p.chaffCostJPerShard, 'chaffCostJPerShard', (v) => Number.isFinite(v) && v > 0);
   const budgetJ = req(p.availableChaffBudgetJ, 'availableChaffBudgetJ', (v) => Number.isFinite(v) && v >= 0);
+  const synchronousEpochRelease = p.synchronousEpochRelease !== false;
+  const batchIntervalSec = Number.isFinite(p.batchIntervalSec)
+    ? p.batchIntervalSec
+    : Math.max(...flows.map((f) => f.nextInterArrivalSec));
 
   const K = flows.length;
   const uniformBaseline = 1 / K;
-
-  // Matriz de log-verosimilitud W[i][j] de que la observación j en época e+1 provenga del flujo i en época e:
-  // Proceso exponencial P(dt | lambda) = lambda * exp(-lambda * dt) + penalización L1 de diferencia de fragmentos.
-  const scoreMatrix = flows.map((fi) =>
-    flows.map((fjObs) => {
-      const lamSec = Math.max(1e-4, fi.ratePerMin / 60);
-      const dt = Math.max(0.1, fjObs.nextInterArrivalSec);
-      const logTime = Math.log(lamSec) - lamSec * dt;
-      const logSize = -1.35 * Math.abs(fi.burstShards - fjObs.nextBurstShards);
-      return logTime + logSize;
-    }),
-  );
-
-  // Asignación bipartita exacta de peso máximo mediante programación dinámica sobre máscaras de bits O(K * 2^K),
-  // contabilizando empates exactos para no regalar aciertos espurios por el orden de los índices [0..K-1].
-  const sizeMask = 1 << K;
-  const dp = new Float64Array(sizeMask).fill(-Infinity);
-  const ways = new Float64Array(sizeMask).fill(0);
-  const parentCol = new Int16Array(sizeMask).fill(-1);
-  dp[0] = 0;
-  ways[0] = 1;
-  const EPS_TIE = 1e-9;
-
-  for (let mask = 0; mask < sizeMask - 1; mask++) {
-    let row = 0;
-    let m = mask;
-    while (m) {
-      row += m & 1;
-      m >>= 1;
-    }
-    if (row >= K) continue;
-    for (let col = 0; col < K; col++) {
-      if ((mask & (1 << col)) !== 0) continue;
-      const cand = dp[mask] + scoreMatrix[row][col];
-      const next = mask | (1 << col);
-      if (cand > dp[next] + EPS_TIE) {
-        dp[next] = cand;
-        ways[next] = ways[mask];
-        parentCol[next] = col;
-      } else if (Math.abs(cand - dp[next]) <= EPS_TIE) {
-        ways[next] += ways[mask];
-      }
-    }
-  }
-
-  const assignment = new Array(K).fill(0);
-  let curMask = sizeMask - 1;
-  for (let row = K - 1; row >= 0; row--) {
-    const col = parentCol[curMask];
-    assignment[row] = col;
-    curMask ^= 1 << col;
-  }
-
-  let correctDeterministic = 0;
-  let posteriorEntropySum = 0;
-  let posteriorMapAccSum = 0;
-  for (let i = 0; i < K; i++) {
-    if (assignment[i] === i) correctDeterministic++;
-    // Softmax por columna para medir entropía condicional H(U | V=j) y precisión MAP invariante a permutación
-    const colScores = flows.map((_, r) => scoreMatrix[r][i]);
-    const mx = Math.max(...colScores);
-    const weights = colScores.map((s) => Math.exp(s - mx));
-    const Z = weights.reduce((a, b) => a + b, 0);
-    let hCol = 0;
-    let maxPr = 0;
-    for (const w of weights) {
-      const pr = w / Z;
-      if (pr > maxPr) maxPr = pr;
-      if (pr > 1e-12) hCol -= pr * Math.log2(pr);
-    }
-    posteriorEntropySum += hCol / K;
-    posteriorMapAccSum += maxPr / K;
-  }
-
+  const scoreMatrix = epochLinkScoreMatrix(flows);
+  const red = solveBipartiteAssignment(scoreMatrix);
+  const redLinkPrecision = red.precision;
   const maxEntropyBits = Math.log2(K);
-  const leakedBitsBefore = Math.max(0, +(maxEntropyBits - posteriorEntropySum).toFixed(4));
-  const tiedOptimalMatchings = ways[sizeMask - 1];
-  // Si el emparejamiento máximo es único, el adversario obtiene la precisión exacta del matching bipartito;
-  // si existen empates simétricos (p.ej. K! en multitud uniforme), su precisión esperada sin oráculo de índices es MAP / simetría.
-  const rawPrecision = tiedOptimalMatchings <= 1.5 ? correctDeterministic / K : posteriorMapAccSum;
-  const redLinkPrecision = +rawPrecision.toFixed(4);
-
-  // Cota de Fano: para garantizar error del adversario P_e >= 1 - maxLinkRisk,
-  // necesitamos H(U | V) >= H_b(P_e) + P_e * log2(K - 1).
-  const targetErrorProb = Math.max(0, 1 - Math.max(maxLinkRisk, uniformBaseline));
-  const fanoRequiredConditionalEntropy =
-    K > 1 ? binaryEntropyBits(targetErrorProb) + targetErrorProb * Math.log2(Math.max(1, K - 1)) : 0;
-
-  // Puerta anti-falso-positivo: si las ráfagas ya son indistinguibles (alta entropía natural), no inyectar chaff
-  const alreadyUnlinkable = posteriorEntropySum >= fanoRequiredConditionalEntropy && redLinkPrecision <= Math.max(maxLinkRisk, uniformBaseline + 0.05);
+  const leakedBitsBefore = Math.max(0, +(maxEntropyBits - red.meanConditionalEntropyBits).toFixed(4));
 
   const targetSlotShards = Math.max(...flows.map((f) => Math.max(f.burstShards, f.nextBurstShards)));
   const rawChaffNeeded = flows.reduce((acc, f) => acc + (targetSlotShards - f.nextBurstShards), 0);
   const maxAffordableChaff = Math.floor(budgetJ / chaffCostJ);
 
+  // Metadatos modelados y metadatos que faltan. No se inventa una distribución para los ausentes.
+  const metadataCoverage = {
+    modeled: ['interArrivalSec', 'burstShards', ...(flows.every((f) => Number.isFinite(f.shardSizeBytes) && Number.isFinite(f.nextShardSizeBytes)) ? ['shardSizeBytes'] : [])],
+    missing: [
+      ...(flows.every((f) => Number.isFinite(f.shardSizeBytes) && Number.isFinite(f.nextShardSizeBytes)) ? [] : ['shardSizeBytes']),
+      'payloadEntropy', 'radioRssi', 'schedulingJitter',
+    ],
+    note: 'Un adversario con más metadatos puede obtener más precisión que la estimada aquí.',
+  };
+
+  const targetErrorProb = Math.max(0, 1 - Math.max(maxLinkRisk, uniformBaseline));
+  const fanoRequiredConditionalEntropy = K > 1
+    ? binaryEntropyBits(targetErrorProb) + targetErrorProb * Math.log2(Math.max(1, K - 1))
+    : 0;
+
   let chaffInjectedShards = 0;
   let gate = 'ZERO_CHAFF_HIGH_CROWD_ENTROPY';
-  let blueLinkPrecision = redLinkPrecision;
+  let blue = red;
+  let blueLinkPrecisionEstimate = redLinkPrecision;
   let leakedBitsAfter = leakedBitsBefore;
 
+  const alreadyUnlinkable = red.meanConditionalEntropyBits >= fanoRequiredConditionalEntropy
+    && redLinkPrecision <= Math.max(maxLinkRisk, uniformBaseline + 0.05);
+
   if (!alreadyUnlinkable) {
-    if (maxAffordableChaff >= rawChaffNeeded) {
-      chaffInjectedShards = rawChaffNeeded;
-      // Al igualar ráfagas y liberar en frontera síncrona de época, W[i][j] colapsa a constante -> indistinguible 1/K
-      blueLinkPrecision = +uniformBaseline.toFixed(4);
-      leakedBitsAfter = 0;
-      gate = 'EPOCH_BATCH_AND_FANO_CHAFF_APPLIED';
-    } else {
-      chaffInjectedShards = maxAffordableChaff;
-      const coverRatio = rawChaffNeeded > 0 ? chaffInjectedShards / rawChaffNeeded : 1;
-      leakedBitsAfter = +(leakedBitsBefore * (1 - coverRatio)).toFixed(4);
-      blueLinkPrecision = +(uniformBaseline + (redLinkPrecision - uniformBaseline) * (1 - coverRatio)).toFixed(4);
+    const affordable = Math.min(maxAffordableChaff, rawChaffNeeded);
+    chaffInjectedShards = affordable;
+    // El chaff iguala tamaños. Solo si además se libera en lote síncrono se igualan los tiempos.
+    const postFlows = flows.map((f) => ({
+      ...f,
+      nextBurstShards: affordable >= rawChaffNeeded ? targetSlotShards : f.nextBurstShards + affordable,
+      nextInterArrivalSec: synchronousEpochRelease && affordable >= rawChaffNeeded ? batchIntervalSec : f.nextInterArrivalSec,
+    }));
+    blue = solveBipartiteAssignment(epochLinkScoreMatrix(postFlows));
+    blueLinkPrecisionEstimate = blue.precision;
+    leakedBitsAfter = Math.max(0, +(maxEntropyBits - blue.meanConditionalEntropyBits).toFixed(4));
+
+    if (affordable < rawChaffNeeded) {
       gate = 'PARTIAL_CHAFF_ENERGY_CAPPED';
+    } else if (synchronousEpochRelease) {
+      gate = blueLinkPrecisionEstimate <= Math.max(maxLinkRisk, uniformBaseline)
+        ? 'EPOCH_BATCH_AND_CHAFF_APPLIED'
+        : 'PARTIAL_METADATA_RATE_OR_TIMING_LEAK';
+    } else {
+      gate = 'CHAFF_SIZE_EQUALIZED_BUT_TIMING_LEAK';
     }
   }
 
   return {
     id: 'PT01',
     basis: 'SIMULATION',
-    priorArt: 'Chaum mix-batches (1981) + Kesdogan disclosure model (1998) + Fano inequality + exact bitmask bipartite matching',
+    priorArt: 'Chaum mix-batches (1981) + Kesdogan disclosure model (1998) + Fano inequality (entropy/error bound, not precision) + exact bitmask bipartite assignment',
     anonymitySetSize: K,
     uniformRandomGuess: +uniformBaseline.toFixed(4),
     redLinkPrecision,
-    blueLinkPrecision,
+    blueLinkPrecisionEstimate,
+    // Alias de compatibilidad: NO es una garantía.
+    blueLinkPrecision: blueLinkPrecisionEstimate,
+    blueLinkPrecisionIsGuarantee: false,
+    precisionClaim: 'HEURISTIC_ESTIMATE_FROM_DECLARED_FEATURES_NOT_A_GUARANTEE',
+    guarantee: 'NONE',
+    adversaryModel: 'MAX_LIKELIHOOD_BIPARTITE_ASSIGNMENT_WITH_UNIFORM_PRIOR',
+    statisticalAdversary: {
+      method: 'EXACT_ASSIGNMENT_DP',
+      deterministicPrecision: red.deterministicPrecision,
+      mapPrecision: red.mapPrecision,
+      meanConditionalEntropyBits: red.meanConditionalEntropyBits,
+      tiedOptimalMatchings: red.tiedOptimalMatchings,
+      note: 'Asume conocimiento de la matriz de verosimilitud y prior uniforme; no es una cota universal.',
+    },
+    metadataCoverage,
+    fano: {
+      applicableOnlyUnderModel: true,
+      requiredConditionalEntropy: +fanoRequiredConditionalEntropy.toFixed(4),
+      note: 'Fano liga entropía condicional y error, no demuestra precisión 1/K para un adversario concreto.',
+    },
     leakedBitsBefore,
     leakedBitsAfter,
-    fanoRequiredConditionalEntropy: +fanoRequiredConditionalEntropy.toFixed(4),
     chaffInjectedShards,
     chaffEnergyUsedJ: +(chaffInjectedShards * chaffCostJ).toFixed(3),
+    synchronousEpochRelease,
+    batchIntervalSec,
     falsePositivePrevented: alreadyUnlinkable,
     gate,
   };
@@ -256,52 +323,60 @@ export function pt01_auditEpochLinkability(p) {
 /* ============================================================================
  * PT-02 · Descubrimiento Purple 2:
  * Detección de Túneles Wormhole y Retención Selectiva sobre Paquetes Firmados
- * ↔ Cono de Luz Espacio-Temporal RF + e-Proceso Secuencial de Ville (1939)
+ * ↔ Cono de Luz Espacio-Temporal RF + puntuación heurística declarada
  * ========================================================================== */
 
-/** Alcances físicos máximos conservadores en línea de vista despejada por portador civil (metros). */
-const PHY_MAX_RANGE_M = Object.freeze({
-  BLE: 450,          // BLE 5 Coded PHY S=8 en campo abierto ideal
-  WIFI_DIRECT: 600,  // Wi-Fi Direct exterior LOS
-  ACOUSTIC: 120,     // Módem acústico audible/cercano
-  LORA_SUBGHZ: 25_000, // LoRa SF12 sub-GHz cresta a cresta terrestre
+/**
+ * Alcances físicos máximos DECLARADOS (no medidos) para un enlace civil en línea de vista despejada.
+ * Se pueden sustituir por `bearerMaxRangeM` medido o por el resultado de una campaña RF.
+ */
+export const PHY_MAX_RANGE_M = Object.freeze({
+  BLE: 450,
+  WIFI_DIRECT: 600,
+  ACOUSTIC: 120,
+  LORA_SUBGHZ: 25_000,
 });
 
 /**
  * Audita saltos multi-hop cuyos sobres tienen firmas Ed25519 100 % válidas, pero pueden haber sido
- * teletransportados por un enlace oculto (wormhole) o retenidos selectivamente. Combina el intervalo
- * de reloj de testigos de Marzullo con la cota física del portador y un e-proceso secuencial de Ville.
+ * teletransportados por un enlace oculto (wormhole) o retenidos selectivamente.
+ *
+ * REMEDIACIÓN PT02 (auditoría científica): los factores 0.85/2.4/150 NO forman un e-proceso de Ville.
+ * Este detector es una PUNTUACIÓN HEURÍSTICA basada en un cono causal físico declarado. Una violación
+ * del cono es una imposibilidad bajo el modelo físico declarado (no una prueba estadística de ataque);
+ * la retención selectiva es solo una anomalía heurística y NO cuarentena por sí sola. No se afirma
+ * ninguna garantía de tasa de falsas alarmas.
  *
  * @param {{
  *   hops: Array<{
- *     hopId: string,
- *     relayId: string,
- *     bearer: 'BLE'|'WIFI_DIRECT'|'ACOUSTIC'|'LORA_SUBGHZ',
- *     fromLat: number, fromLon: number,
- *     toLat: number, toLon: number,
- *     txWitnessIntervals: {lo:number, hi:number}[],
- *     rxWitnessIntervals: {lo:number, hi:number}[],
- *     maxFaultyWitnesses: number,
- *     maxCarrierSpeedMps?: number
+ *     hopId: string, relayId: string, bearer: 'BLE'|'WIFI_DIRECT'|'ACOUSTIC'|'LORA_SUBGHZ',
+ *     fromLat: number, fromLon: number, toLat: number, toLon: number,
+ *     txWitnessIntervals: {lo:number, hi:number}[], rxWitnessIntervals: {lo:number, hi:number}[],
+ *     maxFaultyWitnesses: number, maxCarrierSpeedMps?: number,
+ *     distanceUncertaintyM?: number, retentionHeuristicSec?: number
  *   }>,
- *   alpha?: number
+ *   bearerMaxRangeM?: Partial<Record<'BLE'|'WIFI_DIRECT'|'ACOUSTIC'|'LORA_SUBGHZ', number>>,
+ *   distanceUncertaintyM?: number
  * }} p
  */
 export function pt02_auditWormholeCausalCone(p) {
   const hops = req(p?.hops, 'hops', (v) => Array.isArray(v) && v.length >= 1);
-  const alpha = p.alpha ?? 0.01;
-  req(alpha, 'alpha', (v) => Number.isFinite(v) && v > 0 && v < 0.5);
-  const threshold = 1 / alpha;
+  const maxRange = { ...PHY_MAX_RANGE_M, ...(p.bearerMaxRangeM ?? {}) };
+  for (const [k, v] of Object.entries(maxRange)) req(v, `bearerMaxRangeM.${k}`, (x) => Number.isFinite(x) && x > 0);
+  const globalDistanceUncertaintyM = Number.isFinite(p.distanceUncertaintyM) ? p.distanceUncertaintyM : 0;
+  if (globalDistanceUncertaintyM < 0) throw new RangeError('distanceUncertaintyM >= 0 requerido');
 
   /** @type {Map<string, number>} */
-  const relayEProcess = new Map();
+  const relayHeuristicScore = new Map();
   const quarantinedRelays = new Set();
   const hopAudits = [];
 
   for (const h of hops) {
-    const dMaxPhy = PHY_MAX_RANGE_M[h.bearer];
+    const dMaxPhy = maxRange[h.bearer];
     if (!dMaxPhy) throw new RangeError(`portador desconocido: ${h.bearer}`);
-    const vMax = h.maxCarrierSpeedMps ?? 45; // ~162 km/h vehículo terrestre máximo conservador
+    const vMax = h.maxCarrierSpeedMps ?? 45; // cota conservadora declarada (~162 km/h)
+    const distUnc = Number.isFinite(h.distanceUncertaintyM) ? h.distanceUncertaintyM : globalDistanceUncertaintyM;
+    const retentionThresholdSec = Number.isFinite(h.retentionHeuristicSec) ? h.retentionHeuristicSec : 7200;
 
     const mTx = marzullo(h.txWitnessIntervals, h.maxFaultyWitnesses);
     const mRx = marzullo(h.rxWitnessIntervals, h.maxFaultyWitnesses);
@@ -309,108 +384,113 @@ export function pt02_auditWormholeCausalCone(p) {
 
     if (mTx.status !== 'OK' || mRx.status !== 'OK') {
       hopAudits.push({
-        hopId: h.hopId,
-        relayId: h.relayId,
-        distM: +distM.toFixed(1),
-        verdict: 'ABSTAIN_NO_WITNESS_QUORUM',
-        eFactor: 1,
-        cumulativeE: +(relayEProcess.get(h.relayId) ?? 1).toFixed(3),
+        hopId: h.hopId, relayId: h.relayId, distM: +distM.toFixed(1),
+        verdict: 'ABSTAIN_NO_WITNESS_QUORUM', heuristicStep: 1,
+        cumulativeHeuristicScore: +(relayHeuristicScore.get(h.relayId) ?? 1).toFixed(3),
       });
       continue;
     }
 
-    // Mayor tiempo físico posible transcurrido respetando incertidumbre de reloj: rx.hi - tx.lo
     const maxPossibleElapsedSec = Math.max(0, (mRx.hi - mTx.lo) / 1000);
-    // Menor tiempo físico posible transcurrido: rx.lo - tx.hi (negativo => inversión causal imposible)
     const minPossibleElapsedSec = (mRx.lo - mTx.hi) / 1000;
-
-    // Radio máximo del cono causal físico (alcance RF en 1 salto + transporte físico durante la ventana)
-    const causalRadiusM = dMaxPhy + vMax * maxPossibleElapsedSec;
-    const excessRatio = distM / Math.max(1, causalRadiusM);
+    const causalRadiusM = dMaxPhy + vMax * maxPossibleElapsedSec + distUnc;
+    const distLowerM = Math.max(0, distM - distUnc);
+    const excessRatio = distLowerM / Math.max(1, causalRadiusM);
     const acausalTimeInversion = mRx.hi < mTx.lo;
+    const hardCausalViolation = acausalTimeInversion || distLowerM > causalRadiusM + 1e-9;
+    const retentionAnomaly = !hardCausalViolation
+      && minPossibleElapsedSec > retentionThresholdSec
+      && distM < dMaxPhy * 0.5;
 
-    // Construcción de e-variable calibrada bajo H0 (bajo propagación física honesta excessRatio <= 1 => e_t <= 1):
-    // Si viola el cono causal (excessRatio > 1) o invierte el tiempo, e_t crece exponencialmente pero acotado.
-    let eFactor = 0.85; // evidencia a favor de honestidad cuando cumple holgadamente el cono causal
-    if (acausalTimeInversion) {
-      eFactor = 150;
-    } else if (excessRatio > 1.0) {
-      eFactor = Math.min(250, 1 + 35 * (excessRatio - 1) ** 1.6);
-    } else if (minPossibleElapsedSec > 7200 && distM < dMaxPhy * 0.5) {
-      // Retención anómala sospechosa (> 2 h para avanzar menos de medio salto RF), factor moderado
-      eFactor = 2.4;
-    }
+    // Puntuación heurística declarada: 1 = sin anomalía; 2 = retención sospechosa; 10 = violación del cono.
+    // NO es un e-valor ni un e-proceso: no se usa para afirmar control de falsas alarmas.
+    const heuristicStep = hardCausalViolation ? 10 : (retentionAnomaly ? 2 : 1);
+    const prevScore = relayHeuristicScore.get(h.relayId) ?? 1;
+    const nextScore = Math.min(1e9, prevScore * heuristicStep);
+    relayHeuristicScore.set(h.relayId, nextScore);
 
-    const prevE = relayEProcess.get(h.relayId) ?? 1;
-    const nextE = Math.min(1e9, prevE * eFactor);
-    relayEProcess.set(h.relayId, nextE);
-
-    const quarantined = nextE >= threshold;
+    // Solo una violación física dura cuarentena; la retención heurística sola no acusa.
+    const quarantined = hardCausalViolation;
     if (quarantined) quarantinedRelays.add(h.relayId);
 
     hopAudits.push({
       hopId: h.hopId,
       relayId: h.relayId,
       distM: +distM.toFixed(1),
+      distLowerM: +distLowerM.toFixed(1),
+      distanceUncertaintyM: distUnc,
       causalRadiusM: +causalRadiusM.toFixed(1),
       excessRatio: +excessRatio.toFixed(3),
-      eFactor: +eFactor.toFixed(3),
-      cumulativeE: +nextE.toFixed(3),
+      heuristicStep,
+      cumulativeHeuristicScore: +nextScore.toFixed(3),
       verdict: quarantined
-        ? 'WORMHOLE_OR_ACAUSAL_QUARANTINED'
-        : excessRatio > 1
-          ? 'SUSPICIOUS_ACCUMULATING_EVIDENCE'
+        ? (acausalTimeInversion ? 'ACAUSAL_TIME_INVERSION_QUARANTINED' : 'WORMHOLE_OR_ACAUSAL_QUARANTINED')
+        : retentionAnomaly
+          ? 'SUSPICIOUS_RETENTION_HEURISTIC_NO_QUARANTINE'
           : 'WITHIN_CAUSAL_LIGHT_CONE',
     });
   }
 
-  const maxE = Math.max(1, ...relayEProcess.values());
-  const allBenignClean = quarantinedRelays.size === 0 && hopAudits.every((x) => x.verdict !== 'WORMHOLE_OR_ACAUSAL_QUARANTINED');
-
+  const maxScore = Math.max(1, ...relayHeuristicScore.values());
+  const allBenignClean = quarantinedRelays.size === 0;
   return {
     id: 'PT02',
     basis: 'SIMULATION',
-    priorArt: 'Hu-Perrig-Johnson packet leashes (INFOCOM 2003) + Marzullo interval clock (1984) + Ville anytime-valid e-process (1939)',
-    alpha,
-    threshold: +threshold.toFixed(1),
-    maxEValue: +maxE.toFixed(3),
+    priorArt: 'Hu-Perrig-Johnson packet leashes (INFOCOM 2003) + Marzullo interval clock (1984) + model-based causal cone',
+    detectorType: 'HEURISTIC_PHYSICAL_CONE',
+    villeEProcessValid: false,
+    falseAlarmGuarantee: 'NONE',
+    nullModel: 'H0: propagación dentro de cotas físicas declaradas; una violación es imposibilidad bajo el modelo, no una prueba estadística.',
+    physicalBoundsBasis: 'DECLARED_CONSERVATIVE_BOUNDS_NOT_MEASURED',
+    bearerMaxRangeM: maxRange,
+    maxHeuristicScore: +maxScore.toFixed(3),
     quarantinedRelays: [...quarantinedRelays],
     hopAudits,
     falsePositivePrevented: allBenignClean,
-    gate:
-      quarantinedRelays.size > 0
-        ? 'WORMHOLE_RELAY_ISOLATED_SENDER_PRESERVED'
-        : 'HONEST_STORE_FORWARD_WITHIN_CAUSAL_CONE',
+    gate: quarantinedRelays.size > 0
+      ? 'WORMHOLE_RELAY_ISOLATED_SENDER_PRESERVED'
+      : 'HONEST_STORE_FORWARD_WITHIN_CAUSAL_CONE',
   };
 }
 
 /* ============================================================================
  * PT-03 · Descubrimiento Purple 3:
  * Ataque «Vampiro Energético» y Envenenamiento Combinatorio sobre erasure.mjs
- * ↔ Cribado por Síndrome de Subespacio Cauchy GF(2^8) + Cubo de Julios
+ * ↔ Cribado por Síndrome de Subespacio Cauchy GF(2^8) + autenticación HMAC-SHA-256
  * ========================================================================== */
 
+/** HMAC-SHA-256 con WebCrypto (sin dependencias); la clave modela la clave de grupo del sobre. */
+async function hmacSha256(keyBytes, data) {
+  const key = await globalThis.crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await globalThis.crypto.subtle.sign('HMAC', key, data));
+}
+
+function bytesEqual(a, b) {
+  if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array) || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
 /**
- * Descubre y corrige una vulnerabilidad real en la reconstrucción oportunista de fragmentos:
- * `decodeShards` toma `.slice(0, k)`, por lo que 1 solo fragmento corrupto en las primeras k posiciones
- * destruye la reconstrucción aunque existan fragmentos de paridad íntegros; y probar los C(m, k)
- * subconjuntos a fuerza bruta permite un ataque Vampiro Energético que agota la batería del móvil.
+ * Audita el ataque Vampiro y el envenenamiento de fragmentos Reed-Solomon.
  *
- * `pt03` proyecta una huella de 16 bytes sobre GF(2^8), detecta y extirpa el fragmento envenenado
- * por votación de síndrome antes de reconstruir el cuerpo completo y protege la reserva de `survival-relay.mjs`.
+ * REMEDIACIÓN PT03 (auditoría científica): la huella de 16 B NO demuestra integridad del fragmento
+ * completo. El síndrome Cauchy se conserva como FILTRO PRELIMINAR, pero la decisión final de aceptar
+ * un fragmento exige HMAC-SHA-256 sobre TODOS sus bytes. Se añade un ataque que modifica solo bytes
+ * posteriores al byte 16: el síndrome no lo ve, la autenticación sí. La clave es de simulación; en
+ * producción debe derivarse de la clave de grupo del sobre, nunca viajar con el fragmento.
  *
  * @param {{
- *   payloadBytes: Uint8Array,
- *   k: number,
- *   n: number,
- *   droppedIndices?: number[],
- *   poisonedIndices?: number[],
+ *   payloadBytes: Uint8Array, k: number, n: number,
+ *   droppedIndices?: number[], poisonedIndices?: number[], tailPoisonedIndices?: number[],
  *   vampireJunkShards?: number,
  *   batteryConfig: {energyJ:number, sosCostJ:number, sosReserveCount:number, idleW:number, horizonH:number},
- *   perPeerEnergyCapJ: number
+ *   perPeerEnergyCapJ: number,
+ *   authKey?: Uint8Array
  * }} p
  */
-export function pt03_auditVampireShardSyndrome(p) {
+export async function pt03_auditVampireShardSyndrome(p) {
   const payload = req(p?.payloadBytes, 'payloadBytes', (v) => v instanceof Uint8Array && v.length >= 1);
   const k = req(p.k, 'k', (v) => Number.isInteger(v) && v >= 2 && v <= 32);
   const n = req(p.n, 'n', (v) => Number.isInteger(v) && v >= k + 2 && v <= 64);
@@ -419,121 +499,120 @@ export function pt03_auditVampireShardSyndrome(p) {
   const encoded = encodeShards(payload, k, n);
   const dropped = new Set(p.droppedIndices ?? []);
   const poisoned = new Set(p.poisonedIndices ?? []);
+  const tailPoisoned = new Set(p.tailPoisonedIndices ?? []);
   const junkCount = Math.max(0, p.vampireJunkShards ?? 0);
+  const authKey = p.authKey instanceof Uint8Array ? p.authKey : globalThis.crypto.getRandomValues(new Uint8Array(32));
+  const authKeySource = p.authKey instanceof Uint8Array ? 'PROVIDED_SIMULATION_KEY' : 'EPHEMERAL_SIMULATION_KEY';
 
-  // Construir pool recibido en canal oportunista
-  /** @type {Array<{index:number, data:Uint8Array, peerId:string}>} */
+  // Etiquetas honestas del emisor: HMAC sobre el fragmento completo.
+  const honestTags = new Map();
+  for (let i = 0; i < n; i++) honestTags.set(i, await hmacSha256(authKey, encoded.shards[i]));
+
+  // Construir pool recibido en canal oportunista. El atacante no conoce la clave HMAC.
+  /** @type {Array<{index:number, data:Uint8Array, peerId:string, authTag:Uint8Array}>} */
   const pool = [];
+  const zeroTag = new Uint8Array(32);
   for (let i = 0; i < n; i++) {
     if (dropped.has(i)) continue;
     const copy = Uint8Array.from(encoded.shards[i]);
-    if (poisoned.has(i)) {
+    const isHead = poisoned.has(i);
+    const isTail = tailPoisoned.has(i);
+    if (isHead) {
       copy[0] ^= 0xff;
       copy[copy.length - 1] ^= 0x5a;
     }
-    pool.push({ index: i, data: copy, peerId: poisoned.has(i) ? 'peer-attacker' : `peer-honest-${i % 3}` });
+    // Ataque de cola: modifica SOLO bytes posteriores al byte 16 (la huella de 16 B no lo ve).
+    if (isTail) {
+      const off = Math.min(copy.length - 1, 16 + 1);
+      copy[off] ^= 0xff;
+    }
+    const attacker = isHead || isTail;
+    pool.push({ index: i, data: copy, peerId: attacker ? 'peer-attacker' : `peer-honest-${i % 3}`, authTag: attacker ? zeroTag : honestTags.get(i) });
   }
   for (let j = 0; j < junkCount; j++) {
     const fake = new Uint8Array(encoded.shardSize);
     fake[0] = (j + 17) & 0xff;
-    pool.push({ index: (n + j) % 255, data: fake, peerId: 'peer-attacker' });
+    pool.push({ index: (n + j) % 255, data: fake, peerId: 'peer-attacker', authTag: zeroTag });
   }
 
-  // Costes energéticos declarados del modelo en microjulios -> julios (CPU + RX BLE/LoRa)
   const fullDecodeCostJ = 0.045 * (k / 4);
   const sketchScreenCostJ = 0.0012;
-  const attackerTxCostJ = Math.max(1e-4, (poisoned.size + junkCount) * 0.004);
+  const authVerifyCostJ = 0.0008;
+  const attackerTxCostJ = Math.max(1e-4, (poisoned.size + tailPoisoned.size + junkCount) * 0.004);
 
-  // 1. Qué le ocurre al decodificador ingenuo (.slice(0, k)) y a una búsqueda combinatoria sin filtro:
   let naiveSliceRecovered = false;
   if (pool.length >= k) {
     try {
       const rec = decodeShards(pool.slice(0, k), { k, len: encoded.len });
       naiveSliceRecovered = rec.length === payload.length && rec.every((b, idx) => b === payload[idx]);
-    } catch {
-      naiveSliceRecovered = false;
-    }
+    } catch { naiveSliceRecovered = false; }
   }
-  // Coste que induciría el atacante forzando reintentos combinatorios sin cubo por par:
-  const mPool = pool.length;
-  const combAttempts = Math.min(2500, Math.max(1, junkCount * 12 + poisoned.size * 18));
+  const combAttempts = Math.min(2500, Math.max(1, junkCount * 12 + (poisoned.size + tailPoisoned.size) * 18));
   const unmitigatedVictimJ = +(combAttempts * fullDecodeCostJ).toFixed(4);
   const redAmplificationGamma = +(unmitigatedVictimJ / attackerTxCostJ).toFixed(2);
 
-  // 2. Defensa Blue Team: Cubo de Julios por Par + Cribado por Síndrome Cauchy GF(2^8) sobre huella de 16 B
   const survival = createSurvivalRelay(p.batteryConfig);
   /** @type {Map<string, number>} */
   const peerSpentJ = new Map();
-  /** @type {Array<{index:number, data:Uint8Array, peerId:string}>} */
+  /** @type {Array<{index:number, data:Uint8Array, peerId:string, authTag:Uint8Array}>} */
   const admitted = [];
+  const authRejectedIndices = [];
   let rejectedByEnergyCap = 0;
   let blueVictimJ = 0;
 
   for (const item of pool) {
     const used = peerSpentJ.get(item.peerId) ?? 0;
-    if (used + sketchScreenCostJ > perPeerCapJ || survival.budget() < sketchScreenCostJ || item.index >= n) {
+    if (used + sketchScreenCostJ + authVerifyCostJ > perPeerCapJ || survival.budget() < sketchScreenCostJ + authVerifyCostJ) {
       rejectedByEnergyCap++;
       continue;
     }
-    peerSpentJ.set(item.peerId, used + sketchScreenCostJ);
-    blueVictimJ += sketchScreenCostJ;
+    peerSpentJ.set(item.peerId, used + sketchScreenCostJ + authVerifyCostJ);
+    blueVictimJ += sketchScreenCostJ + authVerifyCostJ;
+    // Autenticación completa: se compara contra el HMAC del fragmento original i (si i < n).
+    const expected = item.index < n ? honestTags.get(item.index) : null;
+    if (!expected || !bytesEqual(item.authTag, expected)) {
+      authRejectedIndices.push(item.index);
+      continue;
+    }
     admitted.push(item);
   }
 
-  // Deduplicar por índice manteniendo candidatos únicos admitidos
   const uniq = [...new Map(admitted.map((x) => [x.index, x])).values()];
   const sketchLen = Math.min(16, encoded.shardSize);
-  const excisedIndices = [];
+  const sketchExcisedIndices = [];
   let cleanSet = uniq;
 
-  // Si hay al menos k + 2 fragmentos admitidos, podemos verificar consistencia algebraica en GF(2^8)
-  // usando solo los primeros `sketchLen` bytes: un conjunto de k fragmentos honestos predice exactamente
-  // la huella de todos los demás fragmentos honestos (consenso >= k + 1).
   if (uniq.length >= k + 2) {
     const maxTrials = Math.min(uniq.length, k + 3);
     for (let pivotSkip = -1; pivotSkip < maxTrials; pivotSkip++) {
       const basis = [];
-      for (let i = 0; i < uniq.length && basis.length < k; i++) {
-        if (i !== pivotSkip) basis.push(uniq[i]);
-      }
+      for (let i = 0; i < uniq.length && basis.length < k; i++) if (i !== pivotSkip) basis.push(uniq[i]);
       if (basis.length < k) continue;
-      const inv = invertGf256(
-        basis.map((r) => cauchyGenRow(r.index, k)),
-        k,
-      );
-      // Reconstruir solo `sketchLen` bytes de los k bloques sistemáticos
+      const inv = invertGf256(basis.map((r) => cauchyGenRow(r.index, k)), k);
       const sysSketch = Array.from({ length: k }, () => new Uint8Array(sketchLen));
       for (let j = 0; j < k; j++) {
         for (let r = 0; r < k; r++) {
           const c = inv[j][r];
           if (!c) continue;
-          const s = basis[r].data;
-          for (let b = 0; b < sketchLen; b++) sysSketch[j][b] ^= gfMul(c, s[b]);
+          const sh = basis[r].data;
+          for (let b = 0; b < sketchLen; b++) sysSketch[j][b] ^= gfMul(c, sh[b]);
         }
       }
       blueVictimJ += sketchScreenCostJ;
-
-      // Comprobar cuántos fragmentos de `uniq` coinciden exactamente con el subespacio generado
-      const agreeing = [];
-      const disagreeing = [];
+      const agreeing = [], disagreeing = [];
       for (const cand of uniq) {
         const row = cauchyGenRow(cand.index, k);
         let match = true;
         for (let b = 0; b < sketchLen; b++) {
           let expected = 0;
           for (let j = 0; j < k; j++) expected ^= gfMul(row[j], sysSketch[j][b]);
-          if (expected !== cand.data[b]) {
-            match = false;
-            break;
-          }
+          if (expected !== cand.data[b]) { match = false; break; }
         }
-        if (match) agreeing.push(cand);
-        else disagreeing.push(cand.index);
+        if (match) agreeing.push(cand); else disagreeing.push(cand.index);
       }
-
       if (agreeing.length >= k + 1) {
         cleanSet = agreeing;
-        excisedIndices.push(...disagreeing);
+        sketchExcisedIndices.push(...disagreeing);
         break;
       }
     }
@@ -541,26 +620,37 @@ export function pt03_auditVampireShardSyndrome(p) {
 
   let blueRecovered = false;
   if (cleanSet.length >= k && survival.budget() >= fullDecodeCostJ) {
-    const res = survival.selectForContact([
-      { id: 'rs-decode', fromKey: 'local', kind: 'MESSAGE', costJ: fullDecodeCostJ },
-    ]);
+    const res = survival.selectForContact([{ id: 'rs-decode', fromKey: 'local', kind: 'MESSAGE', costJ: fullDecodeCostJ }]);
     if (res.sent.length === 1) {
       blueVictimJ += fullDecodeCostJ;
-      const decoded = decodeShards(cleanSet.slice(0, k), { k, len: encoded.len });
-      blueRecovered = decoded.length === payload.length && decoded.every((b, idx) => b === payload[idx]);
+      try {
+        const decoded = decodeShards(cleanSet.slice(0, k), { k, len: encoded.len });
+        blueRecovered = decoded.length === payload.length && decoded.every((b, idx) => b === payload[idx]);
+      } catch { blueRecovered = false; }
     }
   }
 
   const blueAmplificationGamma = +(blueVictimJ / attackerTxCostJ).toFixed(2);
-  const pureLossyChannel = poisoned.size === 0 && junkCount === 0;
+  const pureLossyChannel = poisoned.size === 0 && tailPoisoned.size === 0 && junkCount === 0;
+  const tailAttackDetected = tailPoisoned.size > 0 && authRejectedIndices.some((i) => tailPoisoned.has(i));
+  const rejectedShardIndices = [...new Set([...sketchExcisedIndices, ...authRejectedIndices])];
 
   return {
     id: 'PT03',
     basis: 'SIMULATION',
-    priorArt: 'Vasserman-Hopper vampire model (IEEE TDSC 2013) + Cauchy MDS syndrome subspace over GF(2^8) + SENDA survival-relay Joule floor',
+    priorArt: 'Vasserman-Hopper vampire model (IEEE TDSC 2013) + Cauchy MDS syndrome over GF(2^8) as PRELIMINARY filter + HMAC-SHA-256 full-shard authentication + SENDA survival-relay Joule floor',
     naiveSliceRecovered,
     blueRecovered,
-    excisedShardIndices: excisedIndices,
+    excisedShardIndices: sketchExcisedIndices,
+    sketchExcisedShardIndices: sketchExcisedIndices,
+    authRejectedShardIndices: authRejectedIndices,
+    rejectedShardIndices,
+    tailAttackDetected,
+    sketchIsAuthentication: false,
+    fullAuthentication: true,
+    authScheme: 'HMAC-SHA-256 over the complete shard',
+    authKeySource,
+    authKeyMustBeOutOfBand: true,
     rejectedByEnergyCap,
     redVictimEnergyJ: unmitigatedVictimJ,
     blueVictimEnergyJ: +blueVictimJ.toFixed(4),
@@ -569,12 +659,12 @@ export function pt03_auditVampireShardSyndrome(p) {
     survivalReserveIntact: survival.energyJ >= survival.reserveJ,
     remainingBatteryJ: +survival.energyJ.toFixed(2),
     reserveFloorJ: +survival.reserveJ.toFixed(2),
-    falsePositivePrevented: pureLossyChannel && excisedIndices.length === 0,
+    falsePositivePrevented: pureLossyChannel && sketchExcisedIndices.length === 0 && authRejectedIndices.length === 0,
     gate: pureLossyChannel
       ? 'LOSSY_ERASURE_NOT_PENALIZED_AS_VAMPIRE'
-      : excisedIndices.length > 0 || rejectedByEnergyCap > 0
-        ? 'POISONED_SHARDS_EXCISED_SURVIVAL_FLOOR_INTACT'
-        : 'CLEAN_RECONSTRUCTION',
+      : (authRejectedIndices.length > 0 || sketchExcisedIndices.length > 0)
+        ? 'AUTHENTICATED_SHARDS_ONLY_SURVIVAL_FLOOR_INTACT'
+        : 'CLEAN_AUTHENTICATED_RECONSTRUCTION',
   };
 }
 
@@ -648,7 +738,7 @@ function computeFiedlerSpectralCut(n, adj) {
  *
  * @param {{
  *   n: number,
- *   contacts: Array<{t:number, a:number, b:number}>,
+ *   contacts: Array<{t:number, a:number, b:number, ack?:boolean, start?:number, end?:number}>,
  *   horizonMin: number,
  *   alertSource: number,
  *   alertAtMin: number,
@@ -656,74 +746,78 @@ function computeFiedlerSpectralCut(n, adj) {
  *   alertTtlMin: number,
  *   leaseMin: number,
  *   byzantineTombstoneDroppers: number[],
- *   orthogonalBridgeAvailable: boolean
+ *   orthogonalBridgeAvailable: boolean,
+ *   bridgeContact?: {t:number, a:number, b:number, ack:boolean, start?:number, end?:number}
  * }} p
  */
 export function pt04_auditTombstoneEclipse(p) {
   const n = req(p?.n, 'n', (v) => Number.isInteger(v) && v >= 4 && v <= 120);
-  const contacts = req(p.contacts, 'contacts', Array.isArray);
+  const rawContacts = req(p.contacts, 'contacts', Array.isArray);
   const horizonMin = req(p.horizonMin, 'horizonMin', (v) => Number.isFinite(v) && v > 0);
   const leaseMin = req(p.leaseMin, 'leaseMin', (v) => Number.isFinite(v) && v > 0);
   const droppers = new Set(p.byzantineTombstoneDroppers ?? []);
 
-  // Grafo de adyacencia agregada para análisis espectral de Fiedler
-  const adj = Array.from({ length: n }, () => new Array(n).fill(0));
-  for (const c of contacts) {
-    if (c.a >= 0 && c.a < n && c.b >= 0 && c.b < n && c.a !== c.b) {
-      adj[c.a][c.b] = 1;
-      adj[c.b][c.a] = 1;
-    }
+  const normalized = [];
+  let invalidContacts = 0;
+  for (const c of rawContacts) {
+    if (!c || !Number.isFinite(c.t) || !Number.isInteger(c.a) || !Number.isInteger(c.b) || c.a === c.b
+      || c.a < 0 || c.a >= n || c.b < 0 || c.b >= n) { invalidContacts++; continue; }
+    const start = Number.isFinite(c.start) ? c.start : c.t;
+    const end = Number.isFinite(c.end) ? c.end : c.t;
+    if (c.t < start || c.t > end || end < start) { invalidContacts++; continue; }
+    normalized.push({ ...c, start, end, ack: c.ack === true });
   }
+  const unackedContacts = normalized.filter((c) => !c.ack).length;
+
+  // Grafo de adyacencia agregada solo para el análisis espectral de Fiedler (no como evidencia de entrega).
+  const adj = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (const c of normalized) { adj[c.a][c.b] = 1; adj[c.b][c.a] = 1; }
   const { lambda2, fiedlerVector } = computeFiedlerSpectralCut(n, adj);
 
-  const sorted = [...contacts].sort((x, y) => x.t - y.t);
+  // Puente ortogonal: debe ser un CONTACTO PROGRAMADO Y CON ACK, no una inyección directa de estado.
+  let bridgeContact = null;
+  if (p.bridgeContact) {
+    const b = p.bridgeContact;
+    const start = Number.isFinite(b.start) ? b.start : b.t;
+    const end = Number.isFinite(b.end) ? b.end : b.t;
+    if (Number.isFinite(b.t) && Number.isInteger(b.a) && Number.isInteger(b.b) && b.a !== b.b
+      && b.a >= 0 && b.a < n && b.b >= 0 && b.b < n && b.t >= start && b.t <= end && b.ack === true
+      && !droppers.has(b.a) && !droppers.has(b.b)) {
+      bridgeContact = { ...b, start, end, ack: true };
+    }
+  }
+  const bridgeSeedScheduled = Boolean(bridgeContact);
 
-  // Función interna para medir persona-minutos de exposición a una alerta YA retirada (t >= retractionAtMin)
   function runTrace({ enableBlueDefense }) {
     const alertArr = new Array(n).fill(Infinity);
     const retractArr = new Array(n).fill(Infinity);
     alertArr[p.alertSource] = p.alertAtMin;
     retractArr[p.alertSource] = p.retractionAtMin;
 
-    // Si Blue detecta cuello de botella espectral (lambda2 < 0.65) y dispone de canal ortogonal (p.ej. LoRa/Satélite),
-    // siembra la lápida firmada en un nodo del hemisferio opuesto del vector de Fiedler.
-    if (enableBlueDefense && p.orthogonalBridgeAvailable && lambda2 < 0.65) {
-      const srcSign = fiedlerVector[p.alertSource] >= 0 ? 1 : -1;
-      let bestIdx = -1;
-      let bestMag = -1;
-      for (let i = 0; i < n; i++) {
-        if (!droppers.has(i) && fiedlerVector[i] * srcSign < 0 && Math.abs(fiedlerVector[i]) > bestMag) {
-          bestMag = Math.abs(fiedlerVector[i]);
-          bestIdx = i;
-        }
-      }
-      if (bestIdx >= 0) retractArr[bestIdx] = p.retractionAtMin + 0.5;
-    }
+    // Solo se propaga por contactos con ACK (entrega confirmada) y dentro de su ventana temporal.
+    const active = normalized.filter((c) => c.ack && c.t <= horizonMin);
+    if (enableBlueDefense && bridgeContact) active.push(bridgeContact);
+    active.sort((x, y) => x.t - y.t);
 
-    for (const c of sorted) {
+    let retractionEventsAccepted = 0;
+    for (const c of active) {
       if (c.t > horizonMin) break;
-      // Propagación de retirada R (prioritaria, pero los nodos bizantinos la suprimen!)
-      if (!droppers.has(c.a) && retractArr[c.a] <= c.t && retractArr[c.b] > c.t) retractArr[c.b] = c.t;
-      if (!droppers.has(c.b) && retractArr[c.b] <= c.t && retractArr[c.a] > c.t) retractArr[c.a] = c.t;
-
-      // Propagación de alerta A (en modo Blue expira si supera su lease sin pulso renovado tras retractionAtMin)
-      const aActiveAtA =
-        alertArr[c.a] <= c.t &&
-        retractArr[c.a] > c.t &&
-        c.t - p.alertAtMin <= (enableBlueDefense ? leaseMin : p.alertTtlMin);
-      const aActiveAtB =
-        alertArr[c.b] <= c.t &&
-        retractArr[c.b] > c.t &&
-        c.t - p.alertAtMin <= (enableBlueDefense ? leaseMin : p.alertTtlMin);
-
+      // Retirada: solo con ACK y sin nodo bizantino que la descarte.
+      if (c.ack && !droppers.has(c.a) && retractArr[c.a] <= c.t && retractArr[c.b] > c.t) {
+        retractArr[c.b] = c.t; retractionEventsAccepted++;
+      }
+      if (c.ack && !droppers.has(c.b) && retractArr[c.b] <= c.t && retractArr[c.a] > c.t) {
+        retractArr[c.a] = c.t; retractionEventsAccepted++;
+      }
+      // Alerta: también exige ACK para no contar un contacto no confirmado como entrega.
+      const aActiveAtA = c.ack && alertArr[c.a] <= c.t && retractArr[c.a] > c.t && c.t - p.alertAtMin <= (enableBlueDefense ? leaseMin : p.alertTtlMin);
+      const aActiveAtB = c.ack && alertArr[c.b] <= c.t && retractArr[c.b] > c.t && c.t - p.alertAtMin <= (enableBlueDefense ? leaseMin : p.alertTtlMin);
       if (aActiveAtA && retractArr[c.b] > c.t && alertArr[c.b] > c.t) alertArr[c.b] = c.t;
       if (aActiveAtB && retractArr[c.a] > c.t && alertArr[c.a] > c.t) alertArr[c.a] = c.t;
     }
 
-    // Exposición persona-minuto a la alerta después de haber sido oficialmente retirada
     const effExpiry = p.alertAtMin + (enableBlueDefense ? leaseMin : p.alertTtlMin);
-    let stalePersonMin = 0;
-    let eclipsedNodes = 0;
+    let stalePersonMin = 0, eclipsedNodes = 0;
     for (let i = 0; i < n; i++) {
       if (droppers.has(i)) continue;
       const start = Math.max(alertArr[i], p.retractionAtMin);
@@ -733,7 +827,7 @@ export function pt04_auditTombstoneEclipse(p) {
         if (retractArr[i] === Infinity) eclipsedNodes++;
       }
     }
-    return { stalePersonMin: +stalePersonMin.toFixed(2), eclipsedNodes };
+    return { stalePersonMin: +stalePersonMin.toFixed(2), eclipsedNodes, retractionEventsAccepted };
   }
 
   const redOutcome = runTrace({ enableBlueDefense: false });
@@ -743,229 +837,259 @@ export function pt04_auditTombstoneEclipse(p) {
   return {
     id: 'PT04',
     basis: 'SIMULATION',
-    priorArt: 'Fiedler algebraic connectivity λ_2(L) (1973) + Wang-Chakrabarti spectral epidemic threshold (2003) + lease-bounded tombstones',
+    priorArt: 'Fiedler algebraic connectivity λ_2(L) (1973) + Wang-Chakrabarti spectral epidemic threshold (2003) + lease-bounded tombstones + acknowledged contact graph',
+    ackRequiredForPropagation: true,
+    contactWindowRequired: true,
+    retractionDirectInjections: 0,
+    unackedContacts,
+    invalidContacts,
+    bridgeSeedScheduled,
+    bridgeReason: bridgeSeedScheduled ? 'SCHEDULED_ACKED_BRIDGE_CONTACT' : (p.orthogonalBridgeAvailable ? 'NO_SCHEDULED_ACKED_BRIDGE_CONTACT' : 'NO_ORTHOGONAL_BRIDGE'),
+    bridgeContact: bridgeContact ? { t: bridgeContact.t, a: bridgeContact.a, b: bridgeContact.b, ack: true } : null,
     lambda2Fiedler: lambda2,
     spectralBottleneckDetected: lambda2 < 0.65,
     redStaleExposurePersonMin: redOutcome.stalePersonMin,
     blueStaleExposurePersonMin: blueOutcome.stalePersonMin,
     redEclipsedNodes: redOutcome.eclipsedNodes,
     blueEclipsedNodes: blueOutcome.eclipsedNodes,
-    exposureReductionPct:
-      redOutcome.stalePersonMin > 0
-        ? +(((redOutcome.stalePersonMin - blueOutcome.stalePersonMin) / redOutcome.stalePersonMin) * 100).toFixed(1)
-        : 0,
+    redRetractionEventsAccepted: redOutcome.retractionEventsAccepted,
+    blueRetractionEventsAccepted: blueOutcome.retractionEventsAccepted,
+    exposureReductionPct: redOutcome.stalePersonMin > 0
+      ? +(((redOutcome.stalePersonMin - blueOutcome.stalePersonMin) / redOutcome.stalePersonMin) * 100).toFixed(1)
+      : 0,
     falsePositivePrevented: naturalPartitionOnly,
     gate: naturalPartitionOnly
       ? 'NATURAL_PARTITION_SAFE_LEASE_EXPIRY_NO_BYZANTINE_ACCUSATION'
-      : droppers.size > 0 && lambda2 < 0.65
+      : (droppers.size > 0 && lambda2 < 0.65 && bridgeSeedScheduled)
         ? 'TOMBSTONE_ECLIPSE_DEFEATED_BY_FIEDLER_BRIDGE_AND_LEASE'
-        : 'EPIDEMIC_CONVERGENCE_NOMINAL',
+        : 'EPIDEMIC_CONVERGENCE_NOMINAL_OR_BRIDGE_PENDING',
   };
 }
 
 /* ============================================================================
  * PT-05 · Descubrimiento Purple 5:
  * Explotación del Router Determinista por Jammer/Censor Selectivo
- * ↔ Equilibrio Minimax Suma-Cero mediante Pesos Multiplicativos (Hedge)
+ * ↔ Equilibrio Minimax Suma-Cero mediante Hedge / Multiplicative Weights
  * ========================================================================== */
 
+function combinations(arr, k) {
+  const out = [];
+  const rec = (start, pick) => {
+    if (pick.length === k) { out.push(pick.slice()); return; }
+    for (let i = start; i < arr.length; i++) { pick.push(arr[i]); rec(i + 1, pick); pick.pop(); }
+  };
+  rec(0, []);
+  return out;
+}
+
+function solveLinearSystem(A, b) {
+  const n = A.length;
+  const M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let pivot = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[pivot][c])) pivot = r;
+    if (Math.abs(M[pivot][c]) < 1e-12) return null;
+    [M[c], M[pivot]] = [M[pivot], M[c]];
+    const div = M[c][c];
+    for (let j = c; j <= n; j++) M[c][j] /= div;
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c];
+      if (Math.abs(f) < 1e-15) continue;
+      for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j];
+    }
+  }
+  return M.map((r) => r[n]);
+}
+
 /**
- * Demuestra que cualquier selector determinista de portadores es vulnerable a un adversario reactivo
- * que conozca la misma topología/meteorología y bloquee el dominio elegido; y calcula la estrategia
- * mixta Minimax sobre portadores ortogonales verificando el certificado de dualidad de von Neumann.
+ * Solucionador LP independiente para juegos suma-cero pequeños por enumeración de soportes.
+ * Exacto para matrices m×d con m,d ≤ 8 (suficiente para validar Hedge). No usa el bucle Hedge.
+ */
+export function solveZeroSumLP(matrix) {
+  const m = matrix.length;
+  if (!m || matrix.some((r) => !Array.isArray(r))) throw new TypeError('matriz m×d requerida');
+  const d = matrix[0].length;
+  if (!d || matrix.some((r) => r.length !== d)) throw new TypeError('matriz rectangular requerida');
+  for (const row of matrix) for (const v of row) if (!Number.isFinite(v)) throw new RangeError('pagos finitos requeridos');
+
+  let bestRow = { value: -Infinity, x: null, support: null, tightCols: null };
+  const maxK = Math.min(m, d);
+  for (let k = 1; k <= maxK; k++) {
+    for (const rows of combinations([...Array(m).keys()], k)) {
+      for (const cols of combinations([...Array(d).keys()], k)) {
+        const A = [new Array(k).fill(1)];
+        const b = [1];
+        for (let j = 1; j < k; j++) {
+          A.push(rows.map((ri) => matrix[ri][cols[j]] - matrix[ri][cols[0]]));
+          b.push(0);
+        }
+        const x = solveLinearSystem(A, b);
+        if (!x || x.some((v) => v < -1e-9)) continue;
+        const total = x.reduce((a, v) => a + v, 0);
+        if (Math.abs(total - 1) > 1e-7) continue;
+        let v = Infinity;
+        for (let j = 0; j < d; j++) {
+          let pay = 0;
+          for (let i = 0; i < k; i++) pay += x[i] * matrix[rows[i]][j];
+          if (pay < v) v = pay;
+        }
+        if (v > bestRow.value + 1e-12) bestRow = { value: v, x, support: rows, tightCols: cols };
+      }
+    }
+  }
+
+  let bestCol = { value: Infinity, y: null, support: null, tightRows: null };
+  for (let k = 1; k <= maxK; k++) {
+    for (const cols of combinations([...Array(d).keys()], k)) {
+      for (const rows of combinations([...Array(m).keys()], k)) {
+        const A = [new Array(k).fill(1)];
+        const b = [1];
+        for (let i = 1; i < k; i++) {
+          A.push(cols.map((cj) => matrix[rows[i]][cj] - matrix[rows[0]][cj]));
+          b.push(0);
+        }
+        const y = solveLinearSystem(A, b);
+        if (!y || y.some((v) => v < -1e-9)) continue;
+        const total = y.reduce((a, v) => a + v, 0);
+        if (Math.abs(total - 1) > 1e-7) continue;
+        let v = -Infinity;
+        for (let i = 0; i < m; i++) {
+          let pay = 0;
+          for (let j = 0; j < k; j++) pay += y[j] * matrix[i][cols[j]];
+          if (pay > v) v = pay;
+        }
+        if (v < bestCol.value - 1e-12) bestCol = { value: v, y, support: cols, tightRows: rows };
+      }
+    }
+  }
+  if (!bestRow.x || !bestCol.y) throw new Error('LP sin solución factible');
+  return {
+    method: 'SUPPORT_ENUMERATION_LP',
+    rowValue: +bestRow.value.toFixed(6),
+    colValue: +bestCol.value.toFixed(6),
+    dualityGap: +Math.max(0, bestRow.value - bestCol.value).toFixed(6),
+    rowStrategy: bestRow.x.map((v, i) => ({ row: bestRow.support[i], weight: +v.toFixed(6) })),
+    colStrategy: bestCol.y.map((v, j) => ({ col: bestCol.support[j], weight: +v.toFixed(6) })),
+  };
+}
+
+/**
+ * Demuestra que un selector determinista de portadores es vulnerable a un adversario reactivo
+ * que bloquee el dominio elegido; calcula la estrategia mixta con Hedge/Multiplicative Weights.
  *
- * Nota legal/ética estricta: la defensa solo diversifica encaminamiento sobre portadores lícitos;
- * jamás emite interferencia ni altera ciclos de trabajo regulatorios.
- *
- * @param {{
- *   bearers: Array<{id:string, baseSuccessProb:number, failureDomain:string, energyJ:number, verifiedEvidence:boolean}>,
- *   jammerDomainDegradation: number,
- *   observedCorrelatedBurstLoss: boolean,
- *   rounds?: number,
- *   seed?: number
- * }} p
+ * REMEDIACIÓN PT05 (auditoría científica): la implementación anterior se anunciaba como OMWU pero
+ * `prevRowPay`/`prevColPay` no participaban en las actualizaciones. Aquí se identifica correctamente
+ * como HEDGE/MULTIPLICATIVE WEIGHTS (Freund-Schapire), se eliminan las variables muertas y se compara
+ * con un solucionador LP independiente por enumeración de soportes.
  */
 export function pt05_solveAdversarialBearerGame(p) {
   const rawBearers = req(p?.bearers, 'bearers', (v) => Array.isArray(v) && v.length >= 2);
   const jamDrop = req(p.jammerDomainDegradation, 'jammerDomainDegradation', (v) => Number.isFinite(v) && v >= 0 && v <= 1);
   const rounds = p.rounds ?? 300;
+  if (!Number.isInteger(rounds) || rounds < 1 || rounds > 100_000) throw new RangeError('rounds entero en [1, 100000]');
 
-  // Filtrar portadores verificados (fail-closed contra portadores fantasma)
   const bearers = rawBearers.filter((b) => b.verifiedEvidence);
   if (bearers.length === 0) {
     return {
-      id: 'PT05',
-      basis: 'SIMULATION',
+      id: 'PT05', basis: 'SIMULATION',
       priorArt: 'von Neumann minimax theorem (1928) + Freund-Schapire Hedge / Multiplicative Weights (1997)',
-      deterministicWorstCaseProb: 0,
-      minimaxWorstCaseProb: 0,
-      dualityGap: 0,
-      mixedDistribution: [],
-      falsePositivePrevented: true,
-      gate: 'FAIL_CLOSED_NO_VERIFIED_BEARERS',
+      algorithm: 'HEDGE_MULTIPLICATIVE_WEIGHTS', notOMWU: true,
+      deterministicWorstCaseProb: 0, minimaxWorstCaseProb: 0, dualityGap: 0,
+      mixedDistribution: [], falsePositivePrevented: true, gate: 'FAIL_CLOSED_NO_VERIFIED_BEARERS',
     };
   }
 
   const domains = [...new Set(bearers.map((b) => b.failureDomain))];
   const m = bearers.length;
   const d = domains.length;
+  const M = bearers.map((b) => domains.map((dom) => (b.failureDomain === dom ? b.baseSuccessProb * (1 - jamDrop) : b.baseSuccessProb)));
 
-  // Matriz de pago M[i][j]: probabilidad de entrega del portador i cuando el adversario ataca el dominio j
-  const M = bearers.map((b) =>
-    domains.map((dom) => (b.failureDomain === dom ? b.baseSuccessProb * (1 - jamDrop) : b.baseSuccessProb)),
-  );
-
-  // 1. Router determinista predecible: elige siempre argmax_i baseSuccessProb (desempatando por menor energía)
   let detIdx = 0;
   for (let i = 1; i < m; i++) {
-    if (
-      bearers[i].baseSuccessProb > bearers[detIdx].baseSuccessProb ||
-      (bearers[i].baseSuccessProb === bearers[detIdx].baseSuccessProb && bearers[i].energyJ < bearers[detIdx].energyJ)
-    ) {
-      detIdx = i;
-    }
+    if (bearers[i].baseSuccessProb > bearers[detIdx].baseSuccessProb
+      || (bearers[i].baseSuccessProb === bearers[detIdx].baseSuccessProb && bearers[i].energyJ < bearers[detIdx].energyJ)) detIdx = i;
   }
   const deterministicWorstCaseProb = +Math.min(...M[detIdx]).toFixed(4);
 
-  // Puerta anti-falso-positivo: si las pérdidas observadas son desvanecimiento benigno sin correlación adversaria,
-  // no pagar impuesto energético de aleatorización innecesaria.
   if (!p.observedCorrelatedBurstLoss) {
-    const dist = bearers.map((b, i) => ({ id: b.id, weight: i === detIdx ? 1 : 0, domain: b.failureDomain }));
     return {
-      id: 'PT05',
-      basis: 'SIMULATION',
+      id: 'PT05', basis: 'SIMULATION',
       priorArt: 'von Neumann minimax theorem (1928) + Freund-Schapire Hedge / Multiplicative Weights (1997)',
+      algorithm: 'HEDGE_MULTIPLICATIVE_WEIGHTS', notOMWU: true,
       deterministicChoice: bearers[detIdx].id,
       deterministicWorstCaseProb: +bearers[detIdx].baseSuccessProb.toFixed(4),
       minimaxWorstCaseProb: +bearers[detIdx].baseSuccessProb.toFixed(4),
-      minimaxGainPp: 0,
-      dualityGap: 0,
-      mixedDistribution: dist,
+      minimaxGainPp: 0, dualityGap: 0,
+      mixedDistribution: bearers.map((b, i) => ({ id: b.id, weight: i === detIdx ? 1 : 0, domain: b.failureDomain })),
       sampledBearer: bearers[detIdx].id,
       falsePositivePrevented: true,
       gate: 'BENIGN_FADING_NO_PARANOID_RANDOMIZATION_TAX',
+      lpReference: solveZeroSumLP(M),
     };
   }
 
-  // 2. Resolución del equilibrio Minimax suma-cero mediante Optimistic Multiplicative Weights (Rakhlin & Sridharan 2013):
-  // convergencia rápida O(ln N / T) en vez de O(1 / sqrt(T)) usando predicción optimista (2 * pago_t - pago_{t-1}).
   const eta = 0.45;
   const logRow = new Float64Array(m).fill(0);
   const logCol = new Float64Array(d).fill(0);
   const wRow = new Float64Array(m).fill(1 / m);
   const wCol = new Float64Array(d).fill(1 / d);
-  const prevRowPay = new Float64Array(m);
-  const prevColPay = new Float64Array(d);
   const avgRow = new Float64Array(m);
   const avgCol = new Float64Array(d);
 
   for (let t = 0; t < rounds; t++) {
     const rowPay = new Float64Array(m);
-    for (let i = 0; i < m; i++) {
-      let s = 0;
-      for (let j = 0; j < d; j++) s += M[i][j] * wCol[j];
-      rowPay[i] = s;
-    }
+    for (let i = 0; i < m; i++) { let s = 0; for (let j = 0; j < d; j++) s += M[i][j] * wCol[j]; rowPay[i] = s; }
     const colPay = new Float64Array(d);
-    for (let j = 0; j < d; j++) {
-      let s = 0;
-      for (let i = 0; i < m; i++) s += wRow[i] * M[i][j];
-      colPay[j] = s;
-    }
-
-    if (t === 0) {
-      prevRowPay.set(rowPay);
-      prevColPay.set(colPay);
-    }
-
-    for (let i = 0; i < m; i++) {
-      logRow[i] += eta * rowPay[i];
-      avgRow[i] += wRow[i] / rounds;
-    }
-    for (let j = 0; j < d; j++) {
-      logCol[j] -= eta * colPay[j];
-      avgCol[j] += wCol[j] / rounds;
-    }
-
-    // Paso optimista para la iteración t + 1
+    for (let j = 0; j < d; j++) { let s = 0; for (let i = 0; i < m; i++) s += wRow[i] * M[i][j]; colPay[j] = s; }
+    for (let i = 0; i < m; i++) { logRow[i] += eta * rowPay[i]; avgRow[i] += wRow[i] / rounds; }
+    for (let j = 0; j < d; j++) { logCol[j] -= eta * colPay[j]; avgCol[j] += wCol[j] / rounds; }
     let maxLR = -Infinity;
-    for (let i = 0; i < m; i++) {
-      const opt = logRow[i] + eta * rowPay[i];
-      if (opt > maxLR) maxLR = opt;
-    }
+    for (let i = 0; i < m; i++) maxLR = Math.max(maxLR, logRow[i]);
     let zR = 0;
-    for (let i = 0; i < m; i++) {
-      wRow[i] = Math.exp(logRow[i] + eta * rowPay[i] - maxLR);
-      zR += wRow[i];
-    }
+    for (let i = 0; i < m; i++) { wRow[i] = Math.exp(logRow[i] - maxLR); zR += wRow[i]; }
     for (let i = 0; i < m; i++) wRow[i] /= zR;
-
     let maxLC = -Infinity;
-    for (let j = 0; j < d; j++) {
-      const opt = logCol[j] - eta * colPay[j];
-      if (opt > maxLC) maxLC = opt;
-    }
+    for (let j = 0; j < d; j++) maxLC = Math.max(maxLC, logCol[j]);
     let zC = 0;
-    for (let j = 0; j < d; j++) {
-      wCol[j] = Math.exp(logCol[j] - eta * colPay[j] - maxLC);
-      zC += wCol[j];
-    }
+    for (let j = 0; j < d; j++) { wCol[j] = Math.exp(logCol[j] - maxLC); zC += wCol[j]; }
     for (let j = 0; j < d; j++) wCol[j] /= zC;
-
-    prevRowPay.set(rowPay);
-    prevColPay.set(colPay);
   }
 
-  // Certificado exacto de dualidad de von Neumann:
-  // v_lower = min_j (avgRow^T M)_j   <=   V*   <=   v_upper = max_i (M avgCol)_i
   let vLower = Infinity;
-  for (let j = 0; j < d; j++) {
-    let s = 0;
-    for (let i = 0; i < m; i++) s += avgRow[i] * M[i][j];
-    if (s < vLower) vLower = s;
-  }
+  for (let j = 0; j < d; j++) { let s = 0; for (let i = 0; i < m; i++) s += avgRow[i] * M[i][j]; if (s < vLower) vLower = s; }
   let vUpper = -Infinity;
-  for (let i = 0; i < m; i++) {
-    let s = 0;
-    for (let j = 0; j < d; j++) s += M[i][j] * avgCol[j];
-    if (s > vUpper) vUpper = s;
-  }
+  for (let i = 0; i < m; i++) { let s = 0; for (let j = 0; j < d; j++) s += M[i][j] * avgCol[j]; if (s > vUpper) vUpper = s; }
   const dualityGap = Math.max(0, +(vUpper - vLower).toFixed(5));
   const minimaxWorstCaseProb = +vLower.toFixed(4);
+  const lp = solveZeroSumLP(M);
 
-  // Sorteo reproducible por semilla para asignación de fragmento
   const prng = rng(p.seed ?? 42);
   let u = prng();
   let chosen = bearers[m - 1].id;
-  for (let i = 0; i < m; i++) {
-    u -= avgRow[i];
-    if (u <= 0) {
-      chosen = bearers[i].id;
-      break;
-    }
-  }
+  for (let i = 0; i < m; i++) { u -= avgRow[i]; if (u <= 0) { chosen = bearers[i].id; break; } }
 
   return {
     id: 'PT05',
     basis: 'SIMULATION',
     priorArt: 'von Neumann minimax theorem (1928) + Freund-Schapire Hedge / Multiplicative Weights (1997)',
+    algorithm: 'HEDGE_MULTIPLICATIVE_WEIGHTS',
+    notOMWU: true,
+    omwuImplemented: false,
+    rounds,
     deterministicChoice: bearers[detIdx].id,
     deterministicWorstCaseProb,
     minimaxWorstCaseProb,
     minimaxGainPp: +((minimaxWorstCaseProb - deterministicWorstCaseProb) * 100).toFixed(2),
     dualityGap,
-    mixedDistribution: bearers.map((b, i) => ({
-      id: b.id,
-      domain: b.failureDomain,
-      weight: +avgRow[i].toFixed(4),
-    })),
-    adversaryEquilibriumFocus: domains.map((dom, j) => ({
-      domain: dom,
-      jamWeight: +avgCol[j].toFixed(4),
-    })),
+    lpReference: lp,
+    lpValue: lp.rowValue,
+    gapVsLP: +Math.abs(minimaxWorstCaseProb - lp.rowValue).toFixed(5),
+    mixedDistribution: bearers.map((b, i) => ({ id: b.id, domain: b.failureDomain, weight: +avgRow[i].toFixed(4) })),
+    adversaryEquilibriumFocus: domains.map((dom, j) => ({ domain: dom, jamWeight: +avgCol[j].toFixed(4) })),
     sampledBearer: chosen,
     falsePositivePrevented: false,
-    gate: 'MINIMAX_MIXED_ EQUILIBRIUM_DUALITY_VERIFIED'.replace(' ', ''),
+    gate: 'MINIMAX_MIXED_EQUILIBRIUM_DUALITY_VERIFIED',
   };
 }
 
@@ -985,10 +1109,10 @@ export function pt05_solveAdversarialBearerGame(p) {
  *   pt05: Parameters<typeof pt05_solveAdversarialBearerGame>[0]
  * }} campaign
  */
-export function runPurpleTeamCampaign(campaign) {
+export async function runPurpleTeamCampaign(campaign) {
   const r1 = pt01_auditEpochLinkability(campaign.pt01);
   const r2 = pt02_auditWormholeCausalCone(campaign.pt02);
-  const r3 = pt03_auditVampireShardSyndrome(campaign.pt03);
+  const r3 = await pt03_auditVampireShardSyndrome(campaign.pt03);
   const r4 = pt04_auditTombstoneEclipse(campaign.pt04);
   const r5 = pt05_solveAdversarialBearerGame(campaign.pt05);
 
@@ -999,6 +1123,13 @@ export function runPurpleTeamCampaign(campaign) {
     schema: 'senda.purple-team-campaign/v1',
     basis: 'SIMULATION',
     hardwareRfChamberMeasured: false,
+    scientificRemediation: {
+      pt01: 'HEURISTIC_PRECISION_NO_FANO_1_K_CLAIM',
+      pt02: 'HEURISTIC_CAUSAL_CONE_NOT_VILLE_EPROCESS',
+      pt03: 'HMAC_FULL_SHARD_AUTH_PLUS_PRELIMINARY_SYNDROME',
+      pt04: 'ACKED_TEMPORAL_CONTACTS_NO_DIRECT_INJECTION',
+      pt05: 'HEDGE_MW_WITH_INDEPENDENT_LP',
+    },
     physicalStatus: 'BLOCKED_RF_CHAMBER_AND_MULTI_NODE_HARDWARE_PENDING',
     vectors,
     summary: {

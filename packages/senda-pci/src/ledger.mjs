@@ -446,10 +446,33 @@ export async function sealLedger({ ledger, actor, at, notes = '', now = Date.now
   return appendEvent({ ledger, actor, action: 'SEALED', at, notes, now, maxClockSkewMs });
 }
 
-export async function verifyLedger({ ledger, trustedKeys, evidenceBytes = null, now = Date.now(), maxClockSkewMs = 300_000, requireSealed = false }) {
+export async function verifyLedger({
+  ledger,
+  trustedKeys,
+  evidenceBytes = null,
+  now = Date.now(),
+  maxClockSkewMs = 300_000,
+  requireSealed = false,
+  expectedHeadHash = null,
+  minRecords = null,
+}) {
   if (!trustedKeys) fail('MISSING_TRUST_ANCHOR', 'verifyLedger exige claves de confianza externas');
   const anchors = normalizeTrustedKeys(trustedKeys);
   const result = await inspectLedger(ledger, { trustedKeys: anchors, now, maxClockSkewMs, evidenceBytes, requireSealed });
+  if (minRecords !== null) {
+    if (!Number.isInteger(minRecords) || minRecords < 1) fail('INVALID_MIN_RECORDS', 'minRecords debe ser entero ≥ 1');
+    if (result.recordCount < minRecords) {
+      fail('LEDGER_TRUNCATED', `se esperaban ≥ ${minRecords} registros y llegaron ${result.recordCount}`);
+    }
+  }
+  if (expectedHeadHash !== null) {
+    if (typeof expectedHeadHash !== 'string' || !/^[0-9a-f]{64}$/.test(expectedHeadHash)) {
+      fail('INVALID_EXPECTED_HEAD', 'expectedHeadHash debe ser SHA-256 hex de 64 caracteres');
+    }
+    if (result.lastHash !== expectedHeadHash) {
+      fail('HEAD_HASH_MISMATCH', 'la cabeza del ledger no coincide con el checkpoint externo esperado (posible truncamiento o bifurcación)');
+    }
+  }
   return {
     ok: true,
     protocol: PROTOCOL,
@@ -457,6 +480,7 @@ export async function verifyLedger({ ledger, trustedKeys, evidenceBytes = null, 
     evidence: result.evidence,
     records: result.recordCount,
     lastHash: result.lastHash,
+    headPinned: expectedHeadHash !== null,
     finalCustodian: result.state.current,
     sealed: result.state.sealed,
     sealedAt: result.state.sealedAt,
