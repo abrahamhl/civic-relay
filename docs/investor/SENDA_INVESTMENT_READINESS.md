@@ -1,7 +1,7 @@
 # SENDA — Evidence-Based Investment Readiness Dossier
 
 **Date:** 03 December 2026
-**Baseline Commit:** `e74cbd4` (`master`, tras PR #151/#152/#154/#155/#156) + PR #150 (borrador, **NO fusionada**) + PR #153 (este dossier, pendiente de fusión).
+**Baseline Commit:** `e74cbd4` (`master`, tras PR #151/#152/#154/#155/#156) + PR #150 (borrador, **NO fusionada**) + PR #153 (`e4a7da3`, fusionada) + PR #157 (`2eef1e2`, evidencia).
 **Current Maturity:** **TRL 3** (analytical & software proof-of-concept; **0 physical RF/device trials**, **0 signed institutional customers**).
 **Epistemic Guarantee:** No fabricated market figures, customer letters, certifications, or revenue projections. All funding allocations below are **illustrative planning scenarios (`ESCENARIO`)**, not quotes or forecasts.
 
