@@ -513,6 +513,11 @@ export const GUIDES = Object.freeze({
     ['Ajusta k, el presupuesto de fragmentos y el plazo.', 'Compara el reparto exacto con el voraz y el uniforme.', 'Simula una llegada y comprueba si el mensaje se reconstruye.'],
     'Las probabilidades de cada portador son un escenario declarado, no medidas de una red real.', 'descargas'),
 
+  purple: g('mando', 'core', 'SIMULACION', 'Arena Purple Team · Producto y Propagación',
+    'Cinco auditorías matemáticas cerradas Red ↔ Blue sobre enlace inter-época, túneles wormhole, vampiros energéticos Reed-Solomon, eclipse de lápidas y equilibrio Minimax frente a interferencia selectiva.',
+    ['Elige uno de los 5 motores PT01–PT05 en la columna izquierda.', 'Compara en vivo el impacto Red frente al escudo matemático Blue.', 'Pulsa «Probar control benigno» para verificar 0 falsas alarmas bajo condiciones normales.'],
+    'Gemelo digital determinista en memoria (basis: SIMULATION); cero emisión RF ofensiva y cámara anecoica pendiente.', 'sinred'),
+
   descargas: g('comunicar', 'core', 'REAL', 'Descargar SENDA Android (APK)',
     'Página oficial para instalar la app Android (versión Base sin permiso de Internet y versión Play con Android Auto) verificando su SHA-256.',
     ['Elige entre APK Base (100 % offline) o Play (con mapas/red).', 'Comprueba la huella SHA-256 publicada junto al archivo.', 'Instala y abre SENDA; las funciones Web y Bluetooth P2P vienen empaquetadas dentro.'],

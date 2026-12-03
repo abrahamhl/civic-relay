@@ -88,6 +88,7 @@ const M = [
   ['112', 'Para el 112', 'Capa de evidencia, CAP Exercise y auditoría', 'mando', C],
   ['europa', '10 casos para Europa', 'Defensa, protección civil y brechas declaradas', 'ciencia', C],
   ['redundancia', 'Redundancia con plazo', 'Fragmentos, portadores y reconstrucción en vivo', 'redes', O],
+  ['purple', 'Arena Purple Team', '5 auditorías Red ↔ Blue de producto y propagación adversaria', 'ciencia', O],
   ['plataforma', 'Plataforma', 'Integraciones', 'admin', O],
   ['organismo', 'Organismos', 'Anclas y credenciales', 'admin', A],
 ];
@@ -97,7 +98,7 @@ export const NATIVE = Object.freeze({ drive: 'openDrive' });
 
 /** Módulos que no se muestran en la superficie pública salvo en modo laboratorio (?lab=1 o /senda/lab). */
 export const FROZEN_PAGES = Object.freeze(['personas', 'sentidos', 'dron', 'barrido']);
-const CORE_PAGES = new Set(['app', 'index', 'mensaje', 'llamada', 'avisos', 'reportar', 'triaje', 'monte', 'conducir', 'alrededor', 'copiloto', 'drive', 'carretera', 'ruta', 'reserva', 'ciclo', 'demo', 'explica', 'primera-vez', 'medir', 'sinred', 'escaner', 'estado', 'redundancia', 'descargas']);
+const CORE_PAGES = new Set(['app', 'index', 'mensaje', 'llamada', 'avisos', 'reportar', 'triaje', 'monte', 'conducir', 'alrededor', 'copiloto', 'drive', 'carretera', 'ruta', 'reserva', 'ciclo', 'demo', 'explica', 'primera-vez', 'medir', 'sinred', 'escaner', 'estado', 'redundancia', 'purple', 'descargas']);
 export const tierOf = (page) => FROZEN_PAGES.includes(page) ? 'frozen' : CORE_PAGES.has(page) ? 'core' : 'lab';
 
 export const MODULES = Object.freeze(M.map(([page, title, sub, section, minRole]) =>

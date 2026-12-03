@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SENDA · Arena Purple Team · Producto y Propagación Adversaria</title>
+<link rel="icon" href="/senda/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/senda/fonts/fonts.css">
+<link rel="stylesheet" href="/senda/kit.css">
+<script type="module" src="/senda/app-chrome.mjs"></script>
+<style>
+:root{
+  --bg:#06080d;--panel:#0b1018;--panel2:#101826;--line:#1e2b3c;--ink:#eef3f7;--mute:#8fa3b8;
+  --violet:#b58cff;--violet2:#7c4dff;--crimson:#ff556b;--mint:#2ee59d;--amber:#fbbf24;--cyan:#7dd3fc;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Inter',system-ui,sans-serif;overflow-x:hidden}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+a{color:var(--cyan)}
+
+.topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0c1220,#070a10)}
+.brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pt-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(181,140,255,.13);border:1px solid rgba(181,140,255,.42);color:var(--violet);font-size:11.5px;font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button,.mode-btn,.act-btn{appearance:none;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font:500 12.5px/1.2 'Inter',sans-serif;cursor:pointer;transition:border-color .15s,background .15s}
+.presets button:hover,.mode-btn:hover,.act-btn:hover{border-color:var(--violet)}
+.presets button.on{background:rgba(181,140,255,.16);border-color:var(--violet);color:#fff}
+.mode-btn[aria-pressed="true"]{background:rgba(125,211,252,.15);border-color:var(--cyan);color:var(--cyan)}
+.verdict-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:7px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.38);color:var(--amber);font-size:11.5px}
+.verdict-pill i{width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block}
+
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr) 360px;min-height:calc(100vh - 96px)}
+@media(max-width:1180px){.grid{grid-template-columns:1fr}}
+.col{padding:14px 16px;border-right:1px solid var(--line);min-width:0}
+.col:last-child{border-right:0}
+@media(max-width:1180px){.col{border-right:0;border-bottom:1px solid var(--line)}}
+
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.kpi b{display:block;font-size:19px;font-weight:700;line-height:1.15;color:#fff}
+.kpi span{font-size:11.5px;color:var(--mute)}
+
+.vlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.vlist button{width:100%;text-align:left;display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--ink);cursor:pointer}
+.vlist button:hover{border-color:#354a66}
+.vlist button.sel{background:#12192b;border-color:var(--violet);box-shadow:inset 3px 0 0 var(--violet)}
+.dot{width:8px;height:8px;border-radius:2px;display:inline-block}
+.dot.mint{background:var(--mint)}.dot.amber{background:var(--amber)}.dot.crimson{background:var(--crimson)}.dot.violet{background:var(--violet)}
+.vtitle{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsub{display:block;font-size:11px;color:var(--mute);font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vbadge{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:2px 6px;border-radius:4px;background:#090d14;border:1px solid var(--line);color:var(--cyan)}
+
+.stage-col{display:flex;flex-direction:column;gap:12px;background:radial-gradient(circle at 50% 25%,#12182b 0%,#06080d 72%)}
+.stage-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.stage-head h2{margin:0;font-size:15px;font-weight:650}
+.canvas-wrap{background:#080c14;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#purple-canvas{display:block;width:100%;height:390px}
+@media(max-width:640px){#purple-canvas{height:310px}}
+
+.duel-box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.duel-box h3{margin:0 0 4px;font-size:13.5px}
+.duel-box p{margin:0 0 10px;font-size:12.5px;color:var(--mute)}
+.bars{display:grid;gap:8px}
+.brow{display:grid;grid-template-columns:165px minmax(0,1fr) 82px;align-items:center;gap:8px;font-size:12px}
+@media(max-width:520px){.brow{grid-template-columns:120px minmax(0,1fr) 68px}}
+.btrack{height:9px;border-radius:999px;background:#06090f;border:1px solid var(--line);overflow:hidden}
+.btrack i{display:block;height:100%;border-radius:999px}
+.brow b{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:11.5px}
+
+.gate-card{background:#0d1422;border:1px solid rgba(181,140,255,.35);border-radius:8px;padding:9px 11px;margin:10px 0}
+.gate-card span{display:block;font-size:11px;color:var(--mute);margin-bottom:3px}
+.gate-card code{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--mint);word-break:break-all}
+
+.ctrls{display:grid;gap:10px;margin:12px 0}
+.ctrl-lbl{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+.ctrl-lbl .top{display:flex;justify-content:space-between;gap:8px}
+.ctrl-lbl .top b{color:var(--ink);font-family:'IBM Plex Mono',monospace}
+.ctrl-lbl input[type="range"]{width:100%;accent-color:var(--violet)}
+.chk-lbl{display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer}
+.chk-lbl input{accent-color:var(--violet)}
+
+.sci-box{display:none;background:#090e17;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:12px}
+body.mode-sci .sci-box{display:block}
+.sci-box h4{margin:0 0 4px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--cyan)}
+.sci-box .eq{font-family:'IBM Plex Mono',monospace;font-size:11.5px;padding:6px 8px;background:#05080d;border:1px solid var(--line);border-radius:6px;color:var(--violet);overflow-x:auto}
+
+.kv{display:grid;gap:5px;font-size:12px}
+.kv div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed #182334}
+.kv span{color:var(--mute)}
+.kv b{font-family:'IBM Plex Mono',monospace;text-align:right;word-break:break-all}
+.note-sim{margin:10px 0 0;font-size:11.5px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="topbar" aria-label="Controles de campaña Purple Team">
+  <div class="brand-row">
+    <span class="pt-tag">PURPLE TEAM · RED ↔ BLUE</span>
+    <strong>5 Descubrimientos Clave de Producto y Propagación</strong>
+    <span class="verdict-pill mono" id="pt-verdict"><i></i><span>SIMULACIÓN GEMELO DIGITAL · 0/1 cámara RF medida</span></span>
+  </div>
+  <div class="presets" role="group" aria-label="Escenarios Purple Team">
+    <button type="button" data-preset="full" class="on">1 · Campaña Adversaria + Escudo Blue</button>
+    <button type="button" data-preset="red_raw">2 · Impacto Red Puro (sin mitigación)</button>
+    <button type="button" data-preset="benign">3 · Control Benigno (0 falsas alarmas)</button>
+    <button type="button" data-preset="energy_tight">4 · Batería al Límite + Interferencia</button>
+    <button type="button" class="mode-btn" id="mode-sci-btn" aria-pressed="false">Modo Ciencia</button>
+  </div>
+</header>
+
+<main class="grid">
+  <aside class="col" aria-label="Cinco motores Purple Team">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+      <span style="font-size:12px;color:var(--mute);font-weight:600">Resumen de campaña en vivo</span>
+      <span class="mono" id="pt-ms" style="font-size:11.5px;color:var(--cyan)">0.0 ms</span>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><b id="k-fano">0.00 b</b><span>fuga inter-época tras PT01</span></div>
+      <div class="kpi"><b id="k-worm">0</b><span>relés wormhole aislados PT02</span></div>
+      <div class="kpi"><b id="k-syndrome">EXACTO</b><span>síndrome Cauchy GF(256) PT03</span></div>
+      <div class="kpi"><b id="k-minimax">+0 pp</b><span>suelo Minimax vs determinista PT05</span></div>
+    </div>
+
+    <p style="margin:0 0 8px;font-size:12px;color:var(--mute)">Selecciona uno de los 5 vectores Red ↔ Blue:</p>
+    <ul class="vlist" id="vec-list"></ul>
+    <p class="note-sim">Ejecutado por <code>/senda/core/purple-team-propagation.mjs</code> · Cero acciones ofensivas sobre espectro real; gemelo determinista (<code>basis: 'SIMULATION'</code>).</p>
+  </aside>
+
+  <section class="col stage-col" aria-label="Visualización matemática interactiva Red vs Blue">
+    <div class="stage-head">
+      <h2 id="stage-title">PT01 · De-anonimización Inter-Época ↔ Escudo Fano</h2>
+      <span class="mono" id="stage-sub" style="font-size:12px;color:var(--violet)">rotating-mailbox.mjs</span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="purple-canvas" width="880" height="390" aria-label="Visualizador interactivo del vector Purple Team activo"></canvas>
+    </div>
+
+    <div class="duel-box">
+      <h3 id="duel-title">Duelo Cuantitativo: Ataque Red frente a Defensa Blue SENDA</h3>
+      <p id="duel-desc"></p>
+      <div class="bars" id="duel-bars"></div>
+    </div>
+  </section>
+
+  <aside class="col" aria-label="Inspector, controles adversarios y puerta anti-falso-positivo">
+    <div class="mono" id="in-kicker" style="font-size:11.5px;color:var(--violet);font-weight:600">PT01 · INTERNO + METADATOS</div>
+    <h2 id="in-title" style="margin:4px 0 6px;font-size:16px;line-height:1.25">Cargando…</h2>
+    <p id="in-plain" style="margin:0;font-size:12.5px;color:var(--mute)"></p>
+
+    <div class="gate-card">
+      <span>Puerta anti-falso-positivo y estado defensivo:</span>
+      <code id="in-gate">—</code>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <button type="button" class="act-btn" id="btn-benign-vec" style="border-color:rgba(46,229,157,.45);color:var(--mint)">🧪 Probar control benigno (0 falsa alarma)</button>
+      <button type="button" class="act-btn" id="btn-reset-vec">Restaurar ataque</button>
+    </div>
+
+    <div class="ctrls" id="in-ctrls"></div>
+
+    <div class="sci-box" id="sci-box">
+      <h4>Literatura matemática base (no reclamada como invención propia)</h4>
+      <p id="sci-prior" style="margin:0 0 8px;color:var(--mute)"></p>
+      <h4>Síntesis transversal Purple Team</h4>
+      <div class="eq" id="sci-eq"></div>
+    </div>
+
+    <div style="margin-top:10px">
+      <div style="font-size:11.5px;font-weight:600;color:var(--mute);margin-bottom:6px">Métricas exactas del núcleo</div>
+      <div class="kv" id="in-kv"></div>
+    </div>
+  </aside>
+</main>
+
+<script type="module" src="/senda/purple.mjs"></script>
+</body>
+</html>
