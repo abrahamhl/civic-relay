@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SENDA · Árbol Maestro y 10 Correlaciones Verificables</title>
+<meta name="description" content="Consola viva del Árbol Maestro de SENDA: 10 correlaciones causales entre física de amenazas, red adaptativa, confianza RF/cripto, censo HLL y veredicto físico con puertas anti-alucinación.">
+<meta name="theme-color" content="#04080b">
+<link rel="icon" href="/senda/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/senda/fonts/fonts.css">
+<script type="module" src="/senda/app-chrome.mjs"></script>
+<style>
+:root{--bg:#04080b;--p:#091117;--p2:#0e1922;--line:#1a2933;--line2:#273b49;--ink:#eef3f4;--mute:#93a7b1;--dim:#6e838e;--ember:#ff7756;--mint:#34d399;--sky:#91d7e8;--sun:#fbbf24;--rose:#ff5b6e}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Inter",-apple-system,system-ui,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+a{color:var(--sky);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:var(--ink);background:var(--p2);border:1px solid var(--line2);border-radius:6px;padding:6px 12px;min-height:34px;cursor:pointer;transition:border-color .15s,background .15s}
+button:hover{border-color:#426073}
+button.pri{background:#fff;color:#04080b;border-color:#fff;font-weight:600}
+button.on,button[aria-pressed="true"]{background:#122532;border-color:var(--sky);color:#e4f6fb}
+button.trap{border-color:#6b4d1b;color:var(--sun);background:#17130a}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;min-height:54px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--p)}
+.brand{font-weight:650;font-size:15px;letter-spacing:-.01em}.brand span{color:var(--mute);font-weight:450;margin-left:8px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{font-size:12.5px;padding:5px 10px;min-height:30px}
+.sp{flex:1}
+.verdict-pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--sun);border:1px solid #594318;background:#141008;padding:4px 10px;border-radius:6px}
+.verdict-pill i{width:8px;height:8px;border-radius:2px;background:var(--sun);display:inline-block}
+.verdict-pill.ok{color:var(--mint);border-color:#194d38;background:#081711}.verdict-pill.ok i{background:var(--mint)}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1.35fr) minmax(0,400px);min-height:calc(100vh - 55px)}
+.col{border-right:1px solid var(--line);min-width:0;overflow-y:auto}.col:last-child{border-right:0}
+.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec-h{font-size:12px;font-weight:600;color:var(--mute);margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.kpis div{background:var(--p);padding:10px 11px}.kpis b{display:block;font:600 20px/1.15 "IBM Plex Mono",monospace;letter-spacing:-.02em}.kpis span{font-size:11.5px;color:var(--mute)}
+.clist{list-style:none;margin:0;padding:0}
+.clist li button{width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center}
+.clist li:first-child button{border-top:0}
+.clist li button:hover{background:#0c1720}
+.clist li button.sel{background:#10212d;box-shadow:inset 3px 0 0 var(--sky)}
+.sq{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
+.sq.mint{background:var(--mint)}.sq.sun{background:var(--sun)}.sq.rose{background:var(--rose)}.sq.sky{background:var(--sky)}
+.cid{font:600 12px "IBM Plex Mono",monospace;color:var(--sky)}
+.ctitle{font-size:13px;font-weight:550;color:var(--ink);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csub{font-size:11.5px;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cval{font:600 12px "IBM Plex Mono",monospace;color:var(--ink);text-align:right}
+.stage-wrap{display:flex;flex-direction:column;background:#050a0e}
+.canvas-box{position:relative;width:100%;aspect-ratio:16/11;min-height:340px;max-height:560px;border-bottom:1px solid var(--line)}
+#tree-canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:9px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);background:var(--p)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.comp{padding:16px}
+.comp h3{margin:0 0 6px;font-size:15px;font-weight:620;letter-spacing:-.01em}
+.comp p{margin:0 0 12px;color:#c2d0d6;font-size:13.5px}
+.bars{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:12.5px}
+.brow span{color:var(--mute)}
+.btrack{height:18px;background:#0d1922;border:1px solid var(--line);border-radius:4px;overflow:hidden;position:relative}
+.btrack i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;transition:width .35s ease}
+.brow b{font:600 13px "IBM Plex Mono",monospace;text-align:right}
+.insp-head{padding:16px;border-bottom:1px solid var(--line);background:var(--p)}
+.insp-head .kicker{font:500 12px "IBM Plex Mono",monospace;color:var(--ember);margin:0 0 4px}
+.insp-head h2{margin:0 0 8px;font-size:20px;line-height:1.2;font-weight:630;letter-spacing:-.02em}
+.insp-head p{margin:0;color:#c5d2d8;font-size:13.5px}
+.gate-box{margin-top:12px;padding:9px 11px;border-radius:6px;border:1px solid var(--line2);background:#071016;font-size:12.5px}
+.gate-box .glab{color:var(--mute);font-size:11.5px;display:block;margin-bottom:2px}
+.gate-box code{font:600 12px "IBM Plex Mono",monospace;color:var(--sun);overflow-wrap:anywhere}
+.gate-box.ok code{color:var(--mint)}.gate-box.al code{color:var(--rose)}
+.ctrls{display:grid;gap:11px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ctrls label{display:grid;gap:4px;font-size:12.5px;color:#c5d2d8}
+.ctrls .lrow{display:flex;justify-content:space-between;gap:8px}
+.ctrls .lrow b{font:600 12px "IBM Plex Mono",monospace;color:var(--sky)}
+.ctrls input[type="range"]{width:100%;accent-color:var(--ember)}
+.ctrls .chk{display:flex;align-items:center;gap:8px;cursor:pointer}
+.kv{display:grid;gap:6px}
+.kv div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px dashed #182731;font-size:12.5px}
+.kv div:first-child{border-top:0}.kv span{color:var(--mute)}.kv b{font:600 12.5px "IBM Plex Mono",monospace;text-align:right}
+.sci-panel{display:none;padding:14px 16px;border-bottom:1px solid var(--line);background:#060d12;font-size:12.5px;color:#b7c6cd}
+body.mode-sci .sci-panel{display:block}
+.sci-panel h4{margin:0 0 6px;font-size:12px;color:var(--sky);font-weight:600}
+.sci-panel .eq{overflow-x:auto;padding:8px 10px;background:#0a151d;border:1px solid var(--line);border-radius:6px;font:500 12px "IBM Plex Mono",monospace;color:#e3eef2;margin:8px 0;white-space:nowrap}
+.truth{display:inline-flex;flex-wrap:wrap;gap:7px;align-items:baseline;font-size:12px;color:var(--mute);margin-top:10px}
+.truth i{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
+.t-calc i{background:var(--sky)}.t-sim i{background:var(--sun)}.t-real i{background:var(--mint)}
+@media (max-width:1120px){.grid{grid-template-columns:minmax(0,1fr)}.col{border-right:0;border-bottom:1px solid var(--line)}.canvas-box{aspect-ratio:4/3;min-height:300px}}
+@media (max-width:520px){.brow{grid-template-columns:minmax(0,8.2em) minmax(0,1fr) 4.8em}}
+@media (prefers-reduced-motion:reduce){.btrack i,button{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">SENDA<span>Árbol Maestro · 10 Correlaciones Causales</span></div>
+  <div class="presets" role="group" aria-label="Escenarios del árbol">
+    <button type="button" data-preset="dana" class="on">1 · DANA + Apagón</button>
+    <button type="button" data-preset="highway">2 · Corredor + Clon RF</button>
+    <button type="button" data-preset="traps">3 · Auditoría (10 trampas)</button>
+    <button type="button" data-preset="nominal">4 · Control negativo</button>
+  </div>
+  <div class="sp"></div>
+  <button type="button" id="mode-btn" aria-pressed="false" title="Mostrar ecuaciones, ladrillos previos y módulos">Modo Ciencia</button>
+  <span class="verdict-pill mono" id="global-verdict"><i></i><span>Calculando veredicto…</span></span>
+</header>
+
+<main class="grid">
+  <aside class="col" aria-label="Resumen e índice de las 10 correlaciones">
+    <section class="sec">
+      <p class="sec-h">Estado del árbol <small class="mono" id="exec-ms">— ms</small></p>
+      <div class="kpis">
+        <div><b id="k-active">10/10</b><span>correlaciones vivas</span></div>
+        <div><b id="k-fp">0</b><span>falsos positivos frenados</span></div>
+        <div><b id="k-gain">—</b><span>ventaja acoplada C01</span></div>
+        <div><b id="k-verdict">SIM</b><span>techo epistémico C10</span></div>
+      </div>
+      <p class="truth t-calc"><i></i>Ejecutado en vivo por <code>/senda/core/master-tree.mjs</code></p>
+    </section>
+    <section class="sec" style="padding:10px 0 0">
+      <p class="sec-h" style="padding:0 16px">10 correlaciones transversales <small>toca una</small></p>
+      <ul class="clist" id="corr-list"></ul>
+    </section>
+  </aside>
+
+  <section class="col stage-wrap" aria-label="Grafo causal interactivo y comparativa">
+    <div class="canvas-box">
+      <canvas id="tree-canvas" width="900" height="620" aria-label="Árbol Maestro de SENDA: 6 ramas troncales unidas por 10 arcos causales"></canvas>
+    </div>
+    <div class="legend">
+      <span><i class="sq mint"></i>Ganancia acoplada verificada</span>
+      <span><i class="sq sun"></i>Falso positivo / alucinación bloqueada</span>
+      <span><i class="sq rose"></i>Cuarentena RF / doble aislamiento</span>
+      <span style="margin-left:auto" class="mono">6 ramas · 14 módulos reales</span>
+    </div>
+    <div class="comp">
+      <h3 id="comp-title">Sistema desacoplado frente al Árbol Maestro SENDA</h3>
+      <p id="comp-desc"></p>
+      <div class="bars" id="comp-bars"></div>
+      <p class="truth t-sim" id="comp-truth"><i></i><span>Escenario declarado (SIMULACIÓN): ningún dato no medido se presenta como ensayo físico.</span></p>
+    </div>
+  </section>
+
+  <aside class="col" aria-label="Inspector, controles y puerta anti-alucinación">
+    <div class="insp-head">
+      <p class="kicker" id="in-kicker">C01 · B1 → B2</p>
+      <h2 id="in-title">Cargando…</h2>
+      <p id="in-plain"></p>
+      <div class="gate-box" id="in-gate-box">
+        <span class="glab">Puerta anti-alucinación / falsos positivos activa:</span>
+        <code id="in-gate">—</code>
+      </div>
+    </div>
+
+    <div class="ctrls">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="trap" id="btn-trap">⚡ Inyectar trampa de falso positivo</button>
+        <button type="button" id="btn-reset-corr">Restaurar caso activo</button>
+      </div>
+      <div id="in-sliders" style="display:grid;gap:10px"></div>
+    </div>
+
+    <div class="sci-panel" id="in-sci">
+      <h4>Ladrillos clásicos (no reclamados como invención)</h4>
+      <p id="sci-prior" style="margin:0 0 10px"></p>
+      <h4>Acoplamiento transversal SENDA y fórmula</h4>
+      <div class="eq" id="sci-eq"></div>
+      <p id="sci-modules" class="mono" style="margin:6px 0 0;color:var(--mute);font-size:11.5px"></p>
+    </div>
+
+    <section class="sec">
+      <p class="sec-h">Métricas exactas devueltas por el núcleo</p>
+      <div class="kv" id="in-kv"></div>
+    </section>
+
+    <section class="sec">
+      <p class="sec-h">Veredicto físico de este dispositivo (C10)</p>
+      <div class="kv" id="c10-blockers"></div>
+      <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">Para pasar a <code>PHYSICAL_PILOT_MEASURED</code>: ejecutar <code>docs/field/SENDA_PHYSICAL_VALIDATION_PLAN.md</code> con ≥ 2 móviles Android reales, SHA-256 del APK y cabeza del ledger PCI fijada. <a href="/senda/sala">Abrir Sala DANA →</a> · <a href="/senda/sinred">Abrir Sin red →</a></p>
+    </section>
+  </aside>
+</main>
+<script type="module" src="/senda/arbol.mjs"></script>
+</body>
+</html>

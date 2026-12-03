@@ -446,7 +446,12 @@ export const GUIDES = Object.freeze({
   inteligencia: g('mando', 'lab', 'CALCULO', 'Inteligencia auditable',
     'Cinco capacidades de investigación con dictamen analítico normalizado (ICD 203, Almirantazgo, cadena SHA-256): los que faltan por captura-recaptura, antenas falsas, IA que cita su fuente, campañas coordinadas y grafo de evidencia.',
     ['En 01 mueve los canales y pulsa Estimar: compara el intervalo con la verdad simulada.', 'En 02 quita y pon la antena clonada; en 03 comprueba la extracción de la IA.', 'En 05 añade la cámara de la DGT y después el tuit contradictorio; mira la cadena de dictámenes.'],
-    'Escenarios simulados; los límites de uso los fija un comité certificado. Nada identifica ni rastrea personas.', 'sinred'),
+    'Escenarios simulados; los límites de uso los fija un comité certificado. Nada identifica ni rastrea personas.', 'arbol'),
+
+  arbol: g('mando', 'core', 'CALCULO', 'Árbol maestro: 10 correlaciones causales',
+    'Conecta las 6 ramas troncales de SENDA en 10 correlaciones matemáticas en vivo (frente→antenas, clon RF→cuarentena, tomografía×agua, censo HLL deconvolucionado, onda LWR×frenada, reloj Marzullo, linaje ATMS, batería×promesas, terreno×lluvia y puerta física C10).',
+    ['Alterna entre los 4 escenarios arriba (DANA, Corredor, Auditoría de 10 trampas y Control negativo).', 'Toca cualquier arco C01–C10 en el grafo o en la lista izquierda y mueve sus deslizadores.', 'Pulsa «Inyectar trampa de falso positivo» y activa «Modo Ciencia» para auditar las puertas y ladrillos previos.'],
+    'Ejecuta el núcleo real en el navegador sobre escenarios declarados (SIMULACIÓN); C10 mantiene bloqueado el estado operativo hasta validar con ≥ 2 móviles físicos, SHA del APK y ledger PCI anclado.', 'sinred'),
 
   sinred: g('mando', 'core', 'CALCULO', 'Sin red: el móvil sigue sirviendo',
     'Qué hace un móvil sin Internet, cobertura ni SIM: recibir y comprobar alertas oficiales firmadas (y su retirada), pedir ayuda, hacer de relé y portador, esperar días a la familia con citas secretas y dibujar el mapa del apagón con los acuses.',
