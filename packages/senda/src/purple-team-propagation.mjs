@@ -248,6 +248,9 @@ export function pt01_auditEpochLinkability(p) {
     ? binaryEntropyBits(targetErrorProb) + targetErrorProb * Math.log2(Math.max(1, K - 1))
     : 0;
 
+  // Asignación proporcional del presupuesto parcial: cada shard se carga a UN solo flujo.
+  // El método de mayores restos conserva la suma exacta y nunca supera el déficit de un flujo.
+  let chaffAllocation = flows.map(() => 0);
   let chaffInjectedShards = 0;
   let gate = 'ZERO_CHAFF_HIGH_CROWD_ENTROPY';
   let blue = red;
@@ -260,10 +263,27 @@ export function pt01_auditEpochLinkability(p) {
   if (!alreadyUnlinkable) {
     const affordable = Math.min(maxAffordableChaff, rawChaffNeeded);
     chaffInjectedShards = affordable;
+    if (affordable > 0 && rawChaffNeeded > 0) {
+      const deficits = flows.map((f) => Math.max(0, targetSlotShards - f.nextBurstShards));
+      const exactShares = deficits.map((d) => (affordable * d) / rawChaffNeeded);
+      chaffAllocation = exactShares.map((share) => Math.min(Math.floor(share), deficits[exactShares.indexOf(share)]));
+      let remainder = affordable - chaffAllocation.reduce((sum, n) => sum + n, 0);
+      const priority = exactShares.map((share, i) => ({ i, fraction: share - Math.floor(share), deficit: deficits[i] }))
+        .filter((x) => chaffAllocation[x.i] < x.deficit)
+        .sort((a, b) => b.fraction - a.fraction || a.i - b.i);
+      for (const item of priority) {
+        if (remainder <= 0) break;
+        chaffAllocation[item.i]++;
+        remainder--;
+      }
+      if (remainder !== 0 || chaffAllocation.reduce((sum, n) => sum + n, 0) !== affordable) {
+        throw new Error('PT01 chaff allocation invariant violated');
+      }
+    }
     // El chaff iguala tamaños. Solo si además se libera en lote síncrono se igualan los tiempos.
-    const postFlows = flows.map((f) => ({
+    const postFlows = flows.map((f, i) => ({
       ...f,
-      nextBurstShards: affordable >= rawChaffNeeded ? targetSlotShards : f.nextBurstShards + affordable,
+      nextBurstShards: f.nextBurstShards + chaffAllocation[i],
       nextInterArrivalSec: synchronousEpochRelease && affordable >= rawChaffNeeded ? batchIntervalSec : f.nextInterArrivalSec,
     }));
     blue = solveBipartiteAssignment(epochLinkScoreMatrix(postFlows));
@@ -312,6 +332,12 @@ export function pt01_auditEpochLinkability(p) {
     leakedBitsBefore,
     leakedBitsAfter,
     chaffInjectedShards,
+    chaffAllocation: flows.map((f, i) => ({
+      flowId: f.id,
+      addedShards: chaffAllocation[i],
+      resultingBurstShards: f.nextBurstShards + chaffAllocation[i],
+      remainingDeficitShards: Math.max(0, targetSlotShards - f.nextBurstShards - chaffAllocation[i]),
+    })),
     chaffEnergyUsedJ: +(chaffInjectedShards * chaffCostJ).toFixed(3),
     synchronousEpochRelease,
     batchIntervalSec,
