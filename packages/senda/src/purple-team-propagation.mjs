@@ -266,7 +266,7 @@ export function pt01_auditEpochLinkability(p) {
     if (affordable > 0 && rawChaffNeeded > 0) {
       const deficits = flows.map((f) => Math.max(0, targetSlotShards - f.nextBurstShards));
       const exactShares = deficits.map((d) => (affordable * d) / rawChaffNeeded);
-      chaffAllocation = exactShares.map((share) => Math.min(Math.floor(share), deficits[exactShares.indexOf(share)]));
+      chaffAllocation = exactShares.map((share, i) => Math.min(Math.floor(share), deficits[i]));
       let remainder = affordable - chaffAllocation.reduce((sum, n) => sum + n, 0);
       const priority = exactShares.map((share, i) => ({ i, fraction: share - Math.floor(share), deficit: deficits[i] }))
         .filter((x) => chaffAllocation[x.i] < x.deficit)
