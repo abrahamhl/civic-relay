@@ -21,7 +21,7 @@ test('F6 Seguridad: vercel.json endurece CSP (0 unsafe-eval, 0 CDNs, COOP/CORP y
   const byKey = Object.fromEntries(globalBlock.headers.map((h) => [h.key.toLowerCase(), h.value]));
 
   assert.equal(byKey['x-content-type-options'], 'nosniff');
-  assert.equal(byKey['x-frame-options'], 'DENY');
+  assert.equal(byKey['x-frame-options'], 'SAMEORIGIN', 'SENDA Eye necesita framing same-origin; terceros siguen bloqueados');
   assert.equal(byKey['cross-origin-opener-policy'], 'same-origin');
   assert.equal(byKey['cross-origin-resource-policy'], 'same-origin');
   assert.match(byKey['strict-transport-security'], /max-age=31536000/);
@@ -31,13 +31,15 @@ test('F6 Seguridad: vercel.json endurece CSP (0 unsafe-eval, 0 CDNs, COOP/CORP y
   assert.doesNotMatch(globalCsp, /'unsafe-eval'/, 'prohibido unsafe-eval');
   assert.doesNotMatch(globalCsp, /unpkg\.com|fonts\.gstatic\.com|\*\.vercel\.app/, 'prohibidos CDNs externos o comodines vercel');
   assert.match(globalCsp, /object-src 'none'/);
-  assert.match(globalCsp, /frame-ancestors 'none'/);
+  assert.match(globalCsp, /frame-ancestors 'self'/, 'solo se permite framing desde el mismo origen');
+  assert.doesNotMatch(globalCsp, /frame-ancestors\\s+\\*/);
 
   const strictBlock = cfg.headers.find((h) => h.source.includes('copiloto') && h.source.includes('reportar') && h.source.includes('personas'));
   assert.ok(strictBlock, 'debe existir bloque de CSP estricta para las superficies operativas modernas');
   const strictCsp = strictBlock.headers.find((h) => h.key.toLowerCase() === 'content-security-policy')?.value ?? '';
   assert.match(strictCsp, /script-src 'self' 'wasm-unsafe-eval';/, 'script-src operativo no debe incluir unsafe-inline ni unsafe-eval');
   assert.doesNotMatch(strictCsp, /script-src[^;]*'unsafe-inline'/);
+  assert.match(strictCsp, /frame-ancestors 'none'/, 'las superficies operativas estrictas no deben poder incrustarse');
 });
 
 test('F6 Seguridad: cero secretos hardcodeados en packages/senda/src y investor-next/public/senda', () => {
