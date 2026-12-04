@@ -212,7 +212,20 @@ function invertGf256(M, k) {
  * }} p
  */
 export function pt01_auditEpochLinkability(p) {
-  const flows = req(p?.flows, 'flows', (v) => Array.isArray(v) && v.length >= 2 && v.length <= 12);
+  const flows = req(p?.flows, 'flows', (v) => {
+    if (!Array.isArray(v) || v.length < 2 || v.length > 12) return false;
+    const ids = new Set();
+    return v.every((f) => {
+      if (!f || typeof f !== 'object' || typeof f.id !== 'string' || !f.id.trim() || ids.has(f.id)) return false;
+      ids.add(f.id);
+      const validShardCount = (n) => Number.isSafeInteger(n) && n >= 0;
+      const validOptionalSize = (n) => n === undefined || (Number.isSafeInteger(n) && n > 0);
+      return Number.isFinite(f.ratePerMin) && f.ratePerMin > 0
+        && Number.isFinite(f.nextInterArrivalSec) && f.nextInterArrivalSec > 0
+        && validShardCount(f.burstShards) && validShardCount(f.nextBurstShards)
+        && validOptionalSize(f.shardSizeBytes) && validOptionalSize(f.nextShardSizeBytes);
+    });
+  });
   const maxLinkRisk = req(p.maxLinkRisk, 'maxLinkRisk', (v) => Number.isFinite(v) && v > 0 && v < 1);
   const chaffCostJ = req(p.chaffCostJPerShard, 'chaffCostJPerShard', (v) => Number.isFinite(v) && v > 0);
   const budgetJ = req(p.availableChaffBudgetJ, 'availableChaffBudgetJ', (v) => Number.isFinite(v) && v >= 0);
