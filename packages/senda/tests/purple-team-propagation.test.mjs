@@ -45,7 +45,7 @@ test('PT01: estimación heurística honesta (no garantía 1/K) y fuga residual s
   assert.equal(capped.chaffInjectedShards, 3);
   assert.deepEqual(capped.chaffAllocation.map((x) => x.addedShards), [3, 0]);
   assert.equal(capped.chaffAllocation.reduce((sum, x) => sum + x.addedShards, 0), capped.chaffInjectedShards);
-  assert.ok(capped.chaffAllocation.every((x) => x.addedShards <= x.remainingDeficitShards + x.addedShards));
+  assert.ok(capped.chaffAllocation.every((x) => x.resultingBurstShards <= 10 && x.remainingDeficitShards >= 0));
 
   // Presupuesto parcial: los shards añadidos se distribuyen, no se replican en cada flujo.
   for (const budget of [0, 1, 2.4, 5, 10, 15]) {
