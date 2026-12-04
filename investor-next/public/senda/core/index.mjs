@@ -126,3 +126,32 @@ export * from './dtn-durable-store.mjs';
 export * from './osint-worker-sandbox.mjs';
 export * from './device-assist-guard.mjs';
 
+
+// Convergencia 2026-12-04: contrato de eventos, confianza/evidencia y anomalías cruzadas.
+export {
+  createEvent,
+  validateEvent,
+  verifyEventId,
+  verifyEventDigest,
+  computeEventDigest,
+  eventToOperatorView,
+  EVENT_SCHEMA,
+  EVENT_CLASSES,
+  EVENT_STATUSES,
+  CLASSIFICATIONS,
+  INTEGRITY_ALGORITHMS,
+} from './event-fabric.mjs';
+export { assessEvent, EVIDENCE_KINDS, CONFIDENCE_LEVELS } from './trust-evidence-engine.mjs';
+export {
+  anomalyFromVerification,
+  createAnomalyEvent,
+  correlateSituationalAnomalies,
+  ANOMALY_KINDS,
+  SEVERITY as ANOMALY_SEVERITY,
+} from './anomaly-intelligence.mjs';
+
+// Protocolo binario portado de PR #150 (CBOR determinista, COSE_Sign1, BLAKE2b, SendaBundle v1).
+export * as cborDeterministic from './cbor-det.mjs';
+export * as coseSign1 from './cose-sign1.mjs';
+export * as sendaBundle from './senda-bundle.mjs';
+export { blake2b } from './blake2b.mjs';
