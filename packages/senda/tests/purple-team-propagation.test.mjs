@@ -7,6 +7,7 @@ import {
   pt04_auditTombstoneEclipse,
   pt05_solveAdversarialBearerGame,
   runPurpleTeamCampaign,
+  solveZeroSumLP,
 } from '../src/purple-team-propagation.mjs';
 
 const T0 = 1_700_000_000_000;
@@ -34,6 +35,21 @@ test('PT01: estimación heurística honesta (no garantía 1/K) y fuga residual s
   assert.equal(timingLeak.gate, 'CHAFF_SIZE_EQUALIZED_BUT_TIMING_LEAK');
   assert.equal(timingLeak.blueLinkPrecisionIsGuarantee, false);
 
+  assert.throws(() => pt01_auditEpochLinkability({
+    flows: [
+      { id: 'fractional-a', ratePerMin: 1, burstShards: 1.5, nextInterArrivalSec: 1, nextBurstShards: 1 },
+      { id: 'fractional-b', ratePerMin: 1, burstShards: 2, nextInterArrivalSec: 2, nextBurstShards: 2 },
+    ],
+    maxLinkRisk: 0.5, chaffCostJPerShard: 1, availableChaffBudgetJ: 1,
+  }), /flows/);
+  assert.throws(() => pt01_auditEpochLinkability({
+    flows: [
+      { id: 'duplicate', ratePerMin: 1, burstShards: 1, nextInterArrivalSec: 1, nextBurstShards: 1 },
+      { id: 'duplicate', ratePerMin: 1, burstShards: 2, nextInterArrivalSec: 2, nextBurstShards: 2 },
+    ],
+    maxLinkRisk: 0.5, chaffCostJPerShard: 1, availableChaffBudgetJ: 1,
+  }), /flows/);
+
   const capped = pt01_auditEpochLinkability({
     flows: [
       { id: 'fam-A', ratePerMin: 6.0, burstShards: 2, nextInterArrivalSec: 9.5, nextBurstShards: 2 },
@@ -43,6 +59,26 @@ test('PT01: estimación heurística honesta (no garantía 1/K) y fuga residual s
   });
   assert.equal(capped.gate, 'PARTIAL_CHAFF_ENERGY_CAPPED');
   assert.equal(capped.chaffInjectedShards, 3);
+  assert.deepEqual(capped.chaffAllocation.map((x) => x.addedShards), [3, 0]);
+  assert.equal(capped.chaffAllocation.reduce((sum, x) => sum + x.addedShards, 0), capped.chaffInjectedShards);
+  assert.ok(capped.chaffAllocation.every((x) => x.resultingBurstShards <= 10 && x.remainingDeficitShards >= 0));
+
+  // Presupuesto parcial: los shards añadidos se distribuyen, no se replican en cada flujo.
+  for (const budget of [0, 1, 2.4, 5, 10, 15]) {
+    const out = pt01_auditEpochLinkability({
+      flows: [
+        { id: 'a', ratePerMin: 6, burstShards: 2, nextInterArrivalSec: 9, nextBurstShards: 2 },
+        { id: 'b', ratePerMin: 1, burstShards: 10, nextInterArrivalSec: 58, nextBurstShards: 10 },
+        { id: 'c', ratePerMin: 2, burstShards: 5, nextInterArrivalSec: 30, nextBurstShards: 5 },
+        { id: 'd', ratePerMin: 3, burstShards: 8, nextInterArrivalSec: 20, nextBurstShards: 8 },
+      ],
+      maxLinkRisk: 0.9, chaffCostJPerShard: 1, availableChaffBudgetJ: budget,
+    });
+    const deficits = [8, 0, 5, 2];
+    assert.equal(out.chaffAllocation.reduce((sum, x) => sum + x.addedShards, 0), out.chaffInjectedShards);
+    assert.ok(out.chaffAllocation.every((x, i) => x.addedShards >= 0 && x.addedShards <= deficits[i]));
+    assert.ok(out.chaffEnergyUsedJ <= budget + 1e-9);
+  }
 
   const crowdUniform = pt01_auditEpochLinkability({
     flows: [
@@ -238,6 +274,56 @@ test('PT05: Hedge/Multiplicative Weights identificado y comparado con LP indepen
     jammerDomainDegradation: 0.5, observedCorrelatedBurstLoss: true,
   });
   assert.equal(noVer.gate, 'FAIL_CLOSED_NO_VERIFIED_BEARERS');
+});
+
+test('PT05: el enumerador LP rechaza dimensiones fuera de su contrato y entradas de portador inválidas', () => {
+  assert.throws(() => solveZeroSumLP(Array.from({ length: 9 }, () => Array(2).fill(0.5))), /LP_SUPPORT_ENUMERATION_LIMIT/);
+  assert.throws(() => solveZeroSumLP(Array.from({ length: 2 }, () => Array(9).fill(0.5))), /LP_SUPPORT_ENUMERATION_LIMIT/);
+  assert.throws(() => solveZeroSumLP([[0.5, Number.NaN], [0.2, 0.3]]), /pagos finitos requeridos/);
+  assert.throws(() => pt05_solveAdversarialBearerGame({
+    bearers: [
+      { id: 'A', baseSuccessProb: 1.2, failureDomain: 'D1', energyJ: 1, verifiedEvidence: true },
+      { id: 'B', baseSuccessProb: 0.8, failureDomain: 'D2', energyJ: 1, verifiedEvidence: true },
+    ],
+    jammerDomainDegradation: 0.5,
+  }), /bearers/);
+  assert.throws(() => pt05_solveAdversarialBearerGame({
+    bearers: [
+      { id: 'DUP', baseSuccessProb: 0.8, failureDomain: 'D1', energyJ: 1, verifiedEvidence: true },
+      { id: 'DUP', baseSuccessProb: 0.7, failureDomain: 'D2', energyJ: 1, verifiedEvidence: true },
+    ],
+    jammerDomainDegradation: 0.5,
+  }), /bearers/);
+  assert.throws(() => pt01_auditEpochLinkability({
+    flows: [
+      { id: 'f-a', ratePerMin: 1, burstShards: 2, nextInterArrivalSec: 10, nextBurstShards: 2 },
+      { id: 'f-b', ratePerMin: 2, burstShards: 4, nextInterArrivalSec: 20, nextBurstShards: 4 },
+    ],
+    maxLinkRisk: 0.5, chaffCostJPerShard: 1, availableChaffBudgetJ: 5, batchIntervalSec: 0,
+  }), /batchIntervalSec/);
+
+  const fullBudget = pt01_auditEpochLinkability({
+    flows: [
+      { id: 'f-a', ratePerMin: 1, burstShards: 2, nextInterArrivalSec: 10, nextBurstShards: 2 },
+      { id: 'f-b', ratePerMin: 2, burstShards: 6, nextInterArrivalSec: 20, nextBurstShards: 6 },
+      { id: 'f-c', ratePerMin: 3, burstShards: 4, nextInterArrivalSec: 15, nextBurstShards: 4 },
+    ],
+    maxLinkRisk: 0.4, chaffCostJPerShard: 0.5, availableChaffBudgetJ: 20,
+  });
+  assert.equal(fullBudget.chaffInjectedShards, 6);
+  assert.ok(fullBudget.chaffAllocation.every((x) => x.resultingBurstShards === 6 && x.remainingDeficitShards === 0));
+
+  for (const M of [[[0.5]], [[0, 0], [0, 0]], [[0.9, 0.9], [0.1, 0.1]], [[0.7, 0.3], [0.7, 0.3]]]) {
+    const lp = solveZeroSumLP(M);
+    assert.equal(lp.dualityGap, 0);
+    assert.equal(lp.rowValue, lp.colValue);
+  }
+  const nine = Array.from({ length: 9 }, (_, i) => ({
+    id: `N${i}`, baseSuccessProb: 0.8, failureDomain: `D${i}`, energyJ: 1, verifiedEvidence: true,
+  }));
+  assert.throws(() => pt05_solveAdversarialBearerGame({
+    bearers: nine, jammerDomainDegradation: 0.5, observedCorrelatedBurstLoss: true,
+  }), /PT05_LP_SUPPORT_ENUMERATION_LIMIT/);
 });
 
 test('PT05 caso degenerado: todos los portadores iguales; LP y Hedge coinciden', () => {

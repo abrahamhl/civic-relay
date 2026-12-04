@@ -212,12 +212,28 @@ function invertGf256(M, k) {
  * }} p
  */
 export function pt01_auditEpochLinkability(p) {
-  const flows = req(p?.flows, 'flows', (v) => Array.isArray(v) && v.length >= 2 && v.length <= 12);
+  const flows = req(p?.flows, 'flows', (v) => {
+    if (!Array.isArray(v) || v.length < 2 || v.length > 12) return false;
+    const ids = new Set();
+    return v.every((f) => {
+      if (!f || typeof f !== 'object' || typeof f.id !== 'string' || !f.id.trim() || ids.has(f.id)) return false;
+      ids.add(f.id);
+      const validShardCount = (n) => Number.isSafeInteger(n) && n >= 0;
+      const validOptionalSize = (n) => n === undefined || (Number.isSafeInteger(n) && n > 0);
+      return Number.isFinite(f.ratePerMin) && f.ratePerMin > 0
+        && Number.isFinite(f.nextInterArrivalSec) && f.nextInterArrivalSec > 0
+        && validShardCount(f.burstShards) && validShardCount(f.nextBurstShards)
+        && validOptionalSize(f.shardSizeBytes) && validOptionalSize(f.nextShardSizeBytes);
+    });
+  });
   const maxLinkRisk = req(p.maxLinkRisk, 'maxLinkRisk', (v) => Number.isFinite(v) && v > 0 && v < 1);
   const chaffCostJ = req(p.chaffCostJPerShard, 'chaffCostJPerShard', (v) => Number.isFinite(v) && v > 0);
   const budgetJ = req(p.availableChaffBudgetJ, 'availableChaffBudgetJ', (v) => Number.isFinite(v) && v >= 0);
   const synchronousEpochRelease = p.synchronousEpochRelease !== false;
-  const batchIntervalSec = Number.isFinite(p.batchIntervalSec)
+  if (p.batchIntervalSec !== undefined && !(Number.isFinite(p.batchIntervalSec) && p.batchIntervalSec > 0)) {
+    throw new RangeError('parámetro requerido y válido: batchIntervalSec');
+  }
+  const batchIntervalSec = p.batchIntervalSec !== undefined
     ? p.batchIntervalSec
     : Math.max(...flows.map((f) => f.nextInterArrivalSec));
 
@@ -248,6 +264,9 @@ export function pt01_auditEpochLinkability(p) {
     ? binaryEntropyBits(targetErrorProb) + targetErrorProb * Math.log2(Math.max(1, K - 1))
     : 0;
 
+  // Asignación proporcional del presupuesto parcial: cada shard se carga a UN solo flujo.
+  // El método de mayores restos conserva la suma exacta y nunca supera el déficit de un flujo.
+  let chaffAllocation = flows.map(() => 0);
   let chaffInjectedShards = 0;
   let gate = 'ZERO_CHAFF_HIGH_CROWD_ENTROPY';
   let blue = red;
@@ -260,10 +279,27 @@ export function pt01_auditEpochLinkability(p) {
   if (!alreadyUnlinkable) {
     const affordable = Math.min(maxAffordableChaff, rawChaffNeeded);
     chaffInjectedShards = affordable;
+    if (affordable > 0 && rawChaffNeeded > 0) {
+      const deficits = flows.map((f) => Math.max(0, targetSlotShards - f.nextBurstShards));
+      const exactShares = deficits.map((d) => (affordable * d) / rawChaffNeeded);
+      chaffAllocation = exactShares.map((share, i) => Math.min(Math.floor(share), deficits[i]));
+      let remainder = affordable - chaffAllocation.reduce((sum, n) => sum + n, 0);
+      const priority = exactShares.map((share, i) => ({ i, fraction: share - Math.floor(share), deficit: deficits[i] }))
+        .filter((x) => chaffAllocation[x.i] < x.deficit)
+        .sort((a, b) => b.fraction - a.fraction || a.i - b.i);
+      for (const item of priority) {
+        if (remainder <= 0) break;
+        chaffAllocation[item.i]++;
+        remainder--;
+      }
+      if (remainder !== 0 || chaffAllocation.reduce((sum, n) => sum + n, 0) !== affordable) {
+        throw new Error('PT01 chaff allocation invariant violated');
+      }
+    }
     // El chaff iguala tamaños. Solo si además se libera en lote síncrono se igualan los tiempos.
-    const postFlows = flows.map((f) => ({
+    const postFlows = flows.map((f, i) => ({
       ...f,
-      nextBurstShards: affordable >= rawChaffNeeded ? targetSlotShards : f.nextBurstShards + affordable,
+      nextBurstShards: f.nextBurstShards + chaffAllocation[i],
       nextInterArrivalSec: synchronousEpochRelease && affordable >= rawChaffNeeded ? batchIntervalSec : f.nextInterArrivalSec,
     }));
     blue = solveBipartiteAssignment(epochLinkScoreMatrix(postFlows));
@@ -312,6 +348,12 @@ export function pt01_auditEpochLinkability(p) {
     leakedBitsBefore,
     leakedBitsAfter,
     chaffInjectedShards,
+    chaffAllocation: flows.map((f, i) => ({
+      flowId: f.id,
+      addedShards: chaffAllocation[i],
+      resultingBurstShards: f.nextBurstShards + chaffAllocation[i],
+      remainingDeficitShards: Math.max(0, targetSlotShards - f.nextBurstShards - chaffAllocation[i]),
+    })),
     chaffEnergyUsedJ: +(chaffInjectedShards * chaffCostJ).toFixed(3),
     synchronousEpochRelease,
     batchIntervalSec,
@@ -907,10 +949,13 @@ function solveLinearSystem(A, b) {
  * Exacto para matrices m×d con m,d ≤ 8 (suficiente para validar Hedge). No usa el bucle Hedge.
  */
 export function solveZeroSumLP(matrix) {
+  if (!Array.isArray(matrix)) throw new TypeError('matriz m×d requerida');
   const m = matrix.length;
   if (!m || matrix.some((r) => !Array.isArray(r))) throw new TypeError('matriz m×d requerida');
   const d = matrix[0].length;
   if (!d || matrix.some((r) => r.length !== d)) throw new TypeError('matriz rectangular requerida');
+  // La enumeración de soportes es exponencial. El límite es parte del contrato, no una optimización opcional.
+  if (m > 8 || d > 8) throw new RangeError('LP_SUPPORT_ENUMERATION_LIMIT: dimensiones máximas 8×8');
   for (const row of matrix) for (const v of row) if (!Number.isFinite(v)) throw new RangeError('pagos finitos requeridos');
 
   let bestRow = { value: -Infinity, x: null, support: null, tightCols: null };
@@ -964,11 +1009,13 @@ export function solveZeroSumLP(matrix) {
     }
   }
   if (!bestRow.x || !bestCol.y) throw new Error('LP sin solución factible');
+  const lpGap = Math.abs(bestCol.value - bestRow.value);
+  if (lpGap > 1e-5) throw new Error(`LP_DUALITY_MISMATCH: gap=${lpGap}`);
   return {
     method: 'SUPPORT_ENUMERATION_LP',
     rowValue: +bestRow.value.toFixed(6),
     colValue: +bestCol.value.toFixed(6),
-    dualityGap: +Math.max(0, bestRow.value - bestCol.value).toFixed(6),
+    dualityGap: +lpGap.toFixed(6),
     rowStrategy: bestRow.x.map((v, i) => ({ row: bestRow.support[i], weight: +v.toFixed(6) })),
     colStrategy: bestCol.y.map((v, j) => ({ col: bestCol.support[j], weight: +v.toFixed(6) })),
   };
@@ -984,7 +1031,19 @@ export function solveZeroSumLP(matrix) {
  * con un solucionador LP independiente por enumeración de soportes.
  */
 export function pt05_solveAdversarialBearerGame(p) {
-  const rawBearers = req(p?.bearers, 'bearers', (v) => Array.isArray(v) && v.length >= 2);
+  const rawBearers = req(p?.bearers, 'bearers', (v) => {
+    if (!Array.isArray(v) || v.length < 2) return false;
+    const seenIds = new Set();
+    return v.every((b) => {
+      if (!b || typeof b !== 'object') return false;
+      if (typeof b.id !== 'string' || !b.id.trim() || seenIds.has(b.id)) return false;
+      seenIds.add(b.id);
+      return typeof b.failureDomain === 'string' && b.failureDomain.trim().length > 0
+        && Number.isFinite(b.baseSuccessProb) && b.baseSuccessProb >= 0 && b.baseSuccessProb <= 1
+        && Number.isFinite(b.energyJ) && b.energyJ >= 0
+        && typeof b.verifiedEvidence === 'boolean';
+    });
+  });
   const jamDrop = req(p.jammerDomainDegradation, 'jammerDomainDegradation', (v) => Number.isFinite(v) && v >= 0 && v <= 1);
   const rounds = p.rounds ?? 300;
   if (!Number.isInteger(rounds) || rounds < 1 || rounds > 100_000) throw new RangeError('rounds entero en [1, 100000]');
@@ -1003,6 +1062,7 @@ export function pt05_solveAdversarialBearerGame(p) {
   const domains = [...new Set(bearers.map((b) => b.failureDomain))];
   const m = bearers.length;
   const d = domains.length;
+  if (m > 8 || d > 8) throw new RangeError('PT05_LP_SUPPORT_ENUMERATION_LIMIT: máximo 8 portadores y 8 dominios verificados');
   const M = bearers.map((b) => domains.map((dom) => (b.failureDomain === dom ? b.baseSuccessProb * (1 - jamDrop) : b.baseSuccessProb)));
 
   let detIdx = 0;
