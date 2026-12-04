@@ -39,7 +39,7 @@
 | Agotamiento de memoria/CPU en parser | Parser hostil o bucle infinito | Worker con timeout y límites | Test P0 | Worker no es frontera de seguridad nativa |
 | Corrupción del almacén | Fila alterada o escritura truncada | Sellos SHA-256 por fila, WAL, rollback | Test P0 | Un atacante con escritura directa puede recalcular sellos |
 | Cuota de almacenamiento | Inundación de mensajes | `maxStorageBytes`, cuota por destinatario/IP en relé | Tests de relé y DTN | Ajuste operativo pendiente |
-| Framing cross-origin del Ojo | iframe desde otro origen | `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'` | `senda-eye-embed-browser-smoke.mjs` + evidencia Chromium | Despliegue en Vercel no verificado |
+| Framing cross-origin del Ojo | iframe desde otro origen | `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'` | `senda-eye-embed-browser-smoke.mjs` + evidencia Chromium | Despliegue HTTP verificado el 2026-12-04; falta validación en móviles físicos |
 | Campaña coordinada de reportes | Textos casi iguales desde claves distintas | `detectCoordination` (MinHash/LSH) + anomalía para revisión | `anomaly-intelligence.test.mjs` | Umbrales decididos por comité; no bloqueo automático |
 
 ## Propiedades de seguridad que NO se afirman

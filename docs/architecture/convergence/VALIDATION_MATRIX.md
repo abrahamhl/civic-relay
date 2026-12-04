@@ -17,7 +17,7 @@ Leyenda: S = sí, P = parcial, N = no, — = no aplica.
 | SendaBundle / CBOR / COSE | S | S | N | — | N | N | 3 |
 | Sandbox OSINT Worker | S | S | P | N | N | N | 3 |
 | Device Assist Guard | S | S | N (simulación) | N | N | N | 3 |
-| Ojo same-origin (repo) | S | S | S (Chromium loopback) | N | N | N (despliegue pendiente) | 4 |
+| Ojo same-origin (repo) | S | S | S (Chromium loopback + HTTP producción) | N | N | N (móvil físico pendiente) | 4 |
 | Coordinación y recomendaciones | P | P | N | — | N | N | 2 |
 | Enrutamiento adaptativo contextual | P | P | N | — | N | N | 3 |
 | Validación de campo | N | N | N | N | N | N | 1 |
@@ -45,6 +45,7 @@ Leyenda: S = sí, P = parcial, N = no, — = no aplica.
 | SendaBundle/CBOR/COSE | `packages/senda/tests/crypto-base.test.mjs`, `packages/senda/tests/senda-bundle.test.mjs` |
 | Ojo same-origin | `evidence/browser-release/senda-eye-embed-browser.json` y capturas |
 | Producción pre-fix | `evidence/web/production-headers-2026-12-04.json` |
+| Producción post-fix | `evidence/web/production-headers-2026-12-04-post-fix.json` |
 
 ## 4. TRL por subsistema
 

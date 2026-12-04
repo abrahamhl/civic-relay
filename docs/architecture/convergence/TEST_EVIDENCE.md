@@ -52,7 +52,8 @@ node scripts/claims-lint.mjs
 - `evidence/convergence/anomaly-correlation-2026-12-04.json`
 - `evidence/e2e/transport-dtn-2026-12-04.json`
 - `evidence/browser-release/senda-eye-embed-browser.json`
-- `evidence/web/production-headers-2026-12-04.json`
+- `evidence/web/production-headers-2026-12-04.json` (pre-fix)
+- `evidence/web/production-headers-2026-12-04-post-fix.json` (post-fix verificado)
 
 ## 4. Qué demuestra cada artefacto
 
@@ -62,6 +63,7 @@ node scripts/claims-lint.mjs
 | `transport-dtn-2026-12-04.json` | Ciclo A→relé→B con SQLite WAL en loopback | Radio, campo, hardware |
 | `senda-eye-embed-browser.json` | Renderizado same-origin y bloqueo cross-origin en Chromium | Despliegue en Vercel |
 | `production-headers-2026-12-04.json` | Cabeceras reales de producción antes del fix | Que el fix esté desplegado |
+| `production-headers-2026-12-04-post-fix.json` | Cabeceras reales de producción después del fix | Renderizado en móvil físico |
 
 ## 5. Pendiente de ejecutar en CI
 
