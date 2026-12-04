@@ -126,6 +126,10 @@ export * from './dtn-durable-store.mjs';
 export * from './osint-worker-sandbox.mjs';
 export * from './device-assist-guard.mjs';
 
+// Tejido universal: modelo de capacidades + pasarelas heterogéneas + planificador multi-segmento.
+export * from './capability-model.mjs';
+export * from './gateway-fabric.mjs';
+
 
 // Convergencia 2026-12-04: contrato de eventos, confianza/evidencia y anomalías cruzadas.
 export {
