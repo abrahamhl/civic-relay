@@ -121,6 +121,15 @@ Conclusión: **el fallo del iframe sigue presente en producción** en el momento
 
 La corrección mantiene el bloqueo cross-origin: las superficies operativas estrictas conservan `frame-ancestors 'none'` y solo el origen propio puede enmarcar el Ojo. La prueba de regresión añadida comprueba `SAMEORIGIN`, `frame-ancestors 'self'`, la reescritura de `/senda/ojo`, el iframe del inicio y el canvas del Ojo.
 
+Además, la PR #164 añade una prueba **en Chromium real** que sirve el export estático con las cabeceras reales de `vercel.json` y demuestra:
+
+- iframe same-origin cargado con canvas de 338×277 px (móvil 390×844) y 750×615 px (escritorio 1440×900);
+- 47 498 y 220 846 píxeles no-fondo respectivamente;
+- cero `console.error` y cero `pageerror`;
+- bloqueo efectivo de un iframe cross-origin (otro puerto).
+
+Evidencia: `evidence/browser-release/senda-eye-embed-browser.json` y capturas `senda-eye-embed-*.png`. Sigue sin ser una prueba del despliegue en Vercel ni de un móvil físico.
+
 ---
 
 ## 7. Capacidades: estado honesto
@@ -174,8 +183,20 @@ Límites que no se ocultan:
 
 ## 11. Estado final
 
-- `master` = `0045949a6f758b0145891c9b66cec9436e2af22a`.
-- PR #159, #160 y #161 fusionadas mediante #162.
+- SHA de código verificado antes de este documento: `46fb229bfa648e54d352d4c65874cb98beba0551`.
+- PR #159, #160 y #161 fusionadas mediante #162; PR #163 (arnés E2E + documentación) y PR #164 (regresión Chromium del Ojo) fusionadas después.
 - PR #150 sigue abierta y sin fusionar.
-- CI del commit de integración: verde.
+- CI de los commits de integración: verde.
 - Evidencia E2E: `evidence/e2e/transport-dtn-2026-12-04.json`.
+- Evidencia web de producción pre-fix: `evidence/web/production-headers-2026-12-04.json`.
+- Evidencia Chromium del Ojo: `evidence/browser-release/senda-eye-embed-browser.json`.
+
+## 12. Anexo · secuencia de PRs de esta sesión
+
+| PR | Contenido | Estado |
+|---|---|---|
+| #162 | Integración combinada de #159 + #160 + #161 | Fusionada (`0045949a`) |
+| #163 | Arnés E2E loopback, evidencia y documentación de integración | Fusionada (`066346bc`) |
+| #164 | Regresión real en Chromium del Ojo same-origin y bloqueo cross-origin | Fusionada (`46fb229b`) |
+
+El fallo de producción del Ojo sigue siendo un asunto de **despliegue**, no de código: mientras Vercel no publique el nuevo `master`, las cabeceras medidas seguirán siendo las antiguas.
