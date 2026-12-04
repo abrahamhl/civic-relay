@@ -11,14 +11,14 @@ test('SENDA Eye is allowed to render inside the investor site without allowing c
   const xFrame = globalHeaders.find(header => header.key === 'X-Frame-Options')?.value;
   const csp = globalHeaders.find(header => header.key === 'Content-Security-Policy')?.value ?? '';
   assert.equal(xFrame, 'SAMEORIGIN', 'same-origin iframe must not be blocked by X-Frame-Options');
-  assert.match(csp, /(?:^|;\\s*)frame-ancestors 'self'(?:;|$)/, 'CSP must allow only same-origin framing');
+  assert.match(csp, /(?:^|;\s*)frame-ancestors 'self'(?:;|$)/, 'CSP must allow only same-origin framing');
   const eyeRewrite = config.rewrites.find(rule => rule.source.includes('ojo'));
   assert.ok(eyeRewrite, 'the /senda/ojo route must resolve to its static page');
   assert.equal(eyeRewrite.destination, '/senda/:page.html');
   const home = readFileSync(resolve(root, 'investor-next/app/senda-home.tsx'), 'utf8');
   assert.ok(home.includes('/senda/ojo?embed=1'), 'investor page must embed the SENDA Eye route');
   const eye = readFileSync(resolve(root, 'investor-next/public/senda/ojo.html'), 'utf8');
-  assert.match(eye, /body\\.embed/);
+  assert.match(eye, /body\.embed/);
   assert.match(eye, /<canvas id="g"/);
 });
 
@@ -27,6 +27,6 @@ test('same-origin framing policy remains restrictive against external websites',
   const csp = config.headers.find(rule => rule.source === '/(.*)').headers
     .find(header => header.key === 'Content-Security-Policy').value;
   assert.match(csp, /frame-ancestors 'self'/);
-  assert.doesNotMatch(csp, /frame-ancestors \\*/);
+  assert.doesNotMatch(csp, /frame-ancestors \*/);
   assert.doesNotMatch(csp, /frame-ancestors https?:/);
 });
