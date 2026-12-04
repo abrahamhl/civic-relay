@@ -121,3 +121,8 @@ export { createHazardNotice, signHazardNotice, verifyHazardNotice, describeHazar
 export * from './purple-team-propagation.mjs';
 export * from './master-tree.mjs';
 export * from './adaptive-router.mjs';
+export * from './hop-authenticated-bundle.mjs';
+export * from './dtn-durable-store.mjs';
+export * from './osint-worker-sandbox.mjs';
+export * from './device-assist-guard.mjs';
+
