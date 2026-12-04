@@ -43,6 +43,26 @@ test('PT01: estimación heurística honesta (no garantía 1/K) y fuga residual s
   });
   assert.equal(capped.gate, 'PARTIAL_CHAFF_ENERGY_CAPPED');
   assert.equal(capped.chaffInjectedShards, 3);
+  assert.deepEqual(capped.chaffAllocation.map((x) => x.addedShards), [3, 0]);
+  assert.equal(capped.chaffAllocation.reduce((sum, x) => sum + x.addedShards, 0), capped.chaffInjectedShards);
+  assert.ok(capped.chaffAllocation.every((x) => x.addedShards <= x.remainingDeficitShards + x.addedShards));
+
+  // Presupuesto parcial: los shards añadidos se distribuyen, no se replican en cada flujo.
+  for (const budget of [0, 1, 2.4, 5, 10, 15]) {
+    const out = pt01_auditEpochLinkability({
+      flows: [
+        { id: 'a', ratePerMin: 6, burstShards: 2, nextInterArrivalSec: 9, nextBurstShards: 2 },
+        { id: 'b', ratePerMin: 1, burstShards: 10, nextInterArrivalSec: 58, nextBurstShards: 10 },
+        { id: 'c', ratePerMin: 2, burstShards: 5, nextInterArrivalSec: 30, nextBurstShards: 5 },
+        { id: 'd', ratePerMin: 3, burstShards: 8, nextInterArrivalSec: 20, nextBurstShards: 8 },
+      ],
+      maxLinkRisk: 0.9, chaffCostJPerShard: 1, availableChaffBudgetJ: budget,
+    });
+    const deficits = [8, 0, 5, 2];
+    assert.equal(out.chaffAllocation.reduce((sum, x) => sum + x.addedShards, 0), out.chaffInjectedShards);
+    assert.ok(out.chaffAllocation.every((x, i) => x.addedShards >= 0 && x.addedShards <= deficits[i]));
+    assert.ok(out.chaffEnergyUsedJ <= budget + 1e-9);
+  }
 
   const crowdUniform = pt01_auditEpochLinkability({
     flows: [
