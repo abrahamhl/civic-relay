@@ -287,6 +287,37 @@ test('PT05: el enumerador LP rechaza dimensiones fuera de su contrato y entradas
     ],
     jammerDomainDegradation: 0.5,
   }), /bearers/);
+  assert.throws(() => pt05_solveAdversarialBearerGame({
+    bearers: [
+      { id: 'DUP', baseSuccessProb: 0.8, failureDomain: 'D1', energyJ: 1, verifiedEvidence: true },
+      { id: 'DUP', baseSuccessProb: 0.7, failureDomain: 'D2', energyJ: 1, verifiedEvidence: true },
+    ],
+    jammerDomainDegradation: 0.5,
+  }), /bearers/);
+  assert.throws(() => pt01_auditEpochLinkability({
+    flows: [
+      { id: 'f-a', ratePerMin: 1, burstShards: 2, nextInterArrivalSec: 10, nextBurstShards: 2 },
+      { id: 'f-b', ratePerMin: 2, burstShards: 4, nextInterArrivalSec: 20, nextBurstShards: 4 },
+    ],
+    maxLinkRisk: 0.5, chaffCostJPerShard: 1, availableChaffBudgetJ: 5, batchIntervalSec: 0,
+  }), /batchIntervalSec/);
+
+  const fullBudget = pt01_auditEpochLinkability({
+    flows: [
+      { id: 'f-a', ratePerMin: 1, burstShards: 2, nextInterArrivalSec: 10, nextBurstShards: 2 },
+      { id: 'f-b', ratePerMin: 2, burstShards: 6, nextInterArrivalSec: 20, nextBurstShards: 6 },
+      { id: 'f-c', ratePerMin: 3, burstShards: 4, nextInterArrivalSec: 15, nextBurstShards: 4 },
+    ],
+    maxLinkRisk: 0.4, chaffCostJPerShard: 0.5, availableChaffBudgetJ: 20,
+  });
+  assert.equal(fullBudget.chaffInjectedShards, 6);
+  assert.ok(fullBudget.chaffAllocation.every((x) => x.resultingBurstShards === 6 && x.remainingDeficitShards === 0));
+
+  for (const M of [[[0.5]], [[0, 0], [0, 0]], [[0.9, 0.9], [0.1, 0.1]], [[0.7, 0.3], [0.7, 0.3]]]) {
+    const lp = solveZeroSumLP(M);
+    assert.equal(lp.dualityGap, 0);
+    assert.equal(lp.rowValue, lp.colValue);
+  }
   const nine = Array.from({ length: 9 }, (_, i) => ({
     id: `N${i}`, baseSuccessProb: 0.8, failureDomain: `D${i}`, energyJ: 1, verifiedEvidence: true,
   }));

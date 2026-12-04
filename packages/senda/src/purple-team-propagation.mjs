@@ -230,7 +230,10 @@ export function pt01_auditEpochLinkability(p) {
   const chaffCostJ = req(p.chaffCostJPerShard, 'chaffCostJPerShard', (v) => Number.isFinite(v) && v > 0);
   const budgetJ = req(p.availableChaffBudgetJ, 'availableChaffBudgetJ', (v) => Number.isFinite(v) && v >= 0);
   const synchronousEpochRelease = p.synchronousEpochRelease !== false;
-  const batchIntervalSec = Number.isFinite(p.batchIntervalSec)
+  if (p.batchIntervalSec !== undefined && !(Number.isFinite(p.batchIntervalSec) && p.batchIntervalSec > 0)) {
+    throw new RangeError('parámetro requerido y válido: batchIntervalSec');
+  }
+  const batchIntervalSec = p.batchIntervalSec !== undefined
     ? p.batchIntervalSec
     : Math.max(...flows.map((f) => f.nextInterArrivalSec));
 
@@ -1006,11 +1009,13 @@ export function solveZeroSumLP(matrix) {
     }
   }
   if (!bestRow.x || !bestCol.y) throw new Error('LP sin solución factible');
+  const lpGap = Math.abs(bestCol.value - bestRow.value);
+  if (lpGap > 1e-5) throw new Error(`LP_DUALITY_MISMATCH: gap=${lpGap}`);
   return {
     method: 'SUPPORT_ENUMERATION_LP',
     rowValue: +bestRow.value.toFixed(6),
     colValue: +bestCol.value.toFixed(6),
-    dualityGap: +Math.max(0, bestRow.value - bestCol.value).toFixed(6),
+    dualityGap: +lpGap.toFixed(6),
     rowStrategy: bestRow.x.map((v, i) => ({ row: bestRow.support[i], weight: +v.toFixed(6) })),
     colStrategy: bestCol.y.map((v, j) => ({ col: bestCol.support[j], weight: +v.toFixed(6) })),
   };
@@ -1026,13 +1031,19 @@ export function solveZeroSumLP(matrix) {
  * con un solucionador LP independiente por enumeración de soportes.
  */
 export function pt05_solveAdversarialBearerGame(p) {
-  const rawBearers = req(p?.bearers, 'bearers', (v) => Array.isArray(v) && v.length >= 2
-    && v.every((b) => b && typeof b === 'object'
-      && typeof b.id === 'string' && b.id.length > 0
-      && typeof b.failureDomain === 'string' && b.failureDomain.length > 0
-      && Number.isFinite(b.baseSuccessProb) && b.baseSuccessProb >= 0 && b.baseSuccessProb <= 1
-      && Number.isFinite(b.energyJ) && b.energyJ >= 0
-      && typeof b.verifiedEvidence === 'boolean'));
+  const rawBearers = req(p?.bearers, 'bearers', (v) => {
+    if (!Array.isArray(v) || v.length < 2) return false;
+    const seenIds = new Set();
+    return v.every((b) => {
+      if (!b || typeof b !== 'object') return false;
+      if (typeof b.id !== 'string' || !b.id.trim() || seenIds.has(b.id)) return false;
+      seenIds.add(b.id);
+      return typeof b.failureDomain === 'string' && b.failureDomain.trim().length > 0
+        && Number.isFinite(b.baseSuccessProb) && b.baseSuccessProb >= 0 && b.baseSuccessProb <= 1
+        && Number.isFinite(b.energyJ) && b.energyJ >= 0
+        && typeof b.verifiedEvidence === 'boolean';
+    });
+  });
   const jamDrop = req(p.jammerDomainDegradation, 'jammerDomainDegradation', (v) => Number.isFinite(v) && v >= 0 && v <= 1);
   const rounds = p.rounds ?? 300;
   if (!Number.isInteger(rounds) || rounds < 1 || rounds > 100_000) throw new RangeError('rounds entero en [1, 100000]');
