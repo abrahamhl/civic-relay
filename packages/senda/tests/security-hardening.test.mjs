@@ -32,7 +32,7 @@ test('F6 Seguridad: vercel.json endurece CSP (0 unsafe-eval, 0 CDNs, COOP/CORP y
   assert.doesNotMatch(globalCsp, /unpkg\.com|fonts\.gstatic\.com|\*\.vercel\.app/, 'prohibidos CDNs externos o comodines vercel');
   assert.match(globalCsp, /object-src 'none'/);
   assert.match(globalCsp, /frame-ancestors 'self'/, 'solo se permite framing desde el mismo origen');
-  assert.doesNotMatch(globalCsp, /frame-ancestors\\s+\\*/);
+  assert.doesNotMatch(globalCsp, /frame-ancestors\s+\*/);
 
   const strictBlock = cfg.headers.find((h) => h.source.includes('copiloto') && h.source.includes('reportar') && h.source.includes('personas'));
   assert.ok(strictBlock, 'debe existir bloque de CSP estricta para las superficies operativas modernas');
