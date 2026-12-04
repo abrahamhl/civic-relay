@@ -1,5 +1,32 @@
 # Changelog
 
+## SENDA · 04-12-2026 (V) · Tejido universal: capacidades, pasarelas heterogéneas y propagación multi-segmento verificada
+
+**Entrada (fundador):** investigar y construir una infraestructura de propagación universal, no una app; depurar, demostrar con evidencia que funciona y actualizar la web para usuarios sin idea de tecnología, en detalle y en síntesis.
+
+**Procesamiento:**
+- `capability-model.mjs`: descriptor `senda.capability/v1` para teléfonos, brokers, routers, pasarelas LoRa, satélites y nodos de cómputo; roles derivados, huella BLAKE2b determinista, búsqueda de transformaciones y negociación de un salto.
+- `gateway-fabric.mjs`: registro de capacidades, descubrimiento de pasarelas que pueden **avanzar** el objeto (no por proximidad) y `planPropagation()` multi-segmento con cambio de protocolo (HTTP → MQTT → LoRa), restricciones duras y explicación.
+- Evidencia fail-closed reutilizando `route-class.mjs`: un enlace simulado, caducado o sin prueba no se anuncia como real. Probabilidad de serie por dominios correlacionados; si falta un dato, `null`.
+- Banco reproducible `benchmark-propagation-fabric.mjs`: 120 escenarios sintéticos (60 cadenas, 60 aleatorios), semilla 20261204, todo etiquetado `SIMULATION`.
+- 20 documentos integrados en `docs/research/universal-propagation/`, no veinte ideas sueltas.
+- Página viva `/senda/tejido` (ES) que ejecuta el planificador real en el navegador, con controles de evidencia, pérdida, simulación, cifrado y plazo; enlace desde la portada y la app, reescritura de Vercel y precaché del service worker.
+
+**Depuración de los 3 fallos de la suite:**
+- 2 fallos eran de entorno: Node 20 no incluye `node:sqlite`; con Node 22.23.5 pasan.
+- 1 fallo era la copia web desincronizada; se corrigió con `sync-web.mjs` y se regeneró `fichas.json`.
+
+**Validación real:**
+- Núcleo con Node 22.23.5: **1.683 pasan, 0 fallan, 2 omitidas**; 14 pruebas nuevas de capacidades/tejido.
+- `investor-next`: **200/200**.
+- Type-check del núcleo: 0 errores.
+- QA oficial de `/senda/tejido` con Playwright/Chromium en móvil y escritorio: HTTP 200, 0 errores de consola/página, 0 respuestas 4xx, 0 desborde, 0 objetivos <40 px, 0 imágenes sin `alt`, 0 violaciones axe serious/critical.
+- Evidencia: `evidence/web/tejido-qa-2026-12-04.json`, `audit/site-qa/site-qa-2026-12-04-tejido.md`, `evidence/universal-fabric/propagation-benchmark-2026-12-04.json`.
+
+**Resultado del banco (SIMULACIÓN, no campo):** en cadenas sintéticas, multi-segmento alcanza 0,7667 frente a 0,4667 de una sola pasarela; la puerta de evidencia baja de 0,9333 a 0,7667. En grafos aleatorios no mejora la alcanzabilidad con este generador. Se publica tal cual.
+
+**Límites:** no hay validación física de radio, satélite, NAT ni operadores; no hay interop certificada con MQTT/CAP; no se afirma novedad matemática ni superioridad frente a sistemas externos. La novedad es la integración ejecutable, la separación evidencia/modelo y el plan explicable, no los algoritmos base. — Firma: opencode (DeepSeek Flash), con reglas de verdad de `CLAUDE.md`.
+
 ## SENDA · 02-12-2026 (IV) · Investigación de frontera para un comité: cinco capacidades y dictamen analítico normalizado
 
 **Entrada (fundador):** investigación en OSINT, telecomunicaciones, ciberseguridad e IA de frontera aplicable al censo y al alcance de SENDA, con el rigor de un comité interno del máximo nivel; los límites los pone un comité certificado; calidad sin defectos.
