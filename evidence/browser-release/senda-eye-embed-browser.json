@@ -1,0 +1,44 @@
+{
+  "schema": "senda.eye-embed-browser/v1",
+  "basis": "REAL_CHROMIUM_LOOPBACK_WITH_VERCEL_HEADERS",
+  "notDeploymentTest": true,
+  "notPhysicalDevice": true,
+  "headers": {
+    "xFrameOptions": "SAMEORIGIN",
+    "cspFrameAncestors": "'self'"
+  },
+  "viewports": [
+    {
+      "name": "movil",
+      "width": 390,
+      "height": 844,
+      "canvas": {
+        "width": 338,
+        "height": 277,
+        "nonBackground": 47498
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "evidence/browser-release/senda-eye-embed-movil.png"
+    },
+    {
+      "name": "escritorio",
+      "width": 1440,
+      "height": 900,
+      "canvas": {
+        "width": 750,
+        "height": 615,
+        "nonBackground": 220846
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "evidence/browser-release/senda-eye-embed-escritorio.png"
+    }
+  ],
+  "crossOriginBlocked": true,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "crossOriginScreenshot": "evidence/browser-release/senda-eye-embed-cross-origin-blocked.png",
+  "finishedAt": "2026-12-04T18:38:00.571Z",
+  "allPassed": true
+}
