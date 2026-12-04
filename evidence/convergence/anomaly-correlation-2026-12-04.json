@@ -1,0 +1,111 @@
+{
+  "schema": "senda.convergence-demo/v1",
+  "basis": "SOFTWARE_INTEGRATION_EVENT_FABRIC",
+  "notFieldTest": true,
+  "notHardwareValidated": true,
+  "at": "2026-12-04T19:16:55.695Z",
+  "transportVerification": {
+    "ok": false,
+    "reason": "BAD_SHARD_MERKLE_PROOF"
+  },
+  "anomaly": {
+    "kind": "MERKLE_MISMATCH",
+    "severity": 1,
+    "sourceId": "device-A"
+  },
+  "operatorSummary": {
+    "headline": "1 anomalía(s) de comunicaciones · 1 fuente(s) afectada(s) · 1 incidente(s) contestado(s) · 2 observación(es) preservada(s)",
+    "affectedSources": [
+      "device-A"
+    ],
+    "contestedIncidents": [
+      {
+        "incidentId": "DEMO-INC-1",
+        "status": "CONTESTED",
+        "versions": 2
+      }
+    ],
+    "preservedObservations": 2,
+    "flags": [
+      "SOURCE_ANOMALY",
+      "CONTESTED_OBSERVATIONS"
+    ],
+    "recommendedAction": "Revisar la integridad de las fuentes afectadas y exigir corroboración independiente. No borrar observaciones ni resolver la contradicción automáticamente.",
+    "authorityRequired": true,
+    "uncertainty": "Una anomalía de transporte no demuestra que la observación sea falsa; una firma válida no demuestra que el incidente sea real."
+  },
+  "observations": [
+    {
+      "sourceId": "device-A",
+      "claimedStatus": "FLOODED",
+      "eventId": "f6bbd0aded3fc5bc949ceec6377363e54ecb6aabea711fb413aeb0c4b96edf14",
+      "status": "CONTESTED",
+      "integrity": "UNVERIFIED",
+      "authenticity": "UNKNOWN",
+      "confidence": "LOW",
+      "flags": [
+        "CONTESTED",
+        "SOURCE_ANOMALY"
+      ],
+      "summary": "Integridad UNVERIFIED · autenticidad UNKNOWN · fuente B2 · 1 raíz(es) independiente(s) · 1 contradicción(es) · confianza factual LOW · anomalías: MERKLE_MISMATCH"
+    },
+    {
+      "sourceId": "device-B",
+      "claimedStatus": "CLEAR",
+      "eventId": "bfa5823ff72fecbd6fb0bbcaaa1614a7c3b3ad423e7cd3700ae01a19e7e60aa5",
+      "status": "CONTESTED",
+      "integrity": "UNVERIFIED",
+      "authenticity": "UNKNOWN",
+      "confidence": "LOW",
+      "flags": [
+        "CONTESTED"
+      ],
+      "summary": "Integridad UNVERIFIED · autenticidad UNKNOWN · fuente B2 · 1 raíz(es) independiente(s) · 1 contradicción(es) · confianza factual LOW"
+    }
+  ],
+  "incidents": [
+    {
+      "incidentId": "DEMO-INC-1",
+      "subject": "DEMO-INC-1",
+      "predicate": "INCIDENT_STATUS",
+      "status": "CONTESTED",
+      "versions": [
+        {
+          "object": "FLOODED",
+          "independentRoots": 1,
+          "minimalJustification": [
+            "f6bbd0aded3fc5bc949ceec6377363e54ecb6aabea711fb413aeb0c4b96edf14"
+          ],
+          "observations": 1,
+          "roots": [
+            "device-A"
+          ]
+        },
+        {
+          "object": "CLEAR",
+          "independentRoots": 1,
+          "minimalJustification": [
+            "bfa5823ff72fecbd6fb0bbcaaa1614a7c3b3ad423e7cd3700ae01a19e7e60aa5"
+          ],
+          "observations": 1,
+          "roots": [
+            "device-B"
+          ]
+        }
+      ],
+      "committeeReview": [
+        "Número de raíces independientes para dar por confirmado",
+        "Qué predicados son funcionales (un solo valor verdadero)"
+      ]
+    }
+  ],
+  "anomalyEvents": [
+    {
+      "eventId": "250c2d2e4f934c6ac1f0046fac7345a7ef70c7434e44d0a3753ebaa124516a27",
+      "kind": "MERKLE_MISMATCH",
+      "severity": 1,
+      "sourceId": "device-A",
+      "integrity": "SHA-256"
+    }
+  ]
+}

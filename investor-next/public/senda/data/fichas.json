@@ -526,9 +526,10 @@
       "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/senda-bundle.test.mjs"
      ],
-     "tests": 62
+     "tests": 70
     },
     {
      "module": "evidence-contract",
@@ -789,13 +790,14 @@
      "bases": [],
      "testFiles": [
       "senda-relay/relay.test.mjs",
+      "senda/anomaly-intelligence.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/echo-gateway.test.mjs",
       "senda/p0-hop-dtn-sandbox-assist.test.mjs",
       "senda/svbe.test.mjs",
       "senda/sync-and-server.test.mjs"
      ],
-     "tests": 28
+     "tests": 34
     },
     {
      "module": "blackbox",
@@ -1369,13 +1371,14 @@
      "bases": [],
      "testFiles": [
       "senda-relay/relay.test.mjs",
+      "senda/anomaly-intelligence.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/echo-gateway.test.mjs",
       "senda/p0-hop-dtn-sandbox-assist.test.mjs",
       "senda/svbe.test.mjs",
       "senda/sync-and-server.test.mjs"
      ],
-     "tests": 28
+     "tests": 34
     },
     {
      "module": "cits-denm",
@@ -1551,13 +1554,14 @@
      "bases": [],
      "testFiles": [
       "senda-relay/relay.test.mjs",
+      "senda/anomaly-intelligence.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/echo-gateway.test.mjs",
       "senda/p0-hop-dtn-sandbox-assist.test.mjs",
       "senda/svbe.test.mjs",
       "senda/sync-and-server.test.mjs"
      ],
-     "tests": 28
+     "tests": 34
     },
     {
      "module": "courier",
@@ -1883,9 +1887,10 @@
       "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/senda-bundle.test.mjs"
      ],
-     "tests": 62
+     "tests": 70
     },
     {
      "module": "flood-watch",
@@ -2232,13 +2237,14 @@
      "bases": [],
      "testFiles": [
       "senda-relay/relay.test.mjs",
+      "senda/anomaly-intelligence.test.mjs",
       "senda/dtn-hardening.test.mjs",
       "senda/echo-gateway.test.mjs",
       "senda/p0-hop-dtn-sandbox-assist.test.mjs",
       "senda/svbe.test.mjs",
       "senda/sync-and-server.test.mjs"
      ],
-     "tests": 28
+     "tests": 34
     },
     {
      "module": "beacon",
@@ -2355,9 +2361,10 @@
       "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/senda-bundle.test.mjs"
      ],
-     "tests": 62
+     "tests": 70
     },
     {
      "module": "feeds",
@@ -2740,9 +2747,10 @@
       "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/senda-bundle.test.mjs"
      ],
-     "tests": 62
+     "tests": 70
     }
    ]
   },
@@ -3078,9 +3086,10 @@
       "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/senda-bundle.test.mjs"
      ],
-     "tests": 62
+     "tests": 70
     },
     {
      "module": "interop",
@@ -3276,9 +3285,10 @@
       "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/senda-bundle.test.mjs"
      ],
-     "tests": 62
+     "tests": 70
     },
     {
      "module": "geo-offline",
@@ -4309,9 +4319,10 @@
       "senda/erasure-reassembler-hardening.test.mjs",
       "senda/hub-multibearer.test.mjs",
       "senda/multimodal-nexus.test.mjs",
-      "senda/properties-critical.test.mjs"
+      "senda/properties-critical.test.mjs",
+      "senda/senda-bundle.test.mjs"
      ],
-     "tests": 62
+     "tests": 70
     },
     {
      "module": "stranger-gateway",
