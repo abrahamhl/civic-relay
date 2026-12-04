@@ -35,6 +35,21 @@ test('PT01: estimación heurística honesta (no garantía 1/K) y fuga residual s
   assert.equal(timingLeak.gate, 'CHAFF_SIZE_EQUALIZED_BUT_TIMING_LEAK');
   assert.equal(timingLeak.blueLinkPrecisionIsGuarantee, false);
 
+  assert.throws(() => pt01_auditEpochLinkability({
+    flows: [
+      { id: 'fractional-a', ratePerMin: 1, burstShards: 1.5, nextInterArrivalSec: 1, nextBurstShards: 1 },
+      { id: 'fractional-b', ratePerMin: 1, burstShards: 2, nextInterArrivalSec: 2, nextBurstShards: 2 },
+    ],
+    maxLinkRisk: 0.5, chaffCostJPerShard: 1, availableChaffBudgetJ: 1,
+  }), /flows/);
+  assert.throws(() => pt01_auditEpochLinkability({
+    flows: [
+      { id: 'duplicate', ratePerMin: 1, burstShards: 1, nextInterArrivalSec: 1, nextBurstShards: 1 },
+      { id: 'duplicate', ratePerMin: 1, burstShards: 2, nextInterArrivalSec: 2, nextBurstShards: 2 },
+    ],
+    maxLinkRisk: 0.5, chaffCostJPerShard: 1, availableChaffBudgetJ: 1,
+  }), /flows/);
+
   const capped = pt01_auditEpochLinkability({
     flows: [
       { id: 'fam-A', ratePerMin: 6.0, burstShards: 2, nextInterArrivalSec: 9.5, nextBurstShards: 2 },
