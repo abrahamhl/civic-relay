@@ -1,0 +1,33 @@
+{
+  "schema": "senda.web-production-headers/v1",
+  "basis": "MEASURED_HTTP_RESPONSE_HEADERS",
+  "measuredAt": "2026-12-04T18:00:00Z",
+  "tool": "curl -sS -D - -o /dev/null",
+  "host": "https://civic-relay-investor.vercel.app",
+  "deploymentState": "PRE_FIX_OBSERVED",
+  "note": "Cabeceras reales de producción antes de verificar el despliegue de la corrección del Ojo. No se afirma que producción esté corregida.",
+  "responses": [
+    {
+      "path": "/",
+      "status": 200,
+      "xFrameOptions": "DENY",
+      "cspFrameAncestors": "'none'"
+    },
+    {
+      "path": "/senda/ojo?embed=1",
+      "status": 200,
+      "xFrameOptions": "DENY",
+      "cspFrameAncestors": "'none'"
+    },
+    {
+      "path": "/senda/ojo",
+      "status": 200,
+      "xFrameOptions": "DENY",
+      "cspFrameAncestors": "'none'"
+    }
+  ],
+  "expectedAfterFix": {
+    "xFrameOptions": "SAMEORIGIN",
+    "cspFrameAncestors": "'self'"
+  }
+}
