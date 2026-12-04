@@ -44,6 +44,9 @@ jobs:
       - name: Verify opt-in device telemetry and export using real Chromium
         working-directory: investor-next
         run: node scripts/device-field-browser-smoke.mjs
+      - name: Verify SENDA Eye renders in same-origin iframe and is blocked cross-origin
+        working-directory: investor-next
+        run: node scripts/senda-eye-embed-browser-smoke.mjs
       - name: Upload real browser observations (PASS or FAIL)
         if: always()
         uses: actions/upload-artifact@v4
