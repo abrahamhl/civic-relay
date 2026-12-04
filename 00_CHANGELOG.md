@@ -15,6 +15,7 @@
 **Depuración de los 3 fallos de la suite:**
 - 2 fallos eran de entorno: Node 20 no incluye `node:sqlite`; con Node 22.23.5 pasan.
 - 1 fallo era la copia web desincronizada; se corrigió con `sync-web.mjs` y se regeneró `fichas.json`.
+- Al añadir la página, dos pruebas de integración exigieron registrarla en el catálogo/guía y crear `previews/tejido.webp`; corregido y verificado.
 
 **Validación real:**
 - Núcleo con Node 22.23.5: **1.683 pasan, 0 fallan, 2 omitidas**; 14 pruebas nuevas de capacidades/tejido.

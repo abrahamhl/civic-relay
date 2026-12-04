@@ -468,6 +468,11 @@ export const GUIDES = Object.freeze({
     ['Recorre los capítulos de arriba a abajo pulsando cada pieza interactiva.', 'Usa el botón «Guía / Ciencia» arriba para alternar entre explicación llana y ecuaciones MathML.', 'Prueba el módem por sonido y el paso real de la ISS en el capítulo de Sinestesia.'],
     'Cada cálculo es real en el navegador; los escenarios de emergencia son demostraciones educativas.', 'estado'),
 
+  tejido: g('mando', 'core', 'CALCULO', 'El tejido universal: cómo cruza un mensaje',
+    'Explica en lenguaje llano y en modo Ciencia cómo un aviso puede pasar por HTTP, MQTT y LoRa sin que todos los aparatos tengan SENDA. La página ejecuta el planificador real en tu navegador.',
+    ['Deja la configuración por defecto y observa la ruta phone → broker → lora → field.', 'Marca «Exigir transformaciones sin pérdida»: la ruta se rechaza porque MQTT → LoRa puede perder detalle.', 'Marca el tramo LoRa como simulado con la puerta de evidencia activa y después desactívala para ver la diferencia entre modelo y conexión.'],
+    'El plan es un cálculo sobre capacidades declaradas; no es una medición de radio ni de campo. Las probabilidades son de escenario (SIMULATION).', 'red'),
+
   arquitectura: g('mando', 'doc', 'REAL', 'Arquitectura del sistema',
     'Mapa técnico completo desde sensores y radios hasta portadores, núcleo en el teléfono, aplicaciones y salidas estándar.',
     ['Recorre los 6 escenarios animados del flujo de datos.', 'Inspecciona qué módulo de `packages/senda/src` implementa cada capa.', 'Comprueba el estado de madurez de cada interfaz.'],

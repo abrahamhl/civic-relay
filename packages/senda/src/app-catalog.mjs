@@ -69,6 +69,7 @@ const M = [
   ['dron', 'Censo de radio con dron', 'Quién sigue vivo', 'redes', O],
   ['barrido', 'Dron casa por casa', 'Barrido de señales', 'redes', O],
   ['viaje', 'Viaje sin datos', 'Pasarela de un desconocido', 'redes', O],
+  ['tejido', 'El tejido universal', 'Cómo un mensaje cruza HTTP, MQTT y LoRa sin que todos tengan SENDA', 'redes', C],
   ['sentidos', 'Sentidos ampliados', 'Ver lo invisible', 'redes', O],
   ['simulador', 'Simulador 3D', 'Fuego, agua y sismo', 'simular', O],
   ['ciclo', 'El ciclo completo', 'Ver, prevenir, dirigir', 'simular', O],
