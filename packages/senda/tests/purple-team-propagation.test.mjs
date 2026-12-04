@@ -7,6 +7,7 @@ import {
   pt04_auditTombstoneEclipse,
   pt05_solveAdversarialBearerGame,
   runPurpleTeamCampaign,
+  solveZeroSumLP,
 } from '../src/purple-team-propagation.mjs';
 
 const T0 = 1_700_000_000_000;
@@ -258,6 +259,25 @@ test('PT05: Hedge/Multiplicative Weights identificado y comparado con LP indepen
     jammerDomainDegradation: 0.5, observedCorrelatedBurstLoss: true,
   });
   assert.equal(noVer.gate, 'FAIL_CLOSED_NO_VERIFIED_BEARERS');
+});
+
+test('PT05: el enumerador LP rechaza dimensiones fuera de su contrato y entradas de portador inválidas', () => {
+  assert.throws(() => solveZeroSumLP(Array.from({ length: 9 }, () => Array(2).fill(0.5))), /LP_SUPPORT_ENUMERATION_LIMIT/);
+  assert.throws(() => solveZeroSumLP(Array.from({ length: 2 }, () => Array(9).fill(0.5))), /LP_SUPPORT_ENUMERATION_LIMIT/);
+  assert.throws(() => solveZeroSumLP([[0.5, Number.NaN], [0.2, 0.3]]), /pagos finitos requeridos/);
+  assert.throws(() => pt05_solveAdversarialBearerGame({
+    bearers: [
+      { id: 'A', baseSuccessProb: 1.2, failureDomain: 'D1', energyJ: 1, verifiedEvidence: true },
+      { id: 'B', baseSuccessProb: 0.8, failureDomain: 'D2', energyJ: 1, verifiedEvidence: true },
+    ],
+    jammerDomainDegradation: 0.5,
+  }), /bearers/);
+  const nine = Array.from({ length: 9 }, (_, i) => ({
+    id: `N${i}`, baseSuccessProb: 0.8, failureDomain: `D${i}`, energyJ: 1, verifiedEvidence: true,
+  }));
+  assert.throws(() => pt05_solveAdversarialBearerGame({
+    bearers: nine, jammerDomainDegradation: 0.5, observedCorrelatedBurstLoss: true,
+  }), /PT05_LP_SUPPORT_ENUMERATION_LIMIT/);
 });
 
 test('PT05 caso degenerado: todos los portadores iguales; LP y Hedge coinciden', () => {
