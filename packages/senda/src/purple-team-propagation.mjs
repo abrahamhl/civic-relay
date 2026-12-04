@@ -933,10 +933,13 @@ function solveLinearSystem(A, b) {
  * Exacto para matrices m×d con m,d ≤ 8 (suficiente para validar Hedge). No usa el bucle Hedge.
  */
 export function solveZeroSumLP(matrix) {
+  if (!Array.isArray(matrix)) throw new TypeError('matriz m×d requerida');
   const m = matrix.length;
   if (!m || matrix.some((r) => !Array.isArray(r))) throw new TypeError('matriz m×d requerida');
   const d = matrix[0].length;
   if (!d || matrix.some((r) => r.length !== d)) throw new TypeError('matriz rectangular requerida');
+  // La enumeración de soportes es exponencial. El límite es parte del contrato, no una optimización opcional.
+  if (m > 8 || d > 8) throw new RangeError('LP_SUPPORT_ENUMERATION_LIMIT: dimensiones máximas 8×8');
   for (const row of matrix) for (const v of row) if (!Number.isFinite(v)) throw new RangeError('pagos finitos requeridos');
 
   let bestRow = { value: -Infinity, x: null, support: null, tightCols: null };
@@ -1010,7 +1013,13 @@ export function solveZeroSumLP(matrix) {
  * con un solucionador LP independiente por enumeración de soportes.
  */
 export function pt05_solveAdversarialBearerGame(p) {
-  const rawBearers = req(p?.bearers, 'bearers', (v) => Array.isArray(v) && v.length >= 2);
+  const rawBearers = req(p?.bearers, 'bearers', (v) => Array.isArray(v) && v.length >= 2
+    && v.every((b) => b && typeof b === 'object'
+      && typeof b.id === 'string' && b.id.length > 0
+      && typeof b.failureDomain === 'string' && b.failureDomain.length > 0
+      && Number.isFinite(b.baseSuccessProb) && b.baseSuccessProb >= 0 && b.baseSuccessProb <= 1
+      && Number.isFinite(b.energyJ) && b.energyJ >= 0
+      && typeof b.verifiedEvidence === 'boolean'));
   const jamDrop = req(p.jammerDomainDegradation, 'jammerDomainDegradation', (v) => Number.isFinite(v) && v >= 0 && v <= 1);
   const rounds = p.rounds ?? 300;
   if (!Number.isInteger(rounds) || rounds < 1 || rounds > 100_000) throw new RangeError('rounds entero en [1, 100000]');
@@ -1029,6 +1038,7 @@ export function pt05_solveAdversarialBearerGame(p) {
   const domains = [...new Set(bearers.map((b) => b.failureDomain))];
   const m = bearers.length;
   const d = domains.length;
+  if (m > 8 || d > 8) throw new RangeError('PT05_LP_SUPPORT_ENUMERATION_LIMIT: máximo 8 portadores y 8 dominios verificados');
   const M = bearers.map((b) => domains.map((dom) => (b.failureDomain === dom ? b.baseSuccessProb * (1 - jamDrop) : b.baseSuccessProb)));
 
   let detIdx = 0;
