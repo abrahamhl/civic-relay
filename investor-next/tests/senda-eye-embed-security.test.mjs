@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = resolve(process.cwd(), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 test('SENDA Eye is allowed to render inside the investor site without allowing cross-origin framing', () => {
   const config = JSON.parse(readFileSync(resolve(root, 'investor-next/vercel.json'), 'utf8'));
