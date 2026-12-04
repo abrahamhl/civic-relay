@@ -18,7 +18,7 @@
 | `senda-bundle.mjs` | Contenedor firmado v1 | **Portado en este ciclo** | Integrado con tests |
 | `cap-xml.mjs` | Lector CAP 1.2 seguro | No portado | Candidato; depende de `senda-bundle` y de un test enfocado |
 | `foreign-path.mjs` | Entrega por canal ajeno | No portado | Candidato de alto valor; requiere auditoría y pruebas propias |
-| `secret-split.mjs` | Reparto de secreto | No portado | Candidato |
+| `secret-split.mjs` | División criptográfica de clave | No portado | Candidato |
 | `shard-commit.mjs` | Merkle de fragmentos | No portado | Solapa con Merkle de `hop-authenticated-bundle`; evaluar unificación |
 | `dtn-state.mjs` | Máquina de estados DTN | No portado | Solapa con `delivery-state.mjs` y `dtn-durable-store.mjs` |
 | `lt-fountain.mjs`, `rlnc.mjs` | Fragmentación avanzada | No portado | Candidatos de investigación |

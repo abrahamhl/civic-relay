@@ -12,7 +12,7 @@
    por detrás de `master`. Su bloque P0/P1 (transporte, DTN WAL, sandbox y Device Assist) ya fue
    superado por #160 y está en `master` vía #162.
 2. PR #150 contiene trabajo valioso no integrado: CBOR determinista, COSE_Sign1, BLAKE2b,
-   SendaBundle v1, CAP XML seguro, camino ajeno, reparto de secreto, fountain/RLNC y matemática RF.
+   SendaBundle v1, CAP XML seguro, camino ajeno, división criptográfica de clave, fountain/RLNC y matemática RF.
 3. El núcleo ya tenía `evidence-graph`, `intel-core`, `coordination-detector`, `message-trace` y
    `delivery-state`, pero **no había un contrato de evento común** ni una cadena que conectara una
    anomalía de transporte con la confianza y la evidencia situacional.
