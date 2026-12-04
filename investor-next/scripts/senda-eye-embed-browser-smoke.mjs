@@ -20,12 +20,13 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join, resolve, sep } from 'node:path';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const repoRoot = resolve(app, '..');
 const out = resolve(app, 'out');
-const evidenceDir = resolve(app, '../evidence/browser-release');
+const evidenceDir = resolve(repoRoot, 'evidence/browser-release');
 mkdirSync(evidenceDir, { recursive: true });
 
 const config = JSON.parse(readFileSync(resolve(app, 'vercel.json'), 'utf8'));
@@ -199,7 +200,7 @@ async function main() {
         canvas: pixels,
         consoleErrors: relevantConsoleErrors,
         pageErrors,
-        screenshot: shot.slice(app.length + 1).replace(/^investor-next\//, ''),
+        screenshot: relative(repoRoot, shot),
       });
       if (relevantConsoleErrors.length) result.consoleErrors.push({ viewport: viewport.name, errors: relevantConsoleErrors });
       if (pageErrors.length) result.pageErrors.push({ viewport: viewport.name, errors: pageErrors });
@@ -223,7 +224,7 @@ async function main() {
     await crossPage.screenshot({ path: crossShot, fullPage: true });
     assert.equal(crossOriginCanvas, false, 'un origen distinto no debe poder renderizar el Ojo enmarcado');
     result.crossOriginBlocked = true;
-    result.crossOriginScreenshot = crossShot.slice(app.length + 1).replace(/^investor-next\//, '');
+    result.crossOriginScreenshot = relative(repoRoot, crossShot);
     await crossContext.close();
 
     assert.equal(result.consoleErrors.length, 0, 'sin console.error emitidos por el iframe');
