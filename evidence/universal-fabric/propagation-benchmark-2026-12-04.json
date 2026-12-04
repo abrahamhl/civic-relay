@@ -1,0 +1,176 @@
+{
+  "schema": "senda.propagation-benchmark/v1",
+  "basis": "SIMULATION",
+  "generatedAt": "2026-12-04T20:27:03.178Z",
+  "seed": 20261204,
+  "scenarioCount": 120,
+  "graph": {
+    "protocols": [
+      "HTTP",
+      "MQTT",
+      "LORA",
+      "SMS",
+      "WEBRTC",
+      "QUIC",
+      "BLE",
+      "SATELLITE",
+      "IP",
+      "AMQP"
+    ],
+    "failureDomains": [
+      "CELL",
+      "SAT",
+      "LORA",
+      "IP",
+      "MESH"
+    ],
+    "gatewaysPerScenario": [
+      12,
+      22
+    ],
+    "note": "Grafos sintéticos con evidencia, probabilidades, costes y confianza aleatorios reproducibles."
+  },
+  "methods": {
+    "multiSegmentVerified": {
+      "scenarios": 120,
+      "feasible": 53,
+      "reachability": 0.4417,
+      "avgLatencyMs": 133.8679,
+      "avgHops": 2.0943,
+      "avgPathCount": 0.8583,
+      "avgDeliveryProbability": 0.3639,
+      "probabilityDeclared": 21
+    },
+    "multiSegmentUnverified": {
+      "scenarios": 120,
+      "feasible": 70,
+      "reachability": 0.5833,
+      "avgLatencyMs": 177.1857,
+      "avgHops": 2.2143,
+      "avgPathCount": 1.2667,
+      "avgDeliveryProbability": 0.3645,
+      "probabilityDeclared": 22
+    },
+    "singleGatewayVerified": {
+      "scenarios": 120,
+      "feasible": 35,
+      "reachability": 0.2917,
+      "avgLatencyMs": 122.5714,
+      "avgHops": 1.4571,
+      "avgPathCount": 0.2917,
+      "avgDeliveryProbability": 0.3992,
+      "probabilityDeclared": 19
+    },
+    "singleGatewayUnverified": {
+      "scenarios": 120,
+      "feasible": 44,
+      "reachability": 0.3667,
+      "avgLatencyMs": 169.3864,
+      "avgHops": 1.5,
+      "avgPathCount": 0.3667,
+      "avgDeliveryProbability": 0.4014,
+      "probabilityDeclared": 21
+    }
+  },
+  "byKind": {
+    "CHAIN": {
+      "multiSegmentVerified": {
+        "scenarios": 60,
+        "feasible": 46,
+        "reachability": 0.7667,
+        "avgLatencyMs": 88.8478,
+        "avgHops": 2.2391,
+        "avgPathCount": 1.3667,
+        "avgDeliveryProbability": 0.3114,
+        "probabilityDeclared": 16
+      },
+      "multiSegmentUnverified": {
+        "scenarios": 60,
+        "feasible": 56,
+        "reachability": 0.9333,
+        "avgLatencyMs": 95.3214,
+        "avgHops": 2.3929,
+        "avgPathCount": 1.85,
+        "avgDeliveryProbability": 0.3114,
+        "probabilityDeclared": 16
+      },
+      "singleGatewayVerified": {
+        "scenarios": 60,
+        "feasible": 28,
+        "reachability": 0.4667,
+        "avgLatencyMs": 45.7857,
+        "avgHops": 1.5357,
+        "avgPathCount": 0.4667,
+        "avgDeliveryProbability": 0.3518,
+        "probabilityDeclared": 14
+      },
+      "singleGatewayUnverified": {
+        "scenarios": 60,
+        "feasible": 30,
+        "reachability": 0.5,
+        "avgLatencyMs": 46.8,
+        "avgHops": 1.5667,
+        "avgPathCount": 0.5,
+        "avgDeliveryProbability": 0.3518,
+        "probabilityDeclared": 14
+      }
+    },
+    "RANDOM": {
+      "multiSegmentVerified": {
+        "scenarios": 60,
+        "feasible": 7,
+        "reachability": 0.1167,
+        "avgLatencyMs": 429.7143,
+        "avgHops": 1.1429,
+        "avgPathCount": 0.35,
+        "avgDeliveryProbability": 0.5319,
+        "probabilityDeclared": 5
+      },
+      "multiSegmentUnverified": {
+        "scenarios": 60,
+        "feasible": 14,
+        "reachability": 0.2333,
+        "avgLatencyMs": 504.6429,
+        "avgHops": 1.5,
+        "avgPathCount": 0.6833,
+        "avgDeliveryProbability": 0.5062,
+        "probabilityDeclared": 6
+      },
+      "singleGatewayVerified": {
+        "scenarios": 60,
+        "feasible": 7,
+        "reachability": 0.1167,
+        "avgLatencyMs": 429.7143,
+        "avgHops": 1.1429,
+        "avgPathCount": 0.1167,
+        "avgDeliveryProbability": 0.5319,
+        "probabilityDeclared": 5
+      },
+      "singleGatewayUnverified": {
+        "scenarios": 60,
+        "feasible": 14,
+        "reachability": 0.2333,
+        "avgLatencyMs": 432.0714,
+        "avgHops": 1.3571,
+        "avgPathCount": 0.2333,
+        "avgDeliveryProbability": 0.5007,
+        "probabilityDeclared": 7
+      }
+    }
+  },
+  "comparison": {
+    "reachabilityGainVsSingleGateway": 0.15,
+    "reachabilityCostOfEvidenceGate": 0.1416,
+    "avgHopsGainVsSingleGateway": 0.6372
+  },
+  "limits": [
+    "Los números son SIMULACIÓN; no miden radio, NAT, operadores ni satélites reales.",
+    "Las probabilidades por enlace son declaradas por el generador; no son medidas de campo.",
+    "El planificador es exacto solo dentro de maxHops/maxTransforms/maxStates; no es un óptimo global sin límites.",
+    "La pasarela única es un baseline de un solo puente, no un algoritmo de producción.",
+    "No se afirma superioridad frente a sistemas externos; solo se compara el planificador con baselines internos."
+  ],
+  "commands": {
+    "reproduce": "node packages/senda/scripts/benchmark-propagation-fabric.mjs --seed 20261204 --scenarios 120"
+  }
+}
