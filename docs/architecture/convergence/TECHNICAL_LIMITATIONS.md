@@ -36,8 +36,8 @@ Este documento existe para impedir que una demo se confunda con una capacidad op
 
 ## Web
 
-- La corrección del Ojo está en el repositorio y probada en Chromium loopback.
-- La producción puede seguir sirviendo cabeceras antiguas hasta que se despliegue `master`.
+- La corrección del Ojo está en el repositorio, probada en Chromium loopback y verificada por HTTP
+  en producción el 2026-12-04 (`SAMEORIGIN`, `frame-ancestors 'self'`).
 - No se ha validado en un móvil físico ni en todos los navegadores.
 - No se han auditado visualmente todas las rutas en esta sesión; existen auditorías previas en `audit/site-qa/`.
 

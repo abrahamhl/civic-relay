@@ -1,6 +1,6 @@
 {
   "schema": "senda.evidence-ledger/1",
-  "updated_at": "2026-12-04T19:30:00Z",
+  "updated_at": "2026-12-04T20:45:00Z",
   "entries": [
     {
       "id": "GDACS_LIVE_2026_11_10",
@@ -80,12 +80,14 @@
     },
     {
       "id": "SENDA_EYE_SAME_ORIGIN_2026_12_04",
-      "status": "PATCHED_IN_REPOSITORY",
+      "status": "DEPLOYED_VERIFIED_HTTP",
       "artifact": "investor-next/vercel.json",
       "evidence": "investor-next/tests/senda-eye-embed-security.test.mjs",
       "production_measurement": "evidence/web/production-headers-2026-12-04.json",
       "claim": "VERIFICADO_POR_CODIGO",
-      "not_proven": "Production still served X-Frame-Options DENY on 2026-12-04; deployment not verified"
+      "not_proven": "Physical mobile rendering across browsers; institutional validation",
+      "production_measurement_pre_fix": "evidence/web/production-headers-2026-12-04.json",
+      "production_measurement_post_fix": "evidence/web/production-headers-2026-12-04-post-fix.json"
     },
     {
       "id": "E2E_TRANSPORT_DTN_HARNESS_2026_12_04",

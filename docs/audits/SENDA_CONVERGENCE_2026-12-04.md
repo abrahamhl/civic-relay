@@ -16,8 +16,9 @@
 3. El núcleo ya tenía `evidence-graph`, `intel-core`, `coordination-detector`, `message-trace` y
    `delivery-state`, pero **no había un contrato de evento común** ni una cadena que conectara una
    anomalía de transporte con la confianza y la evidencia situacional.
-4. La producción del Ojo seguía sirviendo `X-Frame-Options: DENY` el 2026-12-04; la corrección está
-   en el repositorio y probada en Chromium loopback, pero el despliegue no se ha verificado.
+4. La medición inicial del Ojo en producción devolvía `X-Frame-Options: DENY`; una segunda medición
+   el 2026-12-04, tras el despliegue de `abd2a6bc`, devuelve `SAMEORIGIN` y `frame-ancestors 'self'`.
+   Evidencia: `evidence/web/production-headers-2026-12-04-post-fix.json`.
 5. El sandbox OSINT es aislamiento de disponibilidad, no una frontera de seguridad nativa.
 
 ## B. Qué se cambió

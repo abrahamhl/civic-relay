@@ -1,0 +1,36 @@
+{
+  "schema": "senda.web-production-headers/v1",
+  "basis": "MEASURED_HTTP_RESPONSE_HEADERS",
+  "measuredAt": "2026-12-04T20:40:00Z",
+  "tool": "curl -sS -D - -o /dev/null",
+  "host": "https://civic-relay-investor.vercel.app",
+  "deploymentState": "POST_FIX_VERIFIED",
+  "deployedSourceSha": "abd2a6bc2a112bf18c4147c274755c7bc0bd4067",
+  "deploymentNote": "release-provenance.json sirve sourceSha abd2a6bc; el fix de framing está en producción. No es una atestación firmada.",
+  "responses": [
+    {
+      "path": "/",
+      "status": 200,
+      "xFrameOptions": "SAMEORIGIN",
+      "cspFrameAncestors": "'self'"
+    },
+    {
+      "path": "/senda/ojo?embed=1",
+      "status": 200,
+      "xFrameOptions": "SAMEORIGIN",
+      "cspFrameAncestors": "'self'"
+    },
+    {
+      "path": "/senda/ojo",
+      "status": 200,
+      "xFrameOptions": "SAMEORIGIN",
+      "cspFrameAncestors": "'self'"
+    }
+  ],
+  "previousMeasurement": "evidence/web/production-headers-2026-12-04.json",
+  "stillNotProven": [
+    "Visual rendering on physical mobile devices and across all browsers",
+    "Institutional validation or certification",
+    "That the deployment provenance is a signed attestation"
+  ]
+}

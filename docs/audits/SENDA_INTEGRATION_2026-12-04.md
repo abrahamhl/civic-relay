@@ -117,7 +117,7 @@ Inyecciones de fallo verificadas: fragmento corrupto, duplicado, TTL inflado, re
 - `/senda/ojo?embed=1` → HTTP 200 con las mismas cabeceras de bloqueo.
 - `/senda/ojo` → igual.
 
-Conclusión: **el fallo del iframe sigue presente en producción** en el momento de la medición. El repositorio ya contiene la corrección de #161 (`SAMEORIGIN` y `frame-ancestors 'self'`), pero **no se ha verificado un despliegue** que aplique el nuevo `investor-next/vercel.json`. No se afirma que producción esté corregida.
+Conclusión de la medición pre-fix: el iframe estaba bloqueado en producción en ese momento. **Actualización posterior:** una segunda medición HTTP el 2026-12-04, tras el despliegue de `abd2a6bc`, devuelve `X-Frame-Options: SAMEORIGIN` y `frame-ancestors 'self'` en `/`, `/senda/ojo?embed=1` y `/senda/ojo`. Evidencia: `evidence/web/production-headers-2026-12-04-post-fix.json`.
 
 La corrección mantiene el bloqueo cross-origin: las superficies operativas estrictas conservan `frame-ancestors 'none'` y solo el origen propio puede enmarcar el Ojo. La prueba de regresión añadida comprueba `SAMEORIGIN`, `frame-ancestors 'self'`, la reescritura de `/senda/ojo`, el iframe del inicio y el canvas del Ojo.
 
@@ -154,7 +154,7 @@ Límites que no se ocultan:
 
 ## 8. Riesgos residuales
 
-1. **Producción sin desplegar la corrección del Ojo** hasta que Vercel publique el nuevo `master`.
+1. **Renderizado en móviles físicos y navegadores no verificado**; el despliegue HTTP del fix del Ojo sí quedó verificado el 2026-12-04.
 2. **PR #150 abierta** con conflicto y contenido parcialmente duplicado; puede generar confusión si se retoma sin reconciliar.
 3. **Node < 22** no puede ejecutar `node:sqlite`; el paquete DTN debe documentar ese requisito y mantener IndexedDB como adaptador separado.
 4. **Sin validación física**: cero ensayos con hardware, radio o dispositivos reales.
