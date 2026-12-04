@@ -1,0 +1,148 @@
+{
+  "schema": "senda-e2e-transport-dtn/v1",
+  "basis": "SOFTWARE_E2E_LOOPBACK_HTTP_AND_SQLITE_WAL",
+  "notFieldTest": true,
+  "notHardwareValidated": true,
+  "startedAt": "2026-12-04T18:09:44.215Z",
+  "finishedAt": "2026-12-04T18:09:44.603Z",
+  "nowSec": 1765200000,
+  "msgId": "b7bcd1466ed5ff722215690b55928094",
+  "stages": [
+    {
+      "name": "origen: paquetes k-de-n firmados y Merkle",
+      "ok": true,
+      "msgId": "b7bcd1466ed5ff722215690b55928094",
+      "shards": 5
+    },
+    {
+      "name": "DTN: bundle en custodia persistido",
+      "ok": true,
+      "state": "CUSTODY"
+    },
+    {
+      "name": "relé 1: fragmento 0 autenticado y persistido",
+      "ok": true,
+      "status": 202,
+      "stored": "SHARD_STORED",
+      "hopCount": 1
+    },
+    {
+      "name": "relé 1: fragmento 1 autenticado y persistido",
+      "ok": true,
+      "status": 202,
+      "stored": "SHARD_STORED",
+      "hopCount": 1
+    },
+    {
+      "name": "relé 1: fragmento 2 autenticado y persistido",
+      "ok": true,
+      "status": 202,
+      "stored": "SHARD_STORED",
+      "hopCount": 1
+    },
+    {
+      "name": "duplicado: idempotente, no duplica almacenamiento",
+      "ok": true,
+      "expectedFailure": true,
+      "status": 202,
+      "storeStatus": "DUPLICATE_SHARD_IDEMPOTENT"
+    },
+    {
+      "name": "fragmento corrupto: el relé es ciego al contenido y el destinatario rechaza la prueba Merkle",
+      "ok": true,
+      "expectedFailure": true,
+      "relayStatus": 202,
+      "relayAccepted": true,
+      "recipientStatus": 422,
+      "reason": "BAD_SHARD_MERKLE_PROOF"
+    },
+    {
+      "name": "TTL inflado: la cadena de custodia lo rechaza",
+      "ok": true,
+      "expectedFailure": true,
+      "status": 409,
+      "reason": "HOP_TTL_INFLATION_OR_EXHAUSTED"
+    },
+    {
+      "name": "relé no autorizado: rechazado por el destinatario",
+      "ok": true,
+      "expectedFailure": true,
+      "status": 422,
+      "reason": "UNKNOWN_RELAY_KID"
+    },
+    {
+      "name": "interrupción: SQLite WAL recupera fragmentos tras reinicio",
+      "ok": true,
+      "journalMode": "wal",
+      "beforeRestart": 3,
+      "afterRestart": 3
+    },
+    {
+      "name": "relé 1 -> relé 2 por HTTP real: fragmentos reenviados",
+      "ok": true,
+      "forwarded": 3
+    },
+    {
+      "name": "relé 2: custodia persistida del segundo salto",
+      "ok": true,
+      "stored": 3
+    },
+    {
+      "name": "destinatario: verifica fragmento 0",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "destinatario: verifica fragmento 1",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "destinatario: verifica fragmento 2",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "destinatario: reconstrucción y recibo firmado",
+      "ok": true,
+      "payloadMatches": true,
+      "verifiedHopCount": 2
+    },
+    {
+      "name": "origen: verifica el recibo del destinatario (anti-auto-ACK)",
+      "ok": true,
+      "verifiedHopCount": 2
+    },
+    {
+      "name": "DTN: estado terminal DELIVERED con recibo verificado",
+      "ok": true,
+      "idempotent": false
+    },
+    {
+      "name": "replay/equivocación: mismo (sender, seq) con otro contenido rechazado",
+      "ok": true,
+      "expectedFailure": true,
+      "status": "EQUIVOCATION_REJECTED"
+    },
+    {
+      "name": "caducidad durante desconexión: expira y libera fragmentos",
+      "ok": true,
+      "expectedFailure": true,
+      "state": "EXPIRED",
+      "expiredShards": 1
+    },
+    {
+      "name": "proceso hijo terminado de forma abrupta: WAL conserva estado íntegro",
+      "ok": true,
+      "childExit": 1,
+      "integrity": true,
+      "shardsAfterCrash": 1
+    }
+  ],
+  "summary": {
+    "total": 21,
+    "passed": 21,
+    "expectedFailures": 6,
+    "allPassed": true
+  }
+}
