@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El tejido de SENDA · cómo un mensaje cruza tecnologías distintas</title>
+<meta name="description" content="SENDA no necesita que todos tengan su app: describe qué puede hacer cada aparato, busca una cadena de protocolos y participantes, y solo cuenta como real lo que tiene evidencia. Página viva: el planificador se ejecuta en tu navegador.">
+<meta name="theme-color" content="#04080b">
+<link rel="icon" href="/senda/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/senda/fonts/fonts.css">
+<style>
+:root{--bg:#04080b;--panel:#071018;--ink:#eef3f4;--mute:#93a7b1;--line:rgba(255,255,255,.11);--ember:#ff7756;--mint:#34d399;--sky:#91d7e8;--sun:#fbbf24;--rose:#ff5b6e;--vio:#b79cff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+section[id]{scroll-margin-top:74px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Inter","SF Pro Text",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--sky)}:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px;min-width:0}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.nav{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 18px;background:rgba(4,8,11,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.07)}
+.nav .brand{display:flex;align-items:center;gap:9px;min-height:40px;font-weight:650;letter-spacing:.16em;font-size:13px;text-decoration:none;color:var(--ink)}
+.nav .brand img{width:24px;height:24px}
+.nav nav{display:flex;gap:16px;font-size:13px;overflow-x:auto;scrollbar-width:none}
+.nav nav::-webkit-scrollbar{display:none}.nav nav a{display:inline-flex;align-items:center;min-height:40px;padding:0 2px;color:var(--mute);text-decoration:none;white-space:nowrap}.nav nav a:hover{color:var(--ink)}
+.modebtn{min-height:44px;padding:8px 14px;font-size:12.5px;border-color:var(--ember);color:var(--ember);background:transparent;border-radius:7px;cursor:pointer;font-family:inherit}
+.hero{position:relative;min-height:94svh;display:flex;align-items:flex-end;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.8) brightness(.52);animation:kb 28s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.13) translate(-1.5%,-1%)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#04080b33 0%,#04080b00 32%,#04080bd9 76%,#04080b 100%)}
+.hero .wrap{position:relative;z-index:2;padding-bottom:calc(8vh + 58px);width:100%}
+.kicker{font:600 12px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.24em;color:var(--ember);text-transform:uppercase;margin:0}
+.hero h1{font-size:clamp(38px,6.6vw,92px);line-height:.98;letter-spacing:-.035em;margin:16px 0 20px;font-weight:650;max-width:15ch}
+.hero h1 em{font-style:normal;color:var(--ember)}
+.hero p{font-size:clamp(17px,1.6vw,21px);max-width:62ch;color:#d6e0e3;margin:0}
+.hero .credit{position:absolute;right:14px;bottom:10px;z-index:3;font-size:11px;line-height:1.4;color:#a9bbc4cc;max-width:62ch;text-align:right;margin:0}
+.hero .credit a{color:inherit}
+.chapter{padding:clamp(64px,12vh,140px) 0 0}
+.num{font:700 12px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.26em;color:var(--ember);margin:0}
+.chapter h2{font-size:clamp(30px,4.6vw,62px);line-height:1.02;letter-spacing:-.035em;margin:12px 0 18px;font-weight:650;max-width:18ch}
+.chapter h2 span{color:var(--mute)}
+.lede{font-size:clamp(17px,1.6vw,21px);color:#d6e0e3;max-width:66ch;margin:0 0 24px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,40px);margin:28px 0 0}
+@media(max-width:820px){.facts{grid-template-columns:minmax(0,1fr)}}
+.fact{padding-top:12px;border-top:1px solid var(--line)}
+.fact b{display:block;font-size:clamp(30px,4vw,52px);line-height:1;letter-spacing:-.03em;font-weight:650;color:var(--sky)}
+.fact b small{font-size:.45em;color:var(--mute);font-weight:600;letter-spacing:0}
+.fact span{display:block;margin-top:8px;color:#c8d3d7;font-size:15px;max-width:34ch}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(18px,3vw,42px);align-items:start;margin-top:30px}
+@media(max-width:980px){.split{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2.4vw,24px);min-width:0}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);gap:6px;align-items:stretch}
+@media(max-width:720px){.flow{grid-template-columns:minmax(0,1fr);gap:8px}.flow .arrow{text-align:center;transform:rotate(90deg)}}
+.node{background:#0a151c;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;transition:border-color .25s,background .25s,box-shadow .25s}
+.node.on{border-color:var(--mint);background:#0d241e;box-shadow:0 0 0 1px #34d39955 inset}
+.node b{display:block;font-size:15px;line-height:1.25}.node .p{display:inline-block;margin-top:6px;font:600 11px "IBM Plex Mono",ui-monospace,monospace;color:var(--sky);letter-spacing:.04em}
+.node small{display:block;color:var(--mute);font-size:12.5px;margin-top:6px;line-height:1.4}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:20px}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+@media(max-width:720px){.controls{grid-template-columns:minmax(0,1fr)}}
+.chk{position:relative;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#0a151c;border:1px solid transparent;font-size:13.5px;line-height:1.4;cursor:pointer;min-height:44px}
+.chk:has(input:checked){border-color:#34d39966;background:#0b1c19}
+.chk:focus-within{outline:2px solid var(--sky);outline-offset:2px}
+.chk input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:2}
+.chk::before{content:"";width:18px;height:18px;border:1px solid #5f7682;border-radius:4px;flex:none;margin-top:2px;background:#071018;pointer-events:none}
+.chk:has(input:checked)::before{background:var(--mint);border-color:var(--mint);box-shadow:inset 0 0 0 3px #071018}
+.range{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:13px;color:#cfd8dc;min-width:0}
+.range input{flex:1;min-width:0;accent-color:var(--ember);min-height:44px}
+.range output{font:700 13px "IBM Plex Mono",ui-monospace,monospace;color:var(--ink);white-space:nowrap}
+.verdict{margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:#0a151c;font-size:15px;line-height:1.5}
+.verdict.ok{border-color:#34d39966;background:#0b1f19}.verdict.no{border-color:#ff5b6e66;background:#1d0d11}
+.verdict b{display:block;font-size:17px;margin-bottom:4px}
+.why{margin:12px 0 0;padding-left:20px;color:#d3dee2;font-size:14.5px;line-height:1.55}
+.why li{margin:6px 0}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin-top:14px}
+@media(max-width:640px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv>div{background:#071018;padding:10px 12px;min-width:0}.kv b{display:block;font:700 15px/1.3 "IBM Plex Mono",ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv span{font-size:12px;color:var(--mute)}
+.side h3{font-size:21px;line-height:1.25;margin:0 0 10px;letter-spacing:-.01em}.side p{color:#c8d3d7;margin:0 0 12px;font-size:15.5px}
+.side .mini{font-size:13.5px;color:var(--mute)}
+.truth{font:700 11px/1.3 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.1em;padding:4px 7px;border-radius:4px;border:1px solid currentColor;text-transform:uppercase;white-space:normal;display:inline-block;margin:8px 6px 0 0}
+.t-real{color:var(--mint)}.t-calc{color:var(--sky)}.t-sim{color:var(--sun)}
+.detail{display:none}body.mode-sci .detail{display:block}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;background:#0a151c}
+summary{min-height:42px;display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0;font-size:14px;color:var(--ink)}
+pre.log{font:12px/1.5 "IBM Plex Mono",ui-monospace,monospace;color:#b9c8cf;background:#071018;border:1px solid var(--line);border-radius:12px;padding:12px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.note{border-left:1px solid var(--line);padding:2px 0 2px 16px;margin:20px 0;color:#c8d3d7}
+.note b{color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,60px);margin-top:28px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols h3{font:700 12px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;margin:0 0 10px;color:var(--mute)}
+.cols ul{margin:0;padding-left:18px;color:#d3dee2;font-size:15px}.cols li{margin:8px 0}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.links a{display:inline-block;padding:10px 14px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink);font-size:14.5px;min-height:44px}
+.links a:hover{border-color:var(--sky)}
+footer{padding:56px 20px 44px;color:var(--mute);font-size:13px;text-align:center;border-top:1px solid var(--line);margin-top:14vh;line-height:1.7}
+footer a{color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/senda"><img src="/senda/icon.svg" alt="">SENDA</a>
+  <nav aria-label="Secciones">
+    <a href="#idea">La idea</a>
+    <a href="#demo">Demostración</a>
+    <a href="#detalle">Detalle</a>
+    <a href="#verificacion">Verificación</a>
+    <a href="/senda/explica">SENDA explicado</a>
+  </nav>
+  <button type="button" class="modebtn" id="mode" aria-pressed="false">Ver ciencia</button>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="h1">
+    <img src="/senda/fotos/dana-voluntarios.jpg" alt="Voluntarios preparando comida para los damnificados por la DANA en Valencia, noviembre de 2024" width="1920" height="1280">
+    <div class="wrap">
+      <p class="kicker">El tejido · propagación universal</p>
+      <h1 id="h1">Un mensaje.<br>Muchos aparatos.<br><em>Ninguno tiene que ser SENDA.</em></h1>
+      <p>SENDA describe qué puede hacer cada participante —un teléfono, un broker, una pasarela LoRa, un servidor— y busca una cadena de protocolos y aparatos hasta el destino. Lo que solo es un modelo no cuenta como conexión real.</p>
+      <span class="truth t-real">Foto real · CC BY-SA 4.0 · Bgasco / Wikimedia Commons</span>
+      <span class="truth t-calc">La ruta de abajo la calcula el núcleo en tu navegador</span>
+    </div>
+    <p class="credit">Foto: <a href="https://commons.wikimedia.org/wiki/File:2024_nov_18_DANA_Valencia_ONG_World_Central_Kitchen_03.jpg" rel="noopener">World Central Kitchen en Valencia, 18-11-2024</a> · Bgasco · CC BY-SA 4.0. Redimensionada y recomprimida.</p>
+  </section>
+
+  <section class="chapter" id="idea">
+    <div class="wrap">
+      <p class="num">01 · La idea, sin jerga</p>
+      <h2>No hace falta que todos hablen el mismo idioma técnico. <span>Hace falta saber qué puede hacer cada uno.</span></h2>
+      <p class="lede">Cuando cae una red, no desaparecen todos los caminos. Queda el móvil de un vecino, el Wi-Fi de un bar, un broker de mensajes, una radio LoRa, un terminal satelital o un coche con conexión. SENDA no sustituye esas piezas: las describe, comprueba qué pueden aportar y compone una ruta.</p>
+      <div class="facts">
+        <div class="fact"><b>4 <small>participantes</small></b><span>En la demostración: teléfono, broker, pasarela LoRa y nodo de campo. Cada uno con su protocolo.</span></div>
+        <div class="fact"><b>3 <small>protocolos</small></b><span>HTTP para entrar, MQTT para el tramo intermedio y LoRa para el último salto. La ruta puede cambiar de idioma.</span></div>
+        <div class="fact"><b>0 <small>simulaciones disfrazadas</small></b><span>Si un tramo está marcado como simulado, la puerta de evidencia lo rechaza. No se presenta como conexión real.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="demo">
+    <div class="wrap">
+      <p class="num">02 · La pieza viva</p>
+      <h2>Cambia las condiciones y mira qué ruta sobrevive.</h2>
+      <p class="lede">Esto no es un dibujo: al mover los controles se ejecuta <span class="mono">planPropagation()</span> del núcleo real, la misma función que pasan las pruebas. La salida explica cada salto y por qué rechaza lo que no puede sostener.</p>
+      <div class="split">
+        <div class="panel">
+          <div class="flow" aria-label="Participantes de la demostración">
+            <div class="node" data-node="phone"><b>Teléfono</b><span class="p">HTTP · salida</span><small>Origen del aviso. Tiene datos o Wi-Fi.</small></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node" data-node="broker"><b>Broker</b><span class="p">HTTP → MQTT</span><small>Recibe por web y publica en un broker. No es SENDA.</small></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node" data-node="lora"><b>Pasarela LoRa</b><span class="p">MQTT → LoRa</span><small>Convierte el mensaje en una trama de radio de bajo consumo.</small></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node" data-node="field"><b>Nodo de campo</b><span class="p">LoRa · entrada</span><small>Destino sin Internet. Solo escucha radio.</small></div>
+          </div>
+
+          <div class="controls">
+            <label class="chk"><input type="checkbox" id="evidence" checked> Exigir evidencia verificable <span class="mono">(route-class)</span></label>
+            <label class="chk"><input type="checkbox" id="lossless"> Exigir transformaciones sin pérdida</label>
+            <label class="chk"><input type="checkbox" id="simulate"> Marcar el tramo LoRa como simulado</label>
+            <label class="chk"><input type="checkbox" id="noenc"> Quitar cifrado al tramo MQTT</label>
+            <label class="range">Plazo <input type="range" id="deadline" min="100" max="1000" step="50" value="500" aria-label="Plazo en milisegundos"><output id="deadline-val">500 ms</output></label>
+          </div>
+
+          <div class="verdict" id="verdict" aria-live="polite"><b>Calculando…</b></div>
+          <ol class="why" id="why"></ol>
+          <div class="kv" id="kv"></div>
+
+          <details class="detail" open>
+            <summary>Qué acaba de decidir el planificador (detalle técnico)</summary>
+            <pre class="log" id="raw"></pre>
+          </details>
+        </div>
+
+        <aside class="side">
+          <h3>Cómo leerlo</h3>
+          <p><b>Un participante</b> declara qué protocolos acepta y emite, cuánto tarda, cuánto cuesta, si permite cifrado y con qué evidencia lo sostiene.</p>
+          <p><b>Una transformación</b> dice si conserva toda la información (<em>sin pérdida</em>) o si pierde detalle, y si necesita leer el contenido en claro.</p>
+          <p><b>La puerta de evidencia</b> impide que un enlace simulado, caducado o sin prueba se anuncie como si existiera. Es la diferencia entre un modelo y una conexión.</p>
+          <p><b>El plan</b> ordena las rutas admisibles por pérdida semántica, probabilidad declarada, latencia, coste, energía y saltos. No inventa pesos mágicos.</p>
+          <p class="mini">La probabilidad que veas es una <b>declaración de escenario</b> etiquetada como simulación, no una medición de radio. Si falta, se muestra «no declarada».</p>
+          <span class="truth t-calc">Salida calculada por el núcleo</span>
+          <span class="truth t-sim">Probabilidades de escenario</span>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter detail" id="detalle">
+    <div class="wrap">
+      <p class="num">03 · Ciencia</p>
+      <h2>El grafo real: estado <span>(nodo, protocolo)</span>.</h2>
+      <p class="lede">El planificador no recorre una lista de redes. Recorre estados. En cada estado puede transformar el protocolo dentro del mismo participante o reenviar al siguiente por el mismo protocolo. Cada transición pasa por restricciones duras.</p>
+      <div class="tablewrap">
+        <table>
+          <caption class="mono" style="caption-side:top;text-align:left;padding:10px 12px;color:var(--mute)">Contrato de una transición</caption>
+          <thead><tr><th>Restricción</th><th>Qué impide</th></tr></thead>
+          <tbody>
+            <tr><td>Disponibilidad y caducidad</td><td>Anunciar un participante apagado o una capacidad expirada.</td></tr>
+            <tr><td>Confianza</td><td>Usar un nodo por encima del nivel autorizado.</td></tr>
+            <tr><td>Tamaño</td><td>Meter 2 KB por una interfaz de 200 B.</td></tr>
+            <tr><td>Cifrado</td><td>Pasar un aviso privado por una interfaz que no admite cifrado.</td></tr>
+            <tr><td>Texto plano</td><td>Transformar contenido privado en una pasarela que necesita leerlo, salvo autorización explícita.</td></tr>
+            <tr><td>Evidencia</td><td>Presentar un enlace simulado, caducado o sin prueba como si fuera real.</td></tr>
+            <tr><td>Plazo, coste, energía</td><td>Superar los presupuestos declarados por quien pide el plan.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cols">
+        <div>
+          <h3>Probabilidad de serie</h3>
+          <p>Si cada enlace declara su probabilidad y su dominio de fallo, la probabilidad de la ruta se calcula agrupando por dominio:</p>
+          <pre class="log">P(ruta) = Π_dominios [ q_d · Π_enlaces_del_dominio p_enlace ]</pre>
+          <p>Si falta un dato o dos enlaces del mismo dominio declaran disponibilidades distintas, el resultado es <span class="mono">null</span>. No se sustituye por 0,5 ni por una media inventada.</p>
+        </div>
+        <div>
+          <h3>Límites declarados</h3>
+          <ul>
+            <li>La búsqueda es exacta solo dentro de <span class="mono">maxHops</span>, <span class="mono">maxTransformsPerNode</span> y <span class="mono">maxStates</span>.</li>
+            <li>No es un daemon de routing, ni BGP, ni NAT traversal.</li>
+            <li>No hay validación física de radio, satélite u operadores en esta pieza.</li>
+            <li>No se afirma que una transformación conserve la semántica en general.</li>
+            <li>Un gateway que lee texto plano es una frontera de confianza, no un relé ciego.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="verificacion">
+    <div class="wrap">
+      <p class="num">04 · Verificación</p>
+      <h2>Lo que se puede comprobar hoy. <span>Y lo que no.</span></h2>
+      <p class="lede">La página ejecuta el mismo módulo que el repositorio. Las cifras de abajo son de una ejecución local registrada; no son una certificación ni una prueba de campo.</p>
+      <div class="facts">
+        <div class="fact"><b>1.683 <small>pruebas en verde</small></b><span>Suite del núcleo con Node 22.23.5: 1.683 pasan, 0 fallan, 2 omitidas. Node 20 no incluye <span class="mono">node:sqlite</span>, por eso no es el entorno válido para DTN.</span></div>
+        <div class="fact"><b>14 <small>pruebas nuevas</small></b><span>Modelo de capacidades y tejido de pasarelas: validación, roles, transformaciones, evidencia, cifrado, plazo, rutas múltiples y eventos.</span></div>
+        <div class="fact"><b>120 <small>escenarios</small></b><span>Banco reproducible con semilla 20261204. Todo etiquetado <span class="mono">SIMULATION</span>: 60 cadenas y 60 grafos aleatorios.</span></div>
+      </div>
+      <div class="note"><b>Qué es nuevo aquí:</b> la composición ejecutable de capacidades heterogéneas, la separación estricta entre evidencia y modelo, y un plan multi-segmento explicable. Los algoritmos base (búsqueda en grafo, probabilidad de serie, descriptores de capacidad) son conocidos; no se reclama novedad científica ni superioridad frente a sistemas externos.</div>
+      <div class="note"><b>Qué demuestra el banco:</b> en las cadenas sintéticas, componer varios segmentos alcanza 0,7667 de rutas verificadas frente a 0,4667 de una sola pasarela; la puerta de evidencia baja la alcanzabilidad de 0,9333 a 0,7667. En los grafos aleatorios no mejora la alcanzabilidad con este generador. Se publica tal cual.</div>
+      <div class="links">
+        <a href="/senda/red">Red, portadores y satélites</a>
+        <a href="/senda/arquitectura">Arquitectura del sistema</a>
+        <a href="/senda/explica">SENDA explicado en escenas</a>
+        <a href="/senda/estado">Estado real de las piezas</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter detail" id="que-no">
+    <div class="wrap">
+      <p class="num">05 · Honestidad</p>
+      <h2>Lo que esta pieza no hace.</h2>
+      <div class="cols">
+        <div>
+          <h3>No es</h3>
+          <ul>
+            <li>Un sustituto del 112, de EU-Alert o de un operador.</li>
+            <li>Una prueba de que dos dispositivos reales se conectan.</li>
+            <li>Un sistema de control remoto de cámaras o sensores ajenos.</li>
+            <li>Una garantía de entrega.</li>
+            <li>Una interoperabilidad certificada con MQTT, Matrix, XMPP o CAP.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Sí es</h3>
+          <ul>
+            <li>Un modelo ejecutable de capacidades y transformaciones.</li>
+            <li>Un planificador multi-segmento con restricciones duras y explicación.</li>
+            <li>Una puerta de evidencia que separa lo declarado de lo comprobado.</li>
+            <li>Una base para conectar, medir y validar los adaptadores reales.</li>
+            <li>Software abierto, con pruebas y límites escritos.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><b>SENDA</b> · prototipo de investigación. No usar en emergencias reales. Esta página calcula rutas sobre capacidades declaradas; no es una medición de campo.</p>
+  <p><a href="/senda">Volver a SENDA Campo</a> · <a href="/senda/explica">SENDA explicado</a> · <a href="/senda/arquitectura">Arquitectura</a></p>
+</footer>
+
+<script type="module" src="/senda/tejido.mjs"></script>
+<script>
+  (function () {
+    var b = document.getElementById('mode');
+    b && b.addEventListener('click', function () {
+      var on = document.body.classList.toggle('mode-sci');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = on ? 'Ver guía' : 'Ver ciencia';
+    });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/senda-sw.js', { scope: '/senda/' }).catch(function () {});
+  })();
+</script>
+</body>
+</html>

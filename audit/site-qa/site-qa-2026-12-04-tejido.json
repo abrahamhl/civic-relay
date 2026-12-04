@@ -1,0 +1,72 @@
+{
+  "basis": "MEASURED",
+  "fecha": "2026-12-04",
+  "etiqueta": null,
+  "herramienta": "scripts/senda-site-qa.mjs (Playwright Chromium; Pixel 7 y 1280×800; axe-core 4.14.1)",
+  "notas": [
+    "Servidor local python3 http.server con reescrituras y cabeceras de investor-next/vercel.json (sin upgrade-insecure-requests ni HSTS).",
+    "Service worker bloqueado para medir la página, no la caché.",
+    "Peticiones a hosts externos no se cuentan como fallo (la red del entorno puede estar cortada); se listan en externalHostsBlocked.",
+    "Objetivo pequeño: interactivo visible < 40×40 px, excluidos enlaces dentro de una frase (excepción WCAG 2.5.8)."
+  ],
+  "totales": {
+    "paginas": 1,
+    "cargas": 2,
+    "httpOErrorNavegacion": 0,
+    "pageerror": 0,
+    "consoleError": 0,
+    "peticiones4xx5xx": 0,
+    "enlacesInternosRotos": 0,
+    "cargasConDesborde": 0,
+    "cargasConDesbordeMovil": 0,
+    "objetivosPequenosMovil": 0,
+    "imagenesSinAlt": 0,
+    "botonesSinNombre": 0,
+    "textoRotoVisible": 0,
+    "axeSeriousCriticalNodos": 0
+  },
+  "resultados": [
+    {
+      "page": "tejido",
+      "viewport": "movil",
+      "url": "/senda/tejido",
+      "status": 200,
+      "navError": null,
+      "loadMs": 2244,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 0,
+      "smallExamples": [],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": [],
+      "axe": [],
+      "axeSerious": 0
+    },
+    {
+      "page": "tejido",
+      "viewport": "escritorio",
+      "url": "/senda/tejido",
+      "status": 200,
+      "navError": null,
+      "loadMs": 2154,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badRequests": [],
+      "brokenRefs": [],
+      "externalHostsBlocked": [],
+      "overflowPx": 0,
+      "overflowWide": [],
+      "smallTargets": 0,
+      "smallExamples": [],
+      "imgsNoAlt": [],
+      "buttonsNoName": [],
+      "brokenText": []
+    }
+  ]
+}

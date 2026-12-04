@@ -1,0 +1,208 @@
+{
+  "schema": "senda.web-qa/v1",
+  "date": "2026-12-04",
+  "page": "/senda/tejido",
+  "tool": "Playwright 1.51.1 + Chromium 134.0.6998.35 (full build, headless)",
+  "basis": "MEASURED_BROWSER",
+  "plannerOutputBasis": "SIMULATION",
+  "note": "Las interacciones y la accesibilidad están medidas en navegador. Las rutas y probabilidades que muestra la página son un plan sobre capacidades declaradas (SIMULATION), no una medición de radio ni de campo.",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900,
+      "h1": "Un mensaje.\nMuchos aparatos.\nNinguno tiene que ser SENDA.",
+      "overflow": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440
+      },
+      "default": {
+        "verdict": "Sí hay una ruta admisible con estas condiciones.\nRecorrido: phone → broker → lora → field · protocolos: HTTP → MQTT → LORA.\nAtención: esta ruta es un modelo (SIMULATION). No es una conexión medida.",
+        "nodesOn": 4,
+        "rawHasFeasible": true
+      },
+      "lossless": {
+        "verdict": "No se puede afirmar una ruta con estas condiciones.\nMotivo del planificador: NO_ADMISSIBLE_PATH.",
+        "nodesOn": 0
+      },
+      "simulatedVerified": "No se puede afirmar una ruta con estas condiciones.\nMotivo del planificador: NO_ADMISSIBLE_PATH.",
+      "simulatedUnverified": "Sí hay una ruta admisible con estas condiciones.\nRecorrido: phone → broker → lora → field · protocolos: HTTP → MQTT → LORA.\nAtención: esta ruta es un modelo (SIMULATION). No es una conexión medida.",
+      "simulatedUnverifiedRawHasSimulation": true,
+      "noEncVerdict": "No se puede afirmar una ruta con estas condiciones.\nMotivo del planificador: NO_ADMISSIBLE_PATH.",
+      "shortDeadline": "No se puede afirmar una ruta con estas condiciones.\nMotivo del planificador: NO_ADMISSIBLE_PATH.",
+      "restored": "Sí hay una ruta admisible con estas condiciones.\nRecorrido: phone → broker → lora → field · protocolos: HTTP → MQTT → LORA.\nAtención: esta ruta es un modelo (SIMULATION). No es una conexión medida.",
+      "detailVisible": true,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badResponses": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "h1": "Un mensaje.\nMuchos aparatos.\nNinguno tiene que ser SENDA.",
+      "overflow": {
+        "scrollWidth": 390,
+        "innerWidth": 390
+      },
+      "default": {
+        "verdict": "Sí hay una ruta admisible con estas condiciones.\nRecorrido: phone → broker → lora → field · protocolos: HTTP → MQTT → LORA.\nAtención: esta ruta es un modelo (SIMULATION). No es una conexión medida.",
+        "nodesOn": 4,
+        "rawHasFeasible": true
+      },
+      "lossless": {
+        "verdict": "No se puede afirmar una ruta con estas condiciones.\nMotivo del planificador: NO_ADMISSIBLE_PATH.",
+        "nodesOn": 0
+      },
+      "simulatedVerified": "No se puede afirmar una ruta con estas condiciones.\nMotivo del planificador: NO_ADMISSIBLE_PATH.",
+      "simulatedUnverified": "Sí hay una ruta admisible con estas condiciones.\nRecorrido: phone → broker → lora → field · protocolos: HTTP → MQTT → LORA.\nAtención: esta ruta es un modelo (SIMULATION). No es una conexión medida.",
+      "simulatedUnverifiedRawHasSimulation": true,
+      "noEncVerdict": "No se puede afirmar una ruta con estas condiciones.\nMotivo del planificador: NO_ADMISSIBLE_PATH.",
+      "shortDeadline": "No se puede afirmar una ruta con estas condiciones.\nMotivo del planificador: NO_ADMISSIBLE_PATH.",
+      "restored": "Sí hay una ruta admisible con estas condiciones.\nRecorrido: phone → broker → lora → field · protocolos: HTTP → MQTT → LORA.\nAtención: esta ruta es un modelo (SIMULATION). No es una conexión medida.",
+      "detailVisible": true,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "badResponses": []
+    }
+  ],
+  "accessibilityAndLayout": [
+    {
+      "viewport": "1440x900",
+      "errors": [],
+      "axeSerious": [],
+      "axeAll": [],
+      "geo": {
+        "small": [],
+        "overflow": {
+          "sw": 1440,
+          "iw": 1440
+        },
+        "heroOverlap": true,
+        "fonts": {
+          "h1": "92px",
+          ".lede": "21px",
+          ".why": "14.5px",
+          ".node small": "12.5px",
+          ".verdict": "15px",
+          ".side p": "15.5px",
+          ".kv span": "12px",
+          "th": "12px",
+          "td": "14px"
+        },
+        "h1": "Un mensaje.Muchos aparatos.Ninguno tiene que ser SENDA.",
+        "sections": [
+          "idea",
+          "demo",
+          "detalle",
+          "verificacion",
+          "que-no"
+        ],
+        "imagesNoAlt": 0,
+        "bodyTextLength": 4794
+      }
+    },
+    {
+      "viewport": "390x844",
+      "errors": [],
+      "axeSerious": [],
+      "axeAll": [],
+      "geo": {
+        "small": [],
+        "overflow": {
+          "sw": 390,
+          "iw": 390
+        },
+        "heroOverlap": true,
+        "fonts": {
+          "h1": "38px",
+          ".lede": "17px",
+          ".why": "14.5px",
+          ".node small": "12.5px",
+          ".verdict": "15px",
+          ".side p": "15.5px",
+          ".kv span": "12px",
+          "th": "12px",
+          "td": "14px"
+        },
+        "h1": "Un mensaje.Muchos aparatos.Ninguno tiene que ser SENDA.",
+        "sections": [
+          "idea",
+          "demo",
+          "detalle",
+          "verificacion",
+          "que-no"
+        ],
+        "imagesNoAlt": 0,
+        "bodyTextLength": 4794
+      }
+    }
+  ],
+  "officialSiteQa": {
+    "source": "audit/site-qa/site-qa-2026-12-04-tejido.json",
+    "tool": "scripts/senda-site-qa.mjs (Playwright Chromium; Pixel 7 y 1280×800; axe-core 4.14.1)",
+    "totals": {
+      "paginas": 1,
+      "cargas": 2,
+      "httpOErrorNavegacion": 0,
+      "pageerror": 0,
+      "consoleError": 0,
+      "peticiones4xx5xx": 0,
+      "enlacesInternosRotos": 0,
+      "cargasConDesborde": 0,
+      "cargasConDesbordeMovil": 0,
+      "objetivosPequenosMovil": 0,
+      "imagenesSinAlt": 0,
+      "botonesSinNombre": 0,
+      "textoRotoVisible": 0,
+      "axeSeriousCriticalNodos": 0
+    },
+    "results": [
+      {
+        "page": "tejido",
+        "viewport": "movil",
+        "url": "/senda/tejido",
+        "status": 200,
+        "navError": null,
+        "loadMs": 12637,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "badRequests": [],
+        "brokenRefs": [],
+        "externalHostsBlocked": [],
+        "overflowPx": 0,
+        "overflowWide": [],
+        "smallTargets": 0,
+        "smallExamples": [],
+        "imgsNoAlt": [],
+        "buttonsNoName": [],
+        "brokenText": [],
+        "axe": [],
+        "axeSerious": 0
+      },
+      {
+        "page": "tejido",
+        "viewport": "escritorio",
+        "url": "/senda/tejido",
+        "status": 200,
+        "navError": null,
+        "loadMs": 31741,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "badRequests": [],
+        "brokenRefs": [],
+        "externalHostsBlocked": [],
+        "overflowPx": 0,
+        "overflowWide": [],
+        "smallTargets": 0,
+        "smallExamples": [],
+        "imgsNoAlt": [],
+        "buttonsNoName": [],
+        "brokenText": []
+      }
+    ]
+  },
+  "commands": [
+    "node --test packages/senda/tests/capability-model.test.mjs packages/senda/tests/gateway-fabric.test.mjs",
+    "node --test investor-next/tests/*.test.mjs",
+    "node scripts/senda-site-qa.mjs --only tejido"
+  ]
+}

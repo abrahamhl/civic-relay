@@ -4107,6 +4107,26 @@
     }
    ]
   },
+  "tejido": {
+   "description": "SENDA no necesita que todos tengan su app: describe qué puede hacer cada aparato, busca una cadena de protocolos y participantes, y solo cuenta como real lo que tiene evidencia. Página viva: el planificador se ejecuta en tu navegador.",
+   "modules": [
+    {
+     "module": "gateway-fabric",
+     "inCore": true,
+     "what": "Tejido de pasarelas heterogéneas y planificador de propagación multi-segmento.",
+     "science": "Qué añade a lo que ya existe:\n - `bearers.mjs` elige portadores para fragmentos; `adaptive-router.mjs` optimiza shards entre dominios de fallo. Este módulo responde otra pregunta: «¿por qué secuencia de participantes y protocolos puede avanzar un objeto de información hasta su destino?».\n - Modela participantes que NO ejecutan SENDA (pasarelas MQTT, brokers, routers, nodos LoRa, servidores, vehículos) con el mismo `senda.capability/v1`.\n - Permite que el protocolo cambie de segmento a segmento (HTTP → MQTT → LoRa → SMS), con transformaciones declaradas y explícitas sobre pérdida de semántica y acceso a texto plano.\n - No inventa conectividad: usa `route-class.mjs`. Un enlace simulado, caducado o sin evidencia no se anuncia como real; el plan se etiqueta `SIMULATION` salvo que quien llama aporte evidencia y probabilidades medidas.\n LÍMITE HONESTO: el planificador produce planes sobre capacidades DECLARADAS. No sustituye una prueba física entre dispositivos ni mide radio, NAT, operadores o satélites reales.",
+     "bases": [
+      "NOT_DECLARED",
+      "SIMULATION",
+      "TRIVIAL"
+     ],
+     "testFiles": [
+      "senda/gateway-fabric.test.mjs"
+     ],
+     "tests": 7
+    }
+   ]
+  },
   "trafico": {
    "description": "Prueba con vídeo real: detección y seguimiento de vehículos (YOLOX + ByteTrack) en una cámara fija y en una cámara a bordo; conteo por sentido, distancia, tiempo hasta alcanzarlo y contactos de la calzada contraria, convertidos en datos de SENDA.",
    "modules": [
