@@ -1,0 +1,73 @@
+{
+  "schema": "senda.uf10-external-infra-preflight/v1",
+  "generatedAt": "2026-12-05T13:22:49.842Z",
+  "basis": "EXTERNAL_PREFLIGHT_NO_NETWORK",
+  "networkUsed": false,
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux"
+  },
+  "binaries": {
+    "mosquitto": null,
+    "mosquitto_pub": null,
+    "emqx": null,
+    "nginx": null,
+    "caddy": null,
+    "docker": null
+  },
+  "credentials": {
+    "mqttUrlDeclared": false,
+    "mqttUsernameDeclared": false,
+    "mqttToken": null,
+    "gatewayUrlDeclared": false,
+    "gatewayToken": null
+  },
+  "items": [
+    {
+      "id": "MQTT_TLS_AUTH",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: sin broker Mosquitto/EMQX/Docker y/o sin SENDA_MQTT_URL + credenciales.",
+      "evidence": {
+        "brokerAvailable": false,
+        "mqttCredsAvailable": false,
+        "binaries": {
+          "mosquitto": null,
+          "emqx": null,
+          "docker": null
+        }
+      }
+    },
+    {
+      "id": "REVERSE_PROXY_IDENTITY",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: sin binario Nginx/Caddy ni configuración reproducible en el entorno.",
+      "evidence": {
+        "proxyAvailable": false,
+        "binaries": {
+          "nginx": null,
+          "caddy": null
+        }
+      }
+    },
+    {
+      "id": "HTTP_GATEWAY_AUTH",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: sin SENDA_GATEWAY_URL + SENDA_GATEWAY_TOKEN aportados por el operador.",
+      "evidence": {
+        "gatewayUrlDeclared": false,
+        "gatewayToken": null
+      }
+    },
+    {
+      "id": "LORAWAN_BLE_SATELLITE",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: hardware/credenciales de radio (LoRaWAN/BLE/satélite) no disponibles; no se simula la integración.",
+      "evidence": {
+        "hardwareProbed": false
+      }
+    }
+  ],
+  "blockedCount": 4,
+  "status": "BLOCKED",
+  "note": "PREFLIGHT_OK_NOT_EXECUTED no significa IMPLEMENTADO ni probado. No se ejecutó red externa."
+}
