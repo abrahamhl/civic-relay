@@ -4126,7 +4126,7 @@
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 20
+     "tests": 26
     },
     {
      "module": "evidence-model",
@@ -4142,7 +4142,7 @@
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 24
+     "tests": 30
     },
     {
      "module": "gateway-fabric",
@@ -4159,7 +4159,7 @@
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 21
+     "tests": 27
     },
     {
      "module": "information-object",
@@ -4171,7 +4171,7 @@
       "senda/information-object.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 12
+     "tests": 18
     },
     {
      "module": "propagation-planner",
@@ -4187,7 +4187,7 @@
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 14
+     "tests": 20
     },
     {
      "module": "propagation-runtime",
@@ -4198,7 +4198,7 @@
      "testFiles": [
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 7
+     "tests": 13
     }
    ]
   },
