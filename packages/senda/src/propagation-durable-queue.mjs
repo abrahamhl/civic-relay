@@ -325,6 +325,14 @@ function priorityOf(item) {
   return PRIORITY_RANK[item.priority] ?? PRIORITY_RANK.NORMAL;
 }
 
+const TERMINAL_MUTATION_BLOCKED = new Set(['DELIVERED', 'DROPPED', 'EXPIRED']);
+
+function assertMutable(item, operation) {
+  if (TERMINAL_MUTATION_BLOCKED.has(item.status)) {
+    throw new Error(`${operation}: ITEM_${item.status}`);
+  }
+}
+
 function compareItems(a, b) {
   if (priorityOf(a) !== priorityOf(b)) return priorityOf(a) - priorityOf(b);
   const da = a.expiresAtMs ?? Number.MAX_SAFE_INTEGER;
@@ -504,6 +512,7 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
 
   function checkpoint(key, { object = null, currentNodeId = null, protocol = null, objectRef = null } = {}) {
     if (!items.has(key)) throw new Error('checkpoint: item desconocido');
+    assertMutable(items.get(key), 'checkpoint');
     return append('CHECKPOINT', key, {
       object: object ? cloneJson(object) : null,
       objectRef,
@@ -514,6 +523,7 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
 
   function markSegment(key, segment, receipt = null, atMs = nowFn()) {
     if (!items.has(key)) throw new Error('markSegment: item desconocido');
+    assertMutable(items.get(key), 'markSegment');
     append('SEGMENT', key, { segment }, atMs);
     if (receipt) append('RECEIPT', key, { receipt }, atMs);
     return get(key);
@@ -521,7 +531,19 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
 
   function markDelivered(key, receipt, atMs = nowFn()) {
     if (!items.has(key)) throw new Error('markDelivered: item desconocido');
+    const item = items.get(key);
     if (!receipt || receipt.delivered !== true) throw new Error('markDelivered: recibo con delivered=true requerido');
+    if (receipt.status !== undefined && receipt.status !== 'DELIVERED') throw new Error('markDelivered: RECEIPT_STATUS_INVALID');
+    if (receipt.objectId !== undefined && receipt.objectId !== null && receipt.objectId !== item.objectId) {
+      throw new Error('markDelivered: RECEIPT_OBJECT_MISMATCH');
+    }
+    if (item.status === 'EXPIRED' || item.status === 'DROPPED') throw new Error(`markDelivered: ITEM_${item.status}`);
+    if (item.status === 'DELIVERED') {
+      // Entrega terminal: solo se admite añadir un recibo adicional (p. ej. autoridad DTN),
+      // nunca duplicar la transición ni revivir el objeto.
+      if (receipt.id && !item.receiptIds.includes(receipt.id)) append('RECEIPT', key, { receipt }, atMs);
+      return get(key);
+    }
     if (receipt.id) append('RECEIPT', key, { receipt }, atMs);
     append('DELIVERED', key, { receiptId: receipt.id ?? null }, atMs);
     return get(key);
@@ -529,6 +551,7 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
 
   function defer(key, { reason = 'DEFERRED', retryAtMs = null, currentNodeId = null, protocol = null, status = 'DEFERRED' } = {}) {
     if (!items.has(key)) throw new Error('defer: item desconocido');
+    assertMutable(items.get(key), 'defer');
     const at = nowFn();
     append('RETRY', key, { reason, retryAtMs, currentNodeId, protocol }, at);
     append('STATUS', key, { status, reason, currentNodeId, protocol }, at);
@@ -537,12 +560,14 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
 
   function markFailed(key, { reason = 'FAILED' } = {}) {
     if (!items.has(key)) throw new Error('markFailed: item desconocido');
+    assertMutable(items.get(key), 'markFailed');
     append('FAILED', key, { reason });
     return get(key);
   }
 
   function drop(key, { reason = 'DROPPED' } = {}) {
     if (!items.has(key)) throw new Error('drop: item desconocido');
+    assertMutable(items.get(key), 'drop');
     append('DROPPED', key, { reason });
     return get(key);
   }
