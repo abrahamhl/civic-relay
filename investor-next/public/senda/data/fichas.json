@@ -4111,6 +4111,40 @@
    "description": "SENDA no necesita que todos tengan su app: describe qué puede hacer cada aparato, busca una cadena de protocolos y participantes, y solo cuenta como real lo que tiene evidencia. Página viva: el planificador se ejecuta en tu navegador.",
    "modules": [
     {
+     "module": "connectivity-graph",
+     "inCore": true,
+     "what": "Grafo de conectividad (senda.link/v1).",
+     "science": "P0-A de UF-02: la compatibilidad de protocolos NO crea conectividad. Un enlace existe porque hay una observación, una sonda activa o una transferencia verificada; o porque alguien lo declara/simula explícitamente. El planificador de runtime consulta este grafo y no las interfaces de dos participantes.\n Estados: DECLARED → DISCOVERED → OBSERVED → PROBED → CONNECTED DEGRADED · UNAVAILABLE · EXPIRED · SIMULATED\n Cada enlace conserva la evidencia que lo sostiene (procedencia, productor, método, ámbito, confianza, caducidad) y se puede describir para el operador sin convertir un modelo en una conexión real.",
+     "bases": [
+      "DEGRADED",
+      "PLANNED",
+      "SIMULATION",
+      "UNAVAILABLE"
+     ],
+     "testFiles": [
+      "senda/connectivity-graph.test.mjs",
+      "senda/propagation-planner-connectivity.test.mjs",
+      "senda/propagation-runtime.test.mjs"
+     ],
+     "tests": 20
+    },
+    {
+     "module": "evidence-model",
+     "inCore": true,
+     "what": "Modelo de evidencia y procedencia (senda.evidence/v1).",
+     "science": "P0-B de UF-02: ninguna observación sintética puede presentarse como una sonda activa real. Una capacidad declarada no es una observación; una observación pasiva no es una transferencia; solo un adaptador que ejecuta de verdad una operación puede producir ACTIVE_PROBE o VERIFIED_TRANSFER. El productor `TEST` se degrada siempre a SIMULATION para que las pruebas no puedan reutilizar evidencia sintética como si fuera campo.\n Se apoya en `route-class.mjs` para la clasificación epistémica de rutas, pero conserva la procedencia original para que el operador y el runtime puedan distinguir: planificado · simulado · descubierto · observado · probado · transferido.",
+     "bases": [
+      "SIMULATION"
+     ],
+     "testFiles": [
+      "senda/connectivity-graph.test.mjs",
+      "senda/evidence-model.test.mjs",
+      "senda/propagation-planner-connectivity.test.mjs",
+      "senda/propagation-runtime.test.mjs"
+     ],
+     "tests": 24
+    },
+    {
      "module": "gateway-fabric",
      "inCore": true,
      "what": "Tejido de pasarelas heterogéneas y planificador de propagación multi-segmento.",
@@ -4121,7 +4155,48 @@
       "TRIVIAL"
      ],
      "testFiles": [
-      "senda/gateway-fabric.test.mjs"
+      "senda/gateway-fabric.test.mjs",
+      "senda/propagation-planner-connectivity.test.mjs",
+      "senda/propagation-runtime.test.mjs"
+     ],
+     "tests": 21
+    },
+    {
+     "module": "information-object",
+     "inCore": true,
+     "what": "Objeto de información universal (senda.information/v1).",
+     "science": "Identidad semántica separada de la representación de transporte. Un objeto puede cambiar de protocolo (HTTP → MQTT → LoRa → SMS) sin cambiar de id lógico, y cada transformación queda en `transformHistory` con lo que se conservó y lo que se perdió. Una transformación con pérdida DEBE declarar los campos perdidos; no se descarta información en silencio.\n El objeto no pertenece a MQTT ni a SendaBundle: es el contrato semántico que el runtime y los adaptadores representan. La integración con Event Fabric y SendaBundle se hace por adaptadores y por el runtime, no acoplando la identidad a un sobre concreto.",
+     "bases": [],
+     "testFiles": [
+      "senda/information-object.test.mjs",
+      "senda/propagation-runtime.test.mjs"
+     ],
+     "tests": 12
+    },
+    {
+     "module": "propagation-planner",
+     "inCore": true,
+     "what": "Planificador de propagación sobre conectividad real (senda.runtime-plan/v1).",
+     "science": "Diferencia de `gateway-fabric.planPropagation` (UF-01, compatibilidad de interfaces):\n  1. La compatibilidad de protocolos solo decide si un participante PUEDE emitir/recibir.\n  2. La conectividad se consulta en un `connectivity-graph` con evidencia y estado.\n  3. Una arista de compatibilidad sin enlace NO es una ruta.\n  4. El plan produce `steps` ordenados (transformar/reenviar) que el runtime puede ejecutar.\n El plan sigue siendo un plan: no es una transferencia. Su `basis` distingue SIMULATION, PLANNED, OBSERVED, PROBED y MEASURED.",
+     "bases": [
+      "NOT_DECLARED",
+      "SIMULATION",
+      "TRIVIAL"
+     ],
+     "testFiles": [
+      "senda/propagation-planner-connectivity.test.mjs",
+      "senda/propagation-runtime.test.mjs"
+     ],
+     "tests": 14
+    },
+    {
+     "module": "propagation-runtime",
+     "inCore": true,
+     "what": "Runtime de propagación universal (senda.propagation-execution/v1).",
+     "science": "Ejecuta un plan de `propagation-planner.mjs` segmento a segmento con adaptadores reales. No convierte un plan en una entrega: solo un adaptador que ejecutó una operación puede emitir ACTIVE_PROBE o VERIFIED_TRANSFER. Un resultado ACCEPTED/QUEUED no es DELIVERED.\n Componentes:\n - registro de adaptadores;\n - adaptador en proceso (handoff real dentro del mismo runtime);\n - adaptador HTTP JSON (transferencia real por HTTP cuando se inyecta fetch y un endpoint);\n - ejecutor de segmentos con recuperación y cola de diferidos;\n - recibos con hash (sin fingir firma);\n - snapshot de observabilidad para el operador.",
+     "bases": [],
+     "testFiles": [
+      "senda/propagation-runtime.test.mjs"
      ],
      "tests": 7
     }

@@ -1,0 +1,193 @@
+{
+  "schema": "senda.web-runtime-qa/v1",
+  "date": "2026-12-05",
+  "page": "/senda/tejido",
+  "tool": "Playwright 1.51.1 + Chromium 134.0.6998.35 (full build, headless)",
+  "basis": "MEASURED_BROWSER",
+  "plannerOutputBasis": "SIMULATION",
+  "executionBasis": "SOFTWARE_EXECUTION_IN_PROCESS",
+  "note": "Las interacciones y la accesibilidad están medidas en navegador. La sonda y la ejecución usan el adaptador memory en proceso; no son una red física ni una medición de campo. Las probabilidades y la simulación están etiquetadas.",
+  "viewports": [
+    {
+      "viewport": "1440x900",
+      "initial": {
+        "states": [
+          "DECLARED",
+          "DECLARED",
+          "DECLARED"
+        ],
+        "runDisabled": true
+      },
+      "probed": {
+        "states": [
+          "PROBED",
+          "PROBED",
+          "PROBED"
+        ],
+        "runDisabled": false,
+        "verdict": "Enlaces probados en proceso.\n3/3 sondas correctas; el grafo ya tiene enlaces PROBED.\nLa sonda es de software en proceso: no es una medición de radio, NAT ni operadores."
+      },
+      "run": {
+        "verdict": "Entrega confirmada por el adaptador en proceso.\nRecibos: 3. Nodo final: field.\nEs una ejecución de software en proceso; no es una medición de radio ni de campo.",
+        "kv": "3\nenlaces\n2/1\nPROBED/CONNECTED\n3\nrecibos\nDELIVERED\nestado",
+        "why": "Salto phone → broker por HTTP; ACCEPTED; adaptador memory-in-process (IN_PROCESS_HANDOFF).\nTransformación en broker: HTTP → MQTT sin pérdida.\nSalto broker → lora por MQTT; ACCEPTED; adaptador memory-in-process (IN_PROCESS_HANDOFF).\nTransformación en lora: MQTT → LORA con pérdida declarada (attachments).\nSalto lora → field por LORA; DELIVERED; adaptador memory-in-process (IN_PROCESS_HANDOFF).\nRecibo cf5c8cf67f34…: phone → broker, ACCEPTED, evidencia ACTIVE_PROBE.\nRecibo 32638f5197b9…: broker → lora, ACCEPTED, evidencia ACTIVE_PROBE.\nRecibo e30a23e327d4…: lora → field, DELIVERED, evidencia VERIFIED_TRANSFER.\nHistorial de transformaciones: HTTP→MQTT; MQTT→LORA (−attachments).",
+        "raw": "{\n  \"linkPolicy\": \"EXECUTABLE para ejecutar; SIMULATION solo se muestra, no se ejecuta\",\n  \"links\": [\n    {\n      \"id\": \"phone-broker\",\n      \"state\": \"PROBED\",\n      \"provenance\": \"ACTIVE_PROBE\",\n      \"real\": true,\n      \"reachable\": true\n    },\n    {\n      \"id\": \"broker-lora\",\n      \"state\": \"PROBED\",\n      \"provenance\": \"ACTIVE_PROBE\",\n      \"real\": true,\n      \"reachable\": true\n    },\n    {\n      \"id\": \"lora-field\",\n      \"state\": \"CONNECTED\",\n      \"provenance\": \"VERIFIED_TRANSFER\",\n      \"real\": true,\n      \"reachable\": true\n    }\n  ],\n  \"plan\": {\n    \"feasible\": true,\n    \"reason\": null,\n    \"basis\": \"PLANNED\",\n    \"best\": {\n      \"nodes\": [\n        \"phone\",\n        \"broker\",\n        \"lora\",\n        \"field\"\n      ],\n      \"protocols\": [\n        \"HTTP\",\n        \"MQTT\",\n        \"LORA\"\n      ],\n      \"reachabilityBasis\": \"PROBED\",\n      \"transformationBasis\": \"PLANNED\",\n      \"basis\": \"PLANNED\",\n      \"linkStates\": [\n        \"PROBED\"\n      ],\n      \"provenance\": [\n        \"ACTIVE_PROBE\"\n      ],\n      \"latencyMs\": 285,\n      \"hops\": 3\n    }\n  },\n  \"simulationPlan\": null,\n  \"execution\": {\n    \"status\": \"DELIVERED\",\n    \"basis\": \"SOFTWARE_EXECUTION\",\n    \"objectId\": \"8deaa788ef541170a3c08dcec7eda09cd64ad57a10f4e3f62c683ac5fdd538f0\",\n    \"finalNodeId\": \"field\",\n    \"finalProtocol\": \"LORA\",\n    \"receipts\": [\n      {\n        \"id\": \"cf5c8cf67f34472f0d8519bae79cc6ee084ff695c964a0bdaaf4fe5a1aa6748b\",\n        \"linkId\": \"phone-broker\",\n        \"status\": \"ACCEPTED\",\n        \"delivered\": false,\n        \"evidence\": \"ACTIVE_PROBE\",\n        \"at\": 1796464203673\n      },\n      {\n        \"id\": \"32638f5197b911c2071f001c8cd67fac1b1051ad192e3c0c81e85a20a8dc8d28\",\n        \"linkId\": \"broker-lora\",\n        \"status\": \"ACCEPTED\",\n        \"delivered\": false,\n        \"evidence\": \"ACTIVE_PROBE\",\n        \"at\": 1796464203677\n      },\n      {\n        \"id\": \"e30a23e327d4f5075aa31f9eb884adb9f8b28043f8f8be2794748e783968a86b\",\n        \"linkId\": \"lora-field\",\n        \"status\": \"DELIVERED\",\n        \"delivered\": true,\n        \"evidence\": \"VERIFIED_TRANSFER\",\n        \"at\": 1796464203679\n      }\n    ],\n    \"failures\": [],\n    \"recoveryPlans\": [],\n    \"transforms\": [\n      {\n        \"from\": \"HTTP\",\n        \"to\": \"MQTT\",\n        \"lossless\": true,\n        \"fieldsLost\": []\n      },\n      {\n        \"from\": \"MQTT\",\n        \"to\": \"LORA\",\n        \"lossless\": false,\n        \"fieldsLost\": [\n          \"attachments\"\n        ]\n      }\n    ],\n    \"summary\": {\n      \"id\": \"8deaa788ef541170a3c08dcec7eda09cd64ad57a10f4e3f62c683ac5fdd538f0\",\n      \"semanticType\": \"EMERGENCY_STATUS\",\n      \"source\": {\n        \"id\": \"phone\",\n        \"kind\": \"SENDA_NATIVE\"\n      },\n      \"destination\": {\n        \"id\": \"field\"\n      },\n      \"priority\": \"URGENT\",\n      \"classification\": \"RESTRICTED\",\n      \"createdAtMs\": 1796464203671,\n      \"expiresAtMs\": 1796467803671,\n      \"representation\": {\n        \"protocol\": \"LORA\",\n        \"mediaType\": \"application/json\",\n        \"body\": \"{\\\"type\\\":\\\"json\\\",\\\"value\\\":{\\\"persons\\\":3,\\\"status\\\":\\\"TRAPPED\\\"}}\",\n        \"semanticComplete\": false\n      },\n      \"transforms\": 2,\n      \"semanticComplete\": false,\n      \"fieldsLost\": [\n        \"attachments\"\n      ],\n      \"provenanceEntries\": 3\n    }\n  },\n  \"receipts\": 3\n}",
+        "states": [
+          "PROBED",
+          "PROBED",
+          "CONNECTED"
+        ],
+        "nodesOn": 4
+      },
+      "simulated": {
+        "verdict": "No hay una ruta ejecutable con el estado actual.\nMotivo: NO_ADMISSIBLE_PATH.\nExiste un plan de simulación, pero no es ejecutable: se muestra separado y no se ejecuta.",
+        "why": "Plan de simulación disponible: phone → broker → lora → field (SIMULATION); no se ejecuta.",
+        "raw": "{\n  \"linkPolicy\": \"EXECUTABLE para ejecutar; SIMULATION solo se muestra, no se ejecuta\",\n  \"links\": [\n    {\n      \"id\": \"phone-broker\",\n      \"state\": \"PROBED\",\n      \"provenance\": \"ACTIVE_PROBE\",\n      \"real\": true,\n      \"reachable\": true\n    },\n    {\n      \"id\": \"broker-lora\",\n      \"state\": \"PROBED\",\n      \"provenance\": \"ACTIVE_PROBE\",\n      \"real\": true,\n      \"reachable\": true\n    },\n    {\n      \"id\": \"lora-field\",\n      \"state\": \"SIMULATED\",\n      \"provenance\": \"SIMULATION\",\n      \"real\": false,\n      \"reachable\": false\n    }\n  ],\n  \"plan\": {\n    \"feasible\": false,\n    \"reason\": \"NO_ADMISSIBLE_PATH\",\n    \"basis\": \"SIMULATION\",\n    \"best\": null\n  },\n  \"simulationPlan\": {\n    \"feasible\": true,\n    \"nodes\": [\n      \"phone\",\n      \"broker\",\n      \"lora\",\n      \"field\"\n    ],\n    \"basis\": \"SIMULATION\"\n  },\n  \"execution\": null,\n  \"receipts\": 0\n}",
+        "states": [
+          "PROBED",
+          "PROBED",
+          "SIMULATED"
+        ]
+      },
+      "removed": {
+        "verdict": "No hay una ruta ejecutable con el estado actual.\nMotivo: NO_ADMISSIBLE_PATH.",
+        "states": "phone → broker\nHTTP · 40 ms\nPROBED\nSonda activa\nbroker → lora\nMQTT · 30 ms\nPROBED\nSonda activa\nlora → field\nLORA · 200 ms\nRetirado del grafo local"
+      },
+      "errors": [],
+      "bad": [],
+      "axe": [],
+      "geo": {
+        "small": [],
+        "overflow": {
+          "sw": 1440,
+          "iw": 1440
+        }
+      }
+    },
+    {
+      "viewport": "390x844",
+      "initial": {
+        "states": [
+          "DECLARED",
+          "DECLARED",
+          "DECLARED"
+        ],
+        "runDisabled": true
+      },
+      "probed": {
+        "states": [
+          "PROBED",
+          "PROBED",
+          "PROBED"
+        ],
+        "runDisabled": false,
+        "verdict": "Enlaces probados en proceso.\n3/3 sondas correctas; el grafo ya tiene enlaces PROBED.\nLa sonda es de software en proceso: no es una medición de radio, NAT ni operadores."
+      },
+      "run": {
+        "verdict": "Entrega confirmada por el adaptador en proceso.\nRecibos: 3. Nodo final: field.\nEs una ejecución de software en proceso; no es una medición de radio ni de campo.",
+        "kv": "3\nenlaces\n2/1\nPROBED/CONNECTED\n3\nrecibos\nDELIVERED\nestado",
+        "why": "Salto phone → broker por HTTP; ACCEPTED; adaptador memory-in-process (IN_PROCESS_HANDOFF).\nTransformación en broker: HTTP → MQTT sin pérdida.\nSalto broker → lora por MQTT; ACCEPTED; adaptador memory-in-process (IN_PROCESS_HANDOFF).\nTransformación en lora: MQTT → LORA con pérdida declarada (attachments).\nSalto lora → field por LORA; DELIVERED; adaptador memory-in-process (IN_PROCESS_HANDOFF).\nRecibo a8f84a600427…: phone → broker, ACCEPTED, evidencia ACTIVE_PROBE.\nRecibo e76188ea7ba4…: broker → lora, ACCEPTED, evidencia ACTIVE_PROBE.\nRecibo e6204ae8e7d9…: lora → field, DELIVERED, evidencia VERIFIED_TRANSFER.\nHistorial de transformaciones: HTTP→MQTT; MQTT→LORA (−attachments).",
+        "raw": "{\n  \"linkPolicy\": \"EXECUTABLE para ejecutar; SIMULATION solo se muestra, no se ejecuta\",\n  \"links\": [\n    {\n      \"id\": \"phone-broker\",\n      \"state\": \"PROBED\",\n      \"provenance\": \"ACTIVE_PROBE\",\n      \"real\": true,\n      \"reachable\": true\n    },\n    {\n      \"id\": \"broker-lora\",\n      \"state\": \"PROBED\",\n      \"provenance\": \"ACTIVE_PROBE\",\n      \"real\": true,\n      \"reachable\": true\n    },\n    {\n      \"id\": \"lora-field\",\n      \"state\": \"CONNECTED\",\n      \"provenance\": \"VERIFIED_TRANSFER\",\n      \"real\": true,\n      \"reachable\": true\n    }\n  ],\n  \"plan\": {\n    \"feasible\": true,\n    \"reason\": null,\n    \"basis\": \"PLANNED\",\n    \"best\": {\n      \"nodes\": [\n        \"phone\",\n        \"broker\",\n        \"lora\",\n        \"field\"\n      ],\n      \"protocols\": [\n        \"HTTP\",\n        \"MQTT\",\n        \"LORA\"\n      ],\n      \"reachabilityBasis\": \"PROBED\",\n      \"transformationBasis\": \"PLANNED\",\n      \"basis\": \"PLANNED\",\n      \"linkStates\": [\n        \"PROBED\"\n      ],\n      \"provenance\": [\n        \"ACTIVE_PROBE\"\n      ],\n      \"latencyMs\": 285,\n      \"hops\": 3\n    }\n  },\n  \"simulationPlan\": null,\n  \"execution\": {\n    \"status\": \"DELIVERED\",\n    \"basis\": \"SOFTWARE_EXECUTION\",\n    \"objectId\": \"3d7a1b43fb00429372576740d4a4955ec8faca94dbdff21c26488fe0391c2fb1\",\n    \"finalNodeId\": \"field\",\n    \"finalProtocol\": \"LORA\",\n    \"receipts\": [\n      {\n        \"id\": \"a8f84a6004279c8035e55f8e101b6225c301205e9d32b355ae4ec0a73c959b61\",\n        \"linkId\": \"phone-broker\",\n        \"status\": \"ACCEPTED\",\n        \"delivered\": false,\n        \"evidence\": \"ACTIVE_PROBE\",\n        \"at\": 1796464208451\n      },\n      {\n        \"id\": \"e76188ea7ba48fc68ad95c17d9087d900c12e6115514bbca653b9b565e2580f1\",\n        \"linkId\": \"broker-lora\",\n        \"status\": \"ACCEPTED\",\n        \"delivered\": false,\n        \"evidence\": \"ACTIVE_PROBE\",\n        \"at\": 1796464208454\n      },\n      {\n        \"id\": \"e6204ae8e7d95f8d77f9e0d94ca63c83300a60c188735bbad2161d8a6956dd5b\",\n        \"linkId\": \"lora-field\",\n        \"status\": \"DELIVERED\",\n        \"delivered\": true,\n        \"evidence\": \"VERIFIED_TRANSFER\",\n        \"at\": 1796464208456\n      }\n    ],\n    \"failures\": [],\n    \"recoveryPlans\": [],\n    \"transforms\": [\n      {\n        \"from\": \"HTTP\",\n        \"to\": \"MQTT\",\n        \"lossless\": true,\n        \"fieldsLost\": []\n      },\n      {\n        \"from\": \"MQTT\",\n        \"to\": \"LORA\",\n        \"lossless\": false,\n        \"fieldsLost\": [\n          \"attachments\"\n        ]\n      }\n    ],\n    \"summary\": {\n      \"id\": \"3d7a1b43fb00429372576740d4a4955ec8faca94dbdff21c26488fe0391c2fb1\",\n      \"semanticType\": \"EMERGENCY_STATUS\",\n      \"source\": {\n        \"id\": \"phone\",\n        \"kind\": \"SENDA_NATIVE\"\n      },\n      \"destination\": {\n        \"id\": \"field\"\n      },\n      \"priority\": \"URGENT\",\n      \"classification\": \"RESTRICTED\",\n      \"createdAtMs\": 1796464208449,\n      \"expiresAtMs\": 1796467808449,\n      \"representation\": {\n        \"protocol\": \"LORA\",\n        \"mediaType\": \"application/json\",\n        \"body\": \"{\\\"type\\\":\\\"json\\\",\\\"value\\\":{\\\"persons\\\":3,\\\"status\\\":\\\"TRAPPED\\\"}}\",\n        \"semanticComplete\": false\n      },\n      \"transforms\": 2,\n      \"semanticComplete\": false,\n      \"fieldsLost\": [\n        \"attachments\"\n      ],\n      \"provenanceEntries\": 3\n    }\n  },\n  \"receipts\": 3\n}",
+        "states": [
+          "PROBED",
+          "PROBED",
+          "CONNECTED"
+        ],
+        "nodesOn": 4
+      },
+      "simulated": {
+        "verdict": "No hay una ruta ejecutable con el estado actual.\nMotivo: NO_ADMISSIBLE_PATH.\nExiste un plan de simulación, pero no es ejecutable: se muestra separado y no se ejecuta.",
+        "why": "Plan de simulación disponible: phone → broker → lora → field (SIMULATION); no se ejecuta.",
+        "raw": "{\n  \"linkPolicy\": \"EXECUTABLE para ejecutar; SIMULATION solo se muestra, no se ejecuta\",\n  \"links\": [\n    {\n      \"id\": \"phone-broker\",\n      \"state\": \"PROBED\",\n      \"provenance\": \"ACTIVE_PROBE\",\n      \"real\": true,\n      \"reachable\": true\n    },\n    {\n      \"id\": \"broker-lora\",\n      \"state\": \"PROBED\",\n      \"provenance\": \"ACTIVE_PROBE\",\n      \"real\": true,\n      \"reachable\": true\n    },\n    {\n      \"id\": \"lora-field\",\n      \"state\": \"SIMULATED\",\n      \"provenance\": \"SIMULATION\",\n      \"real\": false,\n      \"reachable\": false\n    }\n  ],\n  \"plan\": {\n    \"feasible\": false,\n    \"reason\": \"NO_ADMISSIBLE_PATH\",\n    \"basis\": \"SIMULATION\",\n    \"best\": null\n  },\n  \"simulationPlan\": {\n    \"feasible\": true,\n    \"nodes\": [\n      \"phone\",\n      \"broker\",\n      \"lora\",\n      \"field\"\n    ],\n    \"basis\": \"SIMULATION\"\n  },\n  \"execution\": null,\n  \"receipts\": 0\n}",
+        "states": [
+          "PROBED",
+          "PROBED",
+          "SIMULATED"
+        ]
+      },
+      "removed": {
+        "verdict": "No hay una ruta ejecutable con el estado actual.\nMotivo: NO_ADMISSIBLE_PATH.",
+        "states": "phone → broker\nHTTP · 40 ms\nPROBED\nSonda activa\nbroker → lora\nMQTT · 30 ms\nPROBED\nSonda activa\nlora → field\nLORA · 200 ms\nRetirado del grafo local"
+      },
+      "errors": [],
+      "bad": [],
+      "axe": [],
+      "geo": {
+        "small": [],
+        "overflow": {
+          "sw": 390,
+          "iw": 390
+        }
+      }
+    }
+  ],
+  "officialSiteQa": {
+    "source": "audit/site-qa/site-qa-2026-12-05-tejido-runtime.json",
+    "tool": "scripts/senda-site-qa.mjs (Playwright Chromium; Pixel 7 y 1280×800; axe-core 4.14.1)",
+    "totals": {
+      "paginas": 1,
+      "cargas": 2,
+      "httpOErrorNavegacion": 0,
+      "pageerror": 0,
+      "consoleError": 0,
+      "peticiones4xx5xx": 0,
+      "enlacesInternosRotos": 0,
+      "cargasConDesborde": 0,
+      "cargasConDesbordeMovil": 0,
+      "objetivosPequenosMovil": 0,
+      "imagenesSinAlt": 0,
+      "botonesSinNombre": 0,
+      "textoRotoVisible": 0,
+      "axeSeriousCriticalNodos": 0
+    },
+    "results": [
+      {
+        "page": "tejido",
+        "viewport": "movil",
+        "url": "/senda/tejido",
+        "status": 200,
+        "navError": null,
+        "loadMs": 4906,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "badRequests": [],
+        "brokenRefs": [],
+        "externalHostsBlocked": [],
+        "overflowPx": 0,
+        "overflowWide": [],
+        "smallTargets": 0,
+        "smallExamples": [],
+        "imgsNoAlt": [],
+        "buttonsNoName": [],
+        "brokenText": [],
+        "axe": [],
+        "axeSerious": 0
+      },
+      {
+        "page": "tejido",
+        "viewport": "escritorio",
+        "url": "/senda/tejido",
+        "status": 200,
+        "navError": null,
+        "loadMs": 2109,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "badRequests": [],
+        "brokenRefs": [],
+        "externalHostsBlocked": [],
+        "overflowPx": 0,
+        "overflowWide": [],
+        "smallTargets": 0,
+        "smallExamples": [],
+        "imgsNoAlt": [],
+        "buttonsNoName": [],
+        "brokenText": []
+      }
+    ]
+  },
+  "commands": [
+    "node --test packages/senda/tests/evidence-model.test.mjs packages/senda/tests/connectivity-graph.test.mjs packages/senda/tests/information-object.test.mjs packages/senda/tests/propagation-planner-connectivity.test.mjs packages/senda/tests/propagation-runtime.test.mjs",
+    "node packages/senda/scripts/benchmark-propagation-runtime.mjs --seed 20261204 --scenarios 120",
+    "node scripts/senda-site-qa.mjs --only tejido"
+  ]
+}
