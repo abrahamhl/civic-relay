@@ -130,12 +130,12 @@ export function chooseSemanticSurvivableRoute({
   let cutResult = null;
   let cutError = null;
   try {
-    cutResult = enumerateDeclaredFailureCuts({
+    cutResult = enumerateDeclaredFailureCuts(/** @type {any} */ ({
       links: cutInput.links,
       paths: cutInput.paths,
       requiredSurvivingPaths,
       maxSimultaneousFailures: linkPolicy === 'N-2' ? 2 : 1,
-    });
+    }));
   } catch (error) {
     cutError = String(error?.message ?? error);
   }

@@ -189,3 +189,6 @@ export * from './resilience-invariants.mjs';
 
 // UF-06: presupuesto semántico + supervivencia declarada (SRLG) en una sola decisión.
 export * from './semantic-survivability-router.mjs';
+
+// UF-07: model checker acotado del protocolo cola durable + recibos (BOUNDED_MODEL_CHECK).
+export * from './protocol-model-checker.mjs';
