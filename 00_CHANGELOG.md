@@ -1,5 +1,17 @@
 # Changelog
 
+## SENDA · 05-12-2026 (IV) · UF-04: federación entre dominios y propagación oportunista
+
+**Entrada (fundador):** preparar la siguiente expansión sin reducir ambición: participación de infraestructura externa, federación sin autoridad central y propagación oportunista con contactos temporales.
+
+**Prototipo ejecutable:**
+- `cross-domain-federation.mjs`: sobres `senda.federation-envelope/v1` (resumen, oportunidad de ruta, alcanzabilidad, petición, recibo, disponibilidad); handler HTTP (`/federation/summary|exchange|request|receipt`) e intercambio real con un par por loopback. Sin registro central; sobres sin firma declarados `signed:false`.
+- `opportunistic-contact-graph.mjs`: contactos con ventana temporal y Dijkstra temporal con espera store-carry-forward (`senda.contact/v1`, `senda.contact-plan/v1`).
+- Evidencia: `evidence/universal-runtime/uf04-federation-prototype-2026-12-05.json`; script `verify-uf04.mjs`.
+- Investigación: federación, propagación oportunista, matriz de interoperabilidad externa y orquestación remota en `docs/research/universal-propagation/UF04_*.md`.
+
+**Límites:** sin firmas/PKI, sin cuotas ni anti-Sybil, sin horarios reales, sin infraestructura externa real (Mosquitto/EMQX, proxy, LoRaWAN, BLE, satélite). Base: `LOOPBACK_NETWORK_SOFTWARE_EXECUTION`.
+
 ## SENDA · 05-12-2026 (III) · UF-03.1: consistencia de journal, recibo canónico e identidad verificada
 
 **Entrada (auditoría independiente):** corregir defectos de fiabilidad de UF-03 antes de ampliar el sistema.

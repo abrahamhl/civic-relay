@@ -18,6 +18,10 @@ and to the two new modules above.
 4. [UNIVERSAL_GATEWAY_ARCHITECTURE.md](UNIVERSAL_GATEWAY_ARCHITECTURE.md) — how information advances.
 5. [MULTILAYER_NETWORK_GRAPH.md](MULTILAYER_NETWORK_GRAPH.md) — the executable graph model.
 6. [PROPAGATION_BENCHMARKS.md](PROPAGATION_BENCHMARKS.md) — what the current code actually does.
+7. [UF04_CROSS_DOMAIN_FEDERATION.md](UF04_CROSS_DOMAIN_FEDERATION.md) — independent-domain federation.
+8. [UF04_OPPORTUNISTIC_PROPAGATION.md](UF04_OPPORTUNISTIC_PROPAGATION.md) — temporal contact graphs.
+9. [UF04_INTEROPERABILITY_ADAPTER_MATRIX.md](UF04_INTEROPERABILITY_ADAPTER_MATRIX.md) — external infrastructure readiness.
+10. [UF04_REMOTE_ORCHESTRATION.md](UF04_REMOTE_ORCHESTRATION.md) — capabilities, not the app.
 
 ## Status legend
 
