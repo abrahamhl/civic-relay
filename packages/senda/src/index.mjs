@@ -174,3 +174,8 @@ export * from './propagation-durable-queue.mjs';
 export * from './propagation-discovery.mjs';
 export * from './propagation-intelligence.mjs';
 export * from './propagation-integration.mjs';
+
+// UF-03.1: contrato de recibo canónico, identidad declarada/verificada y puente DTN↔cola.
+export * from './delivery-receipt.mjs';
+export * from './identity-claim.mjs';
+export * from './propagation-dtn-bridge.mjs';

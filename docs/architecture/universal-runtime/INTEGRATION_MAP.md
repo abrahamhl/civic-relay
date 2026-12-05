@@ -19,7 +19,10 @@ Trust          evidence provenance · credentials · signatures · authorisation
 | Signed binary envelope | `senda-bundle.mjs` + CBOR/COSE |
 | Per-hop custody/Merkle | `hop-authenticated-bundle.mjs` |
 | DTN message/shard persistence | `dtn-durable-store.mjs` |
-| Durable propagation queue | `propagation-durable-queue.mjs` (UF-03) |
+| Durable propagation queue | `propagation-durable-queue.mjs` (UF-03.1) |
+| Canonical delivery receipt | `delivery-receipt.mjs` (UF-03.1) |
+| Identity claim vs verified | `identity-claim.mjs` (UF-03.1) |
+| DTN↔queue authority bridge | `propagation-dtn-bridge.mjs` + ADR-0007 (UF-03.1) |
 | Bearer probability/allocation | `adaptive-router.mjs`, `bearers.mjs`, `deadline-redundancy.mjs` |
 | Route evidence classes | `route-class.mjs` |
 | Capability schema/roles | `capability-model.mjs` (UF-01) |
@@ -61,6 +64,10 @@ Event Fabric event
   caller supplies a real compressor.
 - Runtime → durable queue (file journal with fsync; SQLite WAL when `node:sqlite` exists).
 - Restart recovery, checkpoints, partial delivery, retries, TTL, dedupe, receipts, priority.
+- Journal crash consistency: torn-tail truncation + fsync; middle corruption is rejected.
+- Canonical delivery receipt v2 for every DELIVERED transition; raw bodies and broker PUBACKs rejected.
+- Identity claim/verified separation with an injected trust verifier.
+- DTN owns payload/fragments and final cryptographic receipt; queue owns scheduling and transport receipts.
 - Real HTTP/JSON, webhook, MQTT 3.1.1 and CAP adapters with timeouts, retries, backpressure,
   real probes and honest execution scopes.
 - Federated discovery with expiring advertisements, gossip anti-entropy and reconciliation.

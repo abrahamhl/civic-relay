@@ -18,6 +18,8 @@ import { canonicalJson } from './event-fabric.mjs';
 import { informationObjectSummary } from './information-object.mjs';
 import { buildCapAlert, buildCapXml } from './cap-message.mjs';
 import { ADAPTER_NETWORK_SCOPE, networkScopeForUrl } from './propagation-runtime.mjs';
+import { receiptFromRemote } from './delivery-receipt.mjs';
+import { resolveIdentity } from './identity-claim.mjs';
 
 export const ADAPTER_SCHEMA = 'senda.propagation-adapter/v1';
 
@@ -32,14 +34,6 @@ function scopeForHost(host) {
   return LOOPBACK_HOSTS.has(h) || h.endsWith('.localhost')
     ? ADAPTER_NETWORK_SCOPE.LOOPBACK_NETWORK
     : ADAPTER_NETWORK_SCOPE.EXTERNAL_NETWORK;
-}
-
-function identityFrom(body) {
-  const identity = isObj(body?.identity) ? body.identity : null;
-  if (identity?.verified === true && isStr(identity.method)) {
-    return { verified: true, subject: isStr(identity.subject) ? identity.subject : null, method: identity.method };
-  }
-  return { verified: false, subject: null, method: null, reason: 'NO_IDENTITY_ATTESTATION' };
 }
 
 async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
@@ -65,27 +59,70 @@ function createBackpressure(limit) {
   };
 }
 
-function deliveryFromBody(body) {
-  const delivered = body?.delivered === true;
+/**
+ * Traduce un cuerpo remoto a un recibo canónico. Un cuerpo crudo con `delivered:true` pero sin
+ * recibo válido se RECHAZA. La identidad del endpoint solo se eleva con un verificador configurado.
+ */
+async function resolveRemoteDelivery({
+  body, object, link, adapterId, transportType, executionScope, networkScope, url, now, bytesSent, verifyIdentity = null,
+}) {
+  const identity = await resolveIdentity(body, { verifier: verifyIdentity, context: { link, object, transportType } });
+  const remote = receiptFromRemote(body, {
+    objectId: object.id,
+    adapterId,
+    transportType,
+    executionScope,
+    networkScope,
+    endpointFallback: { id: link?.toNodeId, kind: 'REMOTE_ENDPOINT', address: url },
+    now,
+    bytesSent,
+  });
+  const claimedDelivery = body?.delivered === true;
+  if (claimedDelivery && !remote.ok) return { rejected: true, reason: remote.reason, identity, receipt: null };
+  if (!remote.ok) return { rejected: false, accepted: true, reason: remote.reason, identity, receipt: null };
+  return { rejected: false, accepted: false, reason: null, identity, receipt: remote.receipt };
+}
+
+function deliveryResultFields(delivery, base = {}) {
+  if (delivery.rejected) {
+    return {
+      ...base,
+      ok: false, status: 'REJECTED', delivered: false,
+      error: `RECEIPT_INVALID:${delivery.reason}`,
+      transferVerified: false, peerIdentityVerified: false,
+      identityStatus: delivery.identity.status, identity: delivery.identity,
+      receipt: null, receiptId: null,
+    };
+  }
+  if (delivery.accepted) {
+    return {
+      ...base,
+      ok: true, status: 'ACCEPTED', delivered: false,
+      transferVerified: false, peerIdentityVerified: false,
+      identityStatus: delivery.identity.status, identity: delivery.identity,
+      receipt: null, receiptId: null, receiptError: delivery.reason,
+    };
+  }
+  const receipt = delivery.receipt;
   return {
-    delivered,
-    status: delivered ? 'DELIVERED' : 'ACCEPTED',
-    transferVerified: body?.transferVerified === true,
-    receiptId: isStr(body?.receiptId) ? body.receiptId : null,
-    remoteReceipt: body ?? null,
-    remoteIdentity: identityFrom(body),
+    ...base,
+    ok: true, status: receipt.status, delivered: receipt.delivered,
+    transferVerified: receipt.transfer.verified,
+    peerIdentityVerified: delivery.identity.status === 'IDENTITY_VERIFIED',
+    identityStatus: delivery.identity.status, identity: delivery.identity,
+    receiptId: receipt.receiptId, receipt,
   };
 }
 
 /**
  * Webhook genérico: POST JSON a una URL configurada, con firma HMAC opcional.
  * @param {{id?:string, fetchImpl?:Function, timeoutMs?:number, retries?:number,
- *          backpressureLimit?:number, secret?:string, headers?:Record<string,string>}} [options]
+ *          backpressureLimit?:number, secret?:string, headers?:Record<string,string>, verifyIdentity?:Function|null}} [options]
  */
 export function createWebhookAdapter({
   id = 'webhook', fetchImpl = globalThis.fetch, timeoutMs = 5000, retries = 1,
-  backpressureLimit = 8, secret = null, headers = {},
-} = {}) {
+  backpressureLimit = 8, secret = null, headers = {}, verifyIdentity = null,
+} = /** @type {any} */ ({})) {
   if (typeof fetchImpl !== 'function') throw new Error('createWebhookAdapter: fetchImpl requerido');
   const gate = createBackpressure(backpressureLimit);
   const cryptoMod = () => /** @type {any} */ (globalThis.process)?.getBuiltinModule?.('node:crypto');
@@ -131,15 +168,17 @@ export function createWebhookAdapter({
           if (!isObj(body) || body.ok !== true) {
             return { ok: false, status: 'FAILED', delivered: false, error: 'BAD_RESPONSE', linkConnected: false, latencyMs: Date.now() - t0, networkScope, executionScope: 'WEBHOOK' };
           }
-          const delivery = deliveryFromBody(body);
-          return {
-            ok: true, ...delivery,
-            peerIdentityVerified: delivery.remoteIdentity.verified === true,
+          const delivery = await resolveRemoteDelivery({
+            body, object, link, adapterId: id, transportType: 'WEBHOOK',
+            executionScope: 'WEBHOOK', networkScope, url, now, bytesSent: enc.encode(bodyText).length, verifyIdentity,
+          });
+          return deliveryResultFields(delivery, {
             linkConnected: true,
             latencyMs: Date.now() - t0,
             bytesSent: enc.encode(bodyText).length,
+            remoteReceipt: body,
             networkScope, executionScope: 'WEBHOOK',
-          };
+          });
         } catch (error) {
           if (attempt < retries) continue;
           return { ok: false, status: 'FAILED', delivered: false, error: error?.name === 'AbortError' ? 'TIMEOUT' : String(error?.message ?? error), linkConnected: false, latencyMs: Date.now() - t0, networkScope, executionScope: 'WEBHOOK' };
@@ -161,10 +200,10 @@ export function createWebhookAdapter({
     const t0 = Date.now();
     try {
       const { response, body } = await fetchWithTimeout(fetchImpl, url, { method: 'GET', headers: { accept: 'application/json', ...headers } }, timeoutMs);
-      const remoteIdentity = identityFrom(body);
+      const identity = await resolveIdentity(body, { verifier: verifyIdentity, context: { link, transportType: 'WEBHOOK' } });
       return {
         ok: response.status < 500, status: response.status < 500 ? 'PROBED' : 'FAILED',
-        peerIdentityVerified: remoteIdentity.verified === true, remoteIdentity,
+        peerIdentityVerified: identity.status === 'IDENTITY_VERIFIED', identityStatus: identity.status, identity,
         linkConnected: response.status < 500, latencyMs: Date.now() - t0, at,
         method: 'WEBHOOK_PROBE', networkScope, executionScope: 'WEBHOOK', httpStatus: response.status,
       };
@@ -183,9 +222,9 @@ export function createWebhookAdapter({
 
 /**
  * CAP 1.2 sobre HTTP. Envía XML CAP real; solo cuenta entrega si la respuesta trae recibo.
- * @param {{id?:string, fetchImpl?:Function, timeoutMs?:number, backpressureLimit?:number}} [options]
+ * @param {{id?:string, fetchImpl?:Function, timeoutMs?:number, backpressureLimit?:number, verifyIdentity?:Function|null}} [options]
  */
-export function createCapAdapter({ id = 'cap', fetchImpl = globalThis.fetch, timeoutMs = 5000, backpressureLimit = 4 } = {}) {
+export function createCapAdapter({ id = 'cap', fetchImpl = globalThis.fetch, timeoutMs = 5000, backpressureLimit = 4, verifyIdentity = null } = /** @type {any} */ ({})) {
   if (typeof fetchImpl !== 'function') throw new Error('createCapAdapter: fetchImpl requerido');
   const gate = createBackpressure(backpressureLimit);
 
@@ -213,13 +252,18 @@ export function createCapAdapter({ id = 'cap', fetchImpl = globalThis.fetch, tim
         return { ok: false, status: 'FAILED', delivered: false, error: `HTTP_${response.status}`, linkConnected: false, latencyMs: Date.now() - t0, networkScope, executionScope: 'CAP_MESSAGE' };
       }
       const parsed = isObj(body) ? body : null;
-      const delivery = parsed ? deliveryFromBody(parsed) : { delivered: false, status: 'ACCEPTED', transferVerified: false, receiptId: null, remoteReceipt: { httpStatus: response.status, length: text.length }, remoteIdentity: identityFrom(null) };
-      return {
-        ok: true, ...delivery,
-        peerIdentityVerified: delivery.remoteIdentity.verified === true,
+      const delivery = parsed
+        ? await resolveRemoteDelivery({
+          body: parsed, object, link, adapterId: id, transportType: 'CAP_HTTP',
+          executionScope: 'CAP_MESSAGE', networkScope, url, now: Date.now(),
+          bytesSent: enc.encode(xml).length, verifyIdentity,
+        })
+        : { rejected: false, accepted: true, reason: 'RECEIPT_REQUIRED', identity: await resolveIdentity(null), receipt: null };
+      return deliveryResultFields(delivery, {
         linkConnected: true, latencyMs: Date.now() - t0, bytesSent: enc.encode(xml).length,
+        remoteReceipt: parsed ?? { httpStatus: response.status, length: text.length },
         networkScope, executionScope: 'CAP_MESSAGE', cap: { identifier: object.id, xmlBytes: enc.encode(xml).length },
-      };
+      });
     } catch (error) {
       return { ok: false, status: 'FAILED', delivered: false, error: error?.name === 'AbortError' ? 'TIMEOUT' : String(error?.message ?? error), linkConnected: false, latencyMs: Date.now() - t0, networkScope, executionScope: 'CAP_MESSAGE' };
     } finally {
@@ -237,10 +281,10 @@ export function createCapAdapter({ id = 'cap', fetchImpl = globalThis.fetch, tim
     const t0 = Date.now();
     try {
       const { response, body } = await fetchWithTimeout(fetchImpl, url, { method: 'GET', headers: { accept: 'application/cap+xml, application/json' } }, timeoutMs);
-      const remoteIdentity = identityFrom(body);
+      const identity = await resolveIdentity(body, { verifier: verifyIdentity, context: { link, transportType: 'CAP_HTTP' } });
       return {
         ok: response.status < 500, status: response.status < 500 ? 'PROBED' : 'FAILED',
-        peerIdentityVerified: remoteIdentity.verified === true, remoteIdentity,
+        peerIdentityVerified: identity.status === 'IDENTITY_VERIFIED', identityStatus: identity.status, identity,
         linkConnected: response.status < 500, latencyMs: Date.now() - t0, at,
         method: 'CAP_PROBE', networkScope, executionScope: 'CAP_MESSAGE', httpStatus: response.status,
       };
@@ -420,14 +464,11 @@ async function mqttOperation({ host, port, clientId, username, password, topic =
             let ack = null;
             try { ack = JSON.parse(message.payload.toString('utf8')); } catch { ack = { raw: message.payload.toString('utf8') }; }
             const delivered = ack?.delivered === true;
-            const remoteIdentity = identityFrom(ack);
             finish({
               ok: true, status: delivered ? 'DELIVERED' : 'ACCEPTED', delivered,
-              transferVerified: delivered,
               connack, pubackPacketId,
               receiptId: isStr(ack?.receiptId) ? ack.receiptId : null,
-              remoteReceipt: ack, remoteIdentity,
-              peerIdentityVerified: remoteIdentity.verified === true,
+              remoteReceipt: ack,
               linkConnected: true, receivedTopic: message.topic,
             });
           }
@@ -441,9 +482,9 @@ async function mqttOperation({ host, port, clientId, username, password, topic =
  * Adaptador MQTT real contra un broker. `probe` verifica CONNECT/CONNACK; `execute` publica y
  * solo declara entrega si recibe un acuse JSON en `ackTopic` (del broker/extremo), no con el
  * PUBACK del broker.
- * @param {{id?:string, timeoutMs?:number, backpressureLimit?:number}} [options]
+ * @param {{id?:string, timeoutMs?:number, backpressureLimit?:number, verifyIdentity?:Function|null}} [options]
  */
-export function createMqttAdapter({ id = 'mqtt', timeoutMs = 5000, backpressureLimit = 4 } = {}) {
+export function createMqttAdapter({ id = 'mqtt', timeoutMs = 5000, backpressureLimit = 4, verifyIdentity = null } = /** @type {any} */ ({})) {
   const gate = createBackpressure(backpressureLimit);
   const targetFor = (link) => mqttTargetFromLink(link);
 
@@ -467,11 +508,25 @@ export function createMqttAdapter({ id = 'mqtt', timeoutMs = 5000, backpressureL
         payload: object.payload,
       });
       const result = await mqttOperation({ ...target, payload, timeoutMs });
+      const networkScope = scopeForHost(target.host);
+      const bytesSent = Buffer.byteLength(payload, 'utf8');
+      const url = `mqtt://${target.host}:${target.port}/${target.topic}`;
+      if (result.delivered === true) {
+        const delivery = await resolveRemoteDelivery({
+          body: result.remoteReceipt ?? {}, object, link, adapterId: id, transportType: 'MQTT',
+          executionScope: 'MQTT_BROKER', networkScope, url, now, bytesSent, verifyIdentity,
+        });
+        return deliveryResultFields(delivery, {
+          ...result, executionScope: 'MQTT_BROKER', networkScope, bytesSent, brokerAcknowledged: result.brokerAcknowledged === true,
+        });
+      }
       return {
         ...result,
         executionScope: 'MQTT_BROKER',
-        networkScope: scopeForHost(target.host),
-        bytesSent: Buffer.byteLength(payload, 'utf8'),
+        networkScope,
+        bytesSent,
+        identityStatus: 'IDENTITY_UNKNOWN',
+        receipt: null,
       };
     } finally {
       gate.leave();
@@ -491,6 +546,8 @@ export function createMqttAdapter({ id = 'mqtt', timeoutMs = 5000, backpressureL
       networkScope: scopeForHost(target.host),
       // El CONNACK prueba un broker, no la identidad del extremo final.
       peerIdentityVerified: false,
+      identityStatus: 'IDENTITY_UNKNOWN',
+      receipt: null,
     };
   };
 

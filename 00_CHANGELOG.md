@@ -1,5 +1,19 @@
 # Changelog
 
+## SENDA · 05-12-2026 (III) · UF-03.1: consistencia de journal, recibo canónico e identidad verificada
+
+**Entrada (auditoría independiente):** corregir defectos de fiabilidad de UF-03 antes de ampliar el sistema.
+
+**P0 corregido:**
+- `createFileJournalStore()`: recuperación real de colas rotas; localiza el último registro válido, verifica secuencia y cadena SHA-256, trunca el resto final inválido y hace `fsync`. Una línea malformada en medio o un hash inválido lanzan corrupción; no se descartan en silencio.
+- Contrato `senda.delivery-receipt/v2`: `receiptId`, `objectId`, endpoint, estado, instante, adaptador/transporte, ámbito, procedencia y resultado de transferencia. `delivered:true` sin recibo, recibo de otro objeto, estado inválido, JSON vacío y PUBACK de broker se rechazan.
+
+**P1 corregido:**
+- `identity-claim.mjs`: `IDENTITY_CLAIMED` vs `IDENTITY_VERIFIED` vs `IDENTITY_UNKNOWN`. `{verified:true}` es una declaración; solo un verificador de confianza inyectado eleva a verificado.
+- `propagation-dtn-bridge.mjs` + ADR-0007: DTN posee payload/fragmentos y recibo criptográfico final; la cola posee planificación/checkpoints/recibos de transporte y guarda solo `objectRef` al encolar.
+
+**Validación:** 83/83 pruebas objetivo; type-check 0 errores. Evidencia: `evidence/universal-runtime/journal-crash-consistency-2026-12-05.json`, `evidence/universal-runtime/receipt-contract-2026-12-05.json`. Informe: `docs/architecture/universal-runtime/UF031_AUDIT_REPORT.md`.
+
 ## SENDA · 05-12-2026 (II) · UF-03: ecosistema de propagación distribuida integrado
 
 **Entrada (fundador):** convertir el runtime universal en un componente integrado de la infraestructura SENDA: corregir la auditoría de UF-02, conectar los motores canónicos, añadir persistencia durable, adaptadores reales, descubrimiento federado, inteligencia multiobjetivo, laboratorio y vista de operador.

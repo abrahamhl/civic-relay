@@ -1,6 +1,6 @@
 # Technical limitations
 
-**Status:** explicit gaps after UF-03. Do not present them as solved.
+**Status:** explicit gaps after UF-03.1. Do not present them as solved.
 
 ## 1. Physical and external validation
 
@@ -23,10 +23,17 @@
   reports `FILE_JOURNAL_DURABLE`; it does not pretend to be SQLite.
 - Executions persist checkpoints and receipts, but an interrupted HTTP/MQTT request can still be
   re-executed after restart. Idempotency depends on the remote endpoint deduplicating by object id.
-- Receipts are hash-integrity records, not signatures or institutional attestations.
+- Journal recovery now truncates a torn tail with fsync and refuses middle corruption. This protects
+  the local log, not the remote endpoint's state.
+- Receipts use a canonical contract (`senda.delivery-receipt/v2`) and require a valid receipt for
+  DELIVERED. They are still not cryptographic signatures or institutional attestations.
+- `IDENTITY_VERIFIED` requires an injected trust verifier; no PKI ships with the repo.
 - No cross-process or cross-region receipt exchange, consensus or CRDT reconciliation.
-- Adapter `delivered` is only trusted when it comes with a receipt or explicit transfer verification;
-  a buggy adapter can still lie with a fake receipt. Tests cover the obvious false-ack cases.
+- Adapter `delivered` is only trusted when it comes with a canonical receipt for the right object,
+  `status:DELIVERED` and `transfer.verified:true`. A malicious endpoint can still fabricate a
+  well-formed receipt; cryptographic receipts remain future work.
+- DTN owns payload/fragments and the final cryptographic receipt; the propagation queue owns
+  scheduling/checkpoints/transport receipts. See ADR-0007.
 
 ## 3. Discovery
 
