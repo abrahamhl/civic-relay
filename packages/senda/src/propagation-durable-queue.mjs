@@ -83,35 +83,94 @@ function verifyRecords(records) {
 /**
  * Journal append-only en disco con fsync por operación. Útil donde `node:sqlite` no existe
  * (Node < 22.5) y para pruebas de recuperación reales.
+ *
+ * Recuperación de cola rota:
+ *  - Lee el fichero como bytes y localiza el último registro completo con `\n`.
+ *  - Verifica continuidad de `seq` y cadena SHA-256 de TODOS los registros completos.
+ *  - Un resto final sin `\n` o con JSON incompleto es una **cola rota recuperable**: se trunca
+ *    al último byte válido y se hace `fsync` antes de aceptar anexos.
+ *  - Una línea malformada EN MEDIO del journal, o un registro completo con hash/secuencia
+ *    inválidos, es corrupción de integridad: se lanza y NO se descarta en silencio.
+ *
  * @param {string} filePath
  * @param {{simulateCrashBeforeAppend?: boolean}} [opts]
  */
-export function createFileJournalStore(filePath, opts = {}) {
+export function createFileJournalStore(filePath, opts = /** @type {any} */ ({})) {
   if (!isStr(filePath)) throw new TypeError('filePath requerido');
   const fs = /** @type {any} */ (globalThis.process)?.getBuiltinModule?.('node:fs');
   if (!fs) throw new Error('NODE_FS_UNAVAILABLE');
-  /** @type {any[]} */
+  /** @type {any[]|null} */
   let cache = null;
-  let truncatedTail = 0;
+  /** @type {any|null} */
+  let recovery = null;
   let crashNext = Boolean(opts.simulateCrashBeforeAppend);
+
+  function scanJournal() {
+    if (!fs.existsSync(filePath)) {
+      return { records: [], validBytes: 0, fileBytes: 0, tornTailBytes: 0 };
+    }
+    const bytes = fs.readFileSync(filePath);
+    const records = [];
+    let offset = 0;
+    let validBytes = 0;
+    let tornTailBytes = 0;
+    while (offset < bytes.length) {
+      const newline = bytes.indexOf(0x0a, offset);
+      if (newline === -1) {
+        // Resto final sin salto de línea: escritura truncada. Solo se tolera si es el final.
+        const tail = bytes.slice(offset).toString('utf8');
+        tornTailBytes = tail.trim() === '' ? 0 : bytes.length - offset;
+        break;
+      }
+      const line = bytes.slice(offset, newline).toString('utf8');
+      if (line.trim() === '') { offset = newline + 1; validBytes = offset; continue; }
+      let record;
+      try {
+        record = JSON.parse(line);
+      } catch {
+        const laterNewline = bytes.indexOf(0x0a, newline + 1);
+        if (laterNewline !== -1) {
+          throw new Error(`STORAGE_CORRUPTION_DETECTED:MALFORMED_MIDDLE_RECORD:byte=${offset}`);
+        }
+        tornTailBytes = bytes.length - offset;
+        break;
+      }
+      records.push(record);
+      offset = newline + 1;
+      validBytes = offset;
+    }
+    const check = verifyRecords(records);
+    if (!check.ok) throw new Error(`STORAGE_CORRUPTION_DETECTED:${check.reason}:${check.seq ?? ''}`);
+    return { records, validBytes, fileBytes: bytes.length, tornTailBytes };
+  }
 
   function loadRecords() {
     if (cache) return cache;
-    if (!fs.existsSync(filePath)) { cache = []; return cache; }
-    const text = fs.readFileSync(filePath, 'utf8');
-    const lines = text.split('\n');
-    const out = [];
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      try {
-        out.push(JSON.parse(line));
-      } catch {
-        // Una escritura interrumpida puede dejar una última línea parcial: se descarta y se
-        // registra como recuperación, sin reutilizarla como estado válido.
-        truncatedTail++;
-      }
+    const scan = scanJournal();
+    if (scan.tornTailBytes > 0) {
+      // Truncar bytes inválidos del final y fsync antes de aceptar nuevos anexos.
+      fs.truncateSync(filePath, scan.validBytes);
+      const fd = fs.openSync(filePath, 'r+');
+      try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+      recovery = {
+        kind: 'TORN_TAIL_TRUNCATED',
+        tornTailBytes: scan.tornTailBytes,
+        truncatedBytes: scan.tornTailBytes,
+        validBytes: scan.validBytes,
+        fileBytesBefore: scan.fileBytes,
+        atMs: Date.now(),
+      };
+    } else {
+      recovery = {
+        kind: 'CLEAN',
+        tornTailBytes: 0,
+        truncatedBytes: 0,
+        validBytes: scan.validBytes,
+        fileBytesBefore: scan.fileBytes,
+        atMs: Date.now(),
+      };
     }
-    cache = out;
+    cache = scan.records;
     return cache;
   }
 
@@ -128,14 +187,16 @@ export function createFileJournalStore(filePath, opts = {}) {
     const seq = records.length ? records[records.length - 1].seq + 1 : 1;
     const prevHash = records.length ? records[records.length - 1].hash : ZERO_HASH;
     const record = makeRecord({ seq, atMs, type, key, data, prevHash });
+    const line = `${JSON.stringify(record)}\n`;
     const fd = fs.openSync(filePath, 'a');
     try {
-      fs.writeSync(fd, `${JSON.stringify(record)}\n`);
+      fs.writeSync(fd, line);
       fs.fsyncSync(fd);
     } finally {
       fs.closeSync(fd);
     }
     records.push(record);
+    if (recovery && recovery.kind === 'TORN_TAIL_TRUNCATED') recovery = { ...recovery, appendedAfterRecovery: recovery.appendedAfterRecovery + 1 || 1 };
     return record;
   }
 
@@ -144,9 +205,25 @@ export function createFileJournalStore(filePath, opts = {}) {
     path: filePath,
     append,
     replay() { return [...load()]; },
+    recover() { cache = null; loadRecords(); return recovery; },
+    recoveryInfo() { return recovery ? { ...recovery } : null; },
     verifyIntegrity() {
-      const check = verifyRecords(loadRecords());
-      return { ...check, recoveredTruncatedTail: truncatedTail };
+      try {
+        const scan = scanJournal();
+        const check = verifyRecords(scan.records);
+        return {
+          ...check,
+          recoverableTornTail: scan.tornTailBytes > 0,
+          tornTailBytes: scan.tornTailBytes,
+          validBytes: scan.validBytes,
+          fileBytes: scan.fileBytes,
+          recovery,
+        };
+      } catch (error) {
+        const message = String(error?.message ?? error);
+        const match = /^STORAGE_CORRUPTION_DETECTED:([A-Z_]+)/.exec(message);
+        return { ok: false, reason: match ? match[1] : 'STORAGE_CORRUPTION_DETECTED', error: message, recovery };
+      }
     },
     armSimulatedCrashBeforeNextAppend() { crashNext = true; },
     close() { cache = null; },
@@ -285,7 +362,8 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
           priority: data.priority,
           createdAtMs: data.createdAtMs,
           expiresAtMs: data.expiresAtMs ?? null,
-          object: data.object,
+          object: data.object ?? null,
+          objectRef: data.objectRef ?? null,
           enqueuedAtMs: record.atMs,
           updatedAtMs: record.atMs,
           status: 'QUEUED',
@@ -309,6 +387,7 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
     switch (type) {
       case 'CHECKPOINT':
         if (data.object) item.object = data.object;
+        if (data.objectRef) item.objectRef = data.objectRef;
         if (data.currentNodeId) item.currentNodeId = data.currentNodeId;
         if (data.protocol) item.protocol = data.protocol;
         break;
@@ -392,7 +471,7 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
     return out.sort(compareItems).map((i) => cloneJson(i));
   }
 
-  function enqueue(object, { targetId = null, originId = null, dedupeKey = null } = {}) {
+  function enqueue(object, { targetId = null, originId = null, dedupeKey = null, objectRef = null, storePayload = true } = {}) {
     const check = validateInformationObject(object);
     if (!check.ok) throw new Error(`enqueue: ${check.errors.join('; ')}`);
     const dest = targetId ?? object.destination?.id ?? null;
@@ -416,16 +495,18 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
       priority: object.priority,
       createdAtMs: object.createdAtMs,
       expiresAtMs: object.expiresAtMs ?? null,
-      object: cloneJson(object),
+      object: storePayload === false ? null : cloneJson(object),
+      objectRef: objectRef ?? null,
       protocol: object.representation?.protocol ?? object.routing?.targetProtocol ?? null,
     }, at);
     return { status: 'ENQUEUED', key, item: get(key) };
   }
 
-  function checkpoint(key, { object = null, currentNodeId = null, protocol = null } = {}) {
+  function checkpoint(key, { object = null, currentNodeId = null, protocol = null, objectRef = null } = {}) {
     if (!items.has(key)) throw new Error('checkpoint: item desconocido');
     return append('CHECKPOINT', key, {
       object: object ? cloneJson(object) : null,
+      objectRef,
       currentNodeId,
       protocol,
     });
@@ -518,10 +599,11 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
  * Runtime de propagación con cola durable. Ejecuta un objeto, persiste cada segmento y
  * reanuda desde el checkpoint tras reinicio. No replica a otros nodos.
  * @param {{store:any, registry:any, connectivity:any, adapters:any, now?:() => number,
- *          retryBaseMs?:number, retryMaxMs?:number}} params
+ *          retryBaseMs?:number, retryMaxMs?:number, hydrateObject?:Function|null}} params
  */
 export function createDurablePropagationRuntime({
   store, registry, connectivity, adapters, now = () => Date.now(), retryBaseMs = 1000, retryMaxMs = 60000,
+  hydrateObject = null,
 } = /** @type {any} */ ({})) {
   if (!store) throw new TypeError('createDurablePropagationRuntime: store requerido');
   const nowFn = typeof now === 'function' ? now : () => now;
@@ -538,10 +620,23 @@ export function createDurablePropagationRuntime({
       queue.expire(nowFn());
       return { key, status: 'EXPIRED', item: queue.get(key) };
     }
+    let object = item.object;
+    if (!object && item.objectRef && typeof hydrateObject === 'function') {
+      try {
+        object = await hydrateObject(item.objectRef);
+      } catch (error) {
+        queue.markFailed(key, { reason: `HYDRATE_FAILED:${String(error?.message ?? error)}` });
+        return { key, status: 'FAILED', reason: 'HYDRATE_FAILED', item: queue.get(key) };
+      }
+    }
+    if (!object) {
+      queue.markFailed(key, { reason: 'MISSING_OBJECT_OR_REF' });
+      return { key, status: 'FAILED', reason: 'MISSING_OBJECT_OR_REF', item: queue.get(key) };
+    }
     const startNode = item.currentNodeId ?? item.originId;
     let plan;
     try {
-      plan = runtime.planForObject(item.object, {
+      plan = runtime.planForObject(object, {
         originId: startNode,
         targetId: item.targetId,
         linkPolicy: LINK_POLICIES.EXECUTABLE,
@@ -558,7 +653,7 @@ export function createDurablePropagationRuntime({
     let run;
     try {
       run = await runtime.execute({
-        object: item.object,
+        object,
         plan,
         targetId: item.targetId,
         onSegment: async ({ object, receipt, executed, currentNodeId, protocol, delivered, final }) => {
