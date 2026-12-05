@@ -1,0 +1,487 @@
+{
+  "schema": "senda.resilience-invariants-evidence/v1",
+  "generatedAt": "2026-12-05T13:04:10.639Z",
+  "basis": "FORMAL_PROPERTY_LAB_SOFTWARE_EXECUTION",
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux"
+  },
+  "method": "Secuencias deterministas de operaciones reales sobre journal fsync, caídas inyectadas, poda TTL y auditoría de invariantes en cada paso.",
+  "invariants": [
+    {
+      "id": "JOURNAL_INTEGRITY",
+      "description": "Secuencia y cadena SHA-256 del journal intactas."
+    },
+    {
+      "id": "DELIVERY_REQUIRES_RECEIPT",
+      "description": "DELIVERED exige un recibo delivered=true del mismo objeto."
+    },
+    {
+      "id": "DELIVERED_TERMINAL",
+      "description": "Tras DELIVERED no hay segmentos, checkpoints, retrocesos ni expiraciones."
+    },
+    {
+      "id": "NO_EXPIRED_REVIVAL",
+      "description": "Un objeto EXPIRED no vuelve a estado activo ni se entrega."
+    },
+    {
+      "id": "TTL_ENFORCED",
+      "description": "Ningún objeto activo está fuera de su TTL."
+    },
+    {
+      "id": "RECEIPT_COHERENCE",
+      "description": "Recibos con estado/objeto/delivered coherentes."
+    },
+    {
+      "id": "FEDERATION_FRESHNESS",
+      "description": "Sobres federados vigentes, tipados y sin auto-origen."
+    },
+    {
+      "id": "CONTACT_PLAN_COHERENCE",
+      "description": "Plan temporal con ventanas, continuidad y llegada coherentes."
+    }
+  ],
+  "seeds": 40,
+  "stepsPerSeed": 60,
+  "totals": {
+    "operations": 1629,
+    "crashes": 210,
+    "expectedRejections": 771,
+    "failedSeeds": 0
+  },
+  "runs": [
+    {
+      "seed": 1,
+      "operations": 53,
+      "crashes": 5,
+      "expectedRejections": 7,
+      "items": 6,
+      "receipts": 13,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 2,
+      "operations": 45,
+      "crashes": 5,
+      "expectedRejections": 15,
+      "items": 6,
+      "receipts": 13,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 3,
+      "operations": 35,
+      "crashes": 5,
+      "expectedRejections": 25,
+      "items": 6,
+      "receipts": 16,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 4,
+      "operations": 29,
+      "crashes": 5,
+      "expectedRejections": 31,
+      "items": 6,
+      "receipts": 13,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 5,
+      "operations": 45,
+      "crashes": 5,
+      "expectedRejections": 15,
+      "items": 6,
+      "receipts": 16,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 6,
+      "operations": 46,
+      "crashes": 5,
+      "expectedRejections": 14,
+      "items": 6,
+      "receipts": 16,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 7,
+      "operations": 47,
+      "crashes": 6,
+      "expectedRejections": 13,
+      "items": 6,
+      "receipts": 18,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 8,
+      "operations": 38,
+      "crashes": 6,
+      "expectedRejections": 22,
+      "items": 6,
+      "receipts": 15,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 9,
+      "operations": 34,
+      "crashes": 6,
+      "expectedRejections": 26,
+      "items": 6,
+      "receipts": 18,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 10,
+      "operations": 51,
+      "crashes": 5,
+      "expectedRejections": 9,
+      "items": 6,
+      "receipts": 15,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 11,
+      "operations": 41,
+      "crashes": 5,
+      "expectedRejections": 19,
+      "items": 6,
+      "receipts": 17,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 12,
+      "operations": 47,
+      "crashes": 6,
+      "expectedRejections": 13,
+      "items": 6,
+      "receipts": 16,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 13,
+      "operations": 40,
+      "crashes": 5,
+      "expectedRejections": 20,
+      "items": 6,
+      "receipts": 11,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 14,
+      "operations": 43,
+      "crashes": 5,
+      "expectedRejections": 17,
+      "items": 6,
+      "receipts": 15,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 15,
+      "operations": 38,
+      "crashes": 6,
+      "expectedRejections": 22,
+      "items": 6,
+      "receipts": 9,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 16,
+      "operations": 38,
+      "crashes": 5,
+      "expectedRejections": 22,
+      "items": 6,
+      "receipts": 15,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 17,
+      "operations": 35,
+      "crashes": 5,
+      "expectedRejections": 25,
+      "items": 6,
+      "receipts": 14,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 18,
+      "operations": 38,
+      "crashes": 5,
+      "expectedRejections": 22,
+      "items": 6,
+      "receipts": 13,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 19,
+      "operations": 48,
+      "crashes": 6,
+      "expectedRejections": 12,
+      "items": 6,
+      "receipts": 21,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 20,
+      "operations": 44,
+      "crashes": 5,
+      "expectedRejections": 16,
+      "items": 6,
+      "receipts": 14,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 21,
+      "operations": 32,
+      "crashes": 5,
+      "expectedRejections": 28,
+      "items": 6,
+      "receipts": 13,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 22,
+      "operations": 40,
+      "crashes": 5,
+      "expectedRejections": 20,
+      "items": 6,
+      "receipts": 15,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 23,
+      "operations": 41,
+      "crashes": 6,
+      "expectedRejections": 19,
+      "items": 6,
+      "receipts": 17,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 24,
+      "operations": 39,
+      "crashes": 5,
+      "expectedRejections": 21,
+      "items": 6,
+      "receipts": 10,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 25,
+      "operations": 42,
+      "crashes": 5,
+      "expectedRejections": 18,
+      "items": 6,
+      "receipts": 10,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 26,
+      "operations": 43,
+      "crashes": 5,
+      "expectedRejections": 17,
+      "items": 6,
+      "receipts": 12,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 27,
+      "operations": 40,
+      "crashes": 5,
+      "expectedRejections": 20,
+      "items": 6,
+      "receipts": 9,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 28,
+      "operations": 49,
+      "crashes": 5,
+      "expectedRejections": 11,
+      "items": 6,
+      "receipts": 12,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 29,
+      "operations": 34,
+      "crashes": 6,
+      "expectedRejections": 26,
+      "items": 6,
+      "receipts": 14,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 30,
+      "operations": 43,
+      "crashes": 5,
+      "expectedRejections": 17,
+      "items": 6,
+      "receipts": 11,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 31,
+      "operations": 33,
+      "crashes": 5,
+      "expectedRejections": 27,
+      "items": 6,
+      "receipts": 12,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 32,
+      "operations": 40,
+      "crashes": 5,
+      "expectedRejections": 20,
+      "items": 6,
+      "receipts": 12,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 33,
+      "operations": 38,
+      "crashes": 5,
+      "expectedRejections": 22,
+      "items": 6,
+      "receipts": 20,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 34,
+      "operations": 46,
+      "crashes": 5,
+      "expectedRejections": 14,
+      "items": 6,
+      "receipts": 14,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 35,
+      "operations": 42,
+      "crashes": 6,
+      "expectedRejections": 18,
+      "items": 6,
+      "receipts": 14,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 36,
+      "operations": 37,
+      "crashes": 5,
+      "expectedRejections": 23,
+      "items": 6,
+      "receipts": 15,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 37,
+      "operations": 32,
+      "crashes": 5,
+      "expectedRejections": 28,
+      "items": 6,
+      "receipts": 14,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 38,
+      "operations": 43,
+      "crashes": 5,
+      "expectedRejections": 17,
+      "items": 6,
+      "receipts": 14,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 39,
+      "operations": 40,
+      "crashes": 6,
+      "expectedRejections": 20,
+      "items": 6,
+      "receipts": 17,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "seed": 40,
+      "operations": 40,
+      "crashes": 5,
+      "expectedRejections": 20,
+      "items": 6,
+      "receipts": 13,
+      "ok": true,
+      "violations": []
+    }
+  ],
+  "tampering": [
+    {
+      "case": "RECEIPT_OBJECT_MISMATCH",
+      "detected": true,
+      "violations": [
+        "RECEIPT_COHERENCE",
+        "RECEIPT_COHERENCE"
+      ]
+    },
+    {
+      "case": "JOURNAL_CORRUPTION",
+      "detected": true,
+      "violations": [
+        "JOURNAL_INTEGRITY",
+        "RECEIPT_COHERENCE"
+      ]
+    },
+    {
+      "case": "EXPIRED_REVIVAL_BLOCKED",
+      "detected": true
+    },
+    {
+      "case": "DELIVERED_TERMINAL_BLOCKED",
+      "detected": true
+    }
+  ],
+  "tamperingDetected": true,
+  "limitations": [
+    "Exploración acotada y determinista, no una prueba formal de todo el sistema.",
+    "No cubre fallos de hardware, corrupción de memoria, ataques de red ni PKI.",
+    "El journal backend es fichero fsync en Node 20; SQLite WAL real requiere Node ≥ 22.5.",
+    "La auditoría comprueba invariantes declarados; no demuestra propiedades no declaradas."
+  ]
+}
