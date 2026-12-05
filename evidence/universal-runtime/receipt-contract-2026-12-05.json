@@ -1,0 +1,58 @@
+{
+  "schema": "senda.receipt-contract-evidence/v1",
+  "generatedAt": "2026-12-05T12:43:55.639Z",
+  "basis": "SOFTWARE_EXECUTION",
+  "receiptSchema": "senda.delivery-receipt/v2",
+  "acceptedReceiptValid": true,
+  "cases": [
+    {
+      "name": "canonical_receipt",
+      "accepted": true,
+      "reason": "OK"
+    },
+    {
+      "name": "delivered_without_receipt",
+      "accepted": false,
+      "reason": "RECEIPT_REQUIRED"
+    },
+    {
+      "name": "receipt_other_object",
+      "accepted": false,
+      "reason": "RECEIPT_OBJECT_MISMATCH"
+    },
+    {
+      "name": "invalid_status",
+      "accepted": false,
+      "reason": "RECEIPT_STATUS_INVALID"
+    },
+    {
+      "name": "empty_json",
+      "accepted": false,
+      "reason": "RECEIPT_REQUIRED"
+    },
+    {
+      "name": "broker_puback",
+      "accepted": false,
+      "reason": "PUBACK_NOT_ENDPOINT_DELIVERY"
+    }
+  ],
+  "identityCases": [
+    {
+      "name": "claim_without_verifier",
+      "status": "IDENTITY_CLAIMED"
+    },
+    {
+      "name": "claim_with_verifier",
+      "status": "IDENTITY_VERIFIED"
+    },
+    {
+      "name": "claim_rejected",
+      "status": "IDENTITY_CLAIMED"
+    },
+    {
+      "name": "no_claim",
+      "status": "IDENTITY_UNKNOWN"
+    }
+  ],
+  "note": "Un cuerpo crudo o un PUBACK no confirman entrega; solo un recibo canónico DELIVERED verificado."
+}

@@ -42,6 +42,8 @@ import {
   withRepresentation,
 } from './information-object.mjs';
 import { deriveCapabilityRoles } from './capability-model.mjs';
+import { createInProcessReceipt, isDeliveredReceipt, receiptFromRemote } from './delivery-receipt.mjs';
+import { resolveIdentity } from './identity-claim.mjs';
 
 export const EXECUTION_SCHEMA = 'senda.propagation-execution/v1';
 export const RECEIPT_SCHEMA = 'senda.delivery-receipt/v1';
@@ -87,17 +89,24 @@ export function networkScopeForUrl(url) {
     : ADAPTER_NETWORK_SCOPE.EXTERNAL_NETWORK;
 }
 
-const STATUS_NOT_DELIVERED = new Set(['ACCEPTED', 'QUEUED', 'DEFERRED', 'IN_TRANSIT', 'PROBED']);
+const STATUS_NOT_DELIVERED = new Set(['ACCEPTED', 'QUEUED', 'DEFERRED', 'IN_TRANSIT', 'PROBED', 'REJECTED', 'FAILED', 'EXPIRED']);
 
 /**
- * Un adaptador solo puede declarar entrega si la operación devolvió confirmación.
- * Un `delivered:true` con estado ACCEPTED/QUEUED o sin recibo NO se promociona.
+ * Un adaptador solo puede declarar entrega con un recibo canónico válido y DELIVERED para el
+ * objeto correcto. Un cuerpo crudo, un `delivered:true` suelto o un PUBACK de broker NO cuentan.
+ * @param {any} result
+ * @param {any} adapter
+ * @param {{objectId?:string|null, now?:number}} [context]
  */
-export function confirmedDelivery(result, adapter) {
+export function confirmedDelivery(result, adapter, context = {}) {
   if (!result || result.ok !== true || result.delivered !== true) return false;
   if (STATUS_NOT_DELIVERED.has(String(result.status ?? '').toUpperCase())) return false;
-  if (adapter?.executionScope === ADAPTER_EXECUTION_SCOPE.IN_PROCESS_HANDOFF) return true;
-  return result.transferVerified === true || Boolean(result.receiptId) || Boolean(result.remoteReceipt);
+  if (result.status !== 'DELIVERED') return false;
+  if (!result.receipt) return false;
+  return isDeliveredReceipt(result.receipt, {
+    objectId: context.objectId ?? result.receipt.objectId,
+    now: context.now ?? Date.now(),
+  });
 }
 
 function receiptSubject(input) {
@@ -115,6 +124,7 @@ function receiptSubject(input) {
     latencyMs: input.latencyMs,
     evidence: input.evidence,
     result: input.result ?? null,
+    deliveryReceipt: input.deliveryReceipt ?? null,
   };
 }
 
@@ -190,19 +200,29 @@ export function createMemoryAdapter({ id = 'memory', transportType = 'IN_PROCESS
     const base = handler
       ? await handler({ link, object, representation, now, options })
       : { delivered: options.isFinalSegment === true, status: options.isFinalSegment ? 'DELIVERED' : 'ACCEPTED' };
+    const status = base?.status ?? (base?.delivered ? 'DELIVERED' : 'ACCEPTED');
+    const deliveredNow = base?.ok !== false && base?.delivered === true && status === 'DELIVERED';
+    // Un handoff local produce un recibo canónico de software, con identidad UNKNOWN:
+    // no hay red ni peer remoto. El recibo dice exactamente eso.
+    let receipt = null;
+    if (deliveredNow) {
+      receipt = createInProcessReceipt({ objectId: object.id, link, adapterId: id, status: 'DELIVERED', now });
+    } else if (status === 'ACCEPTED' || status === 'QUEUED') {
+      receipt = createInProcessReceipt({ objectId: object.id, link, adapterId: id, status, now });
+    }
     const result = {
       ok: base?.ok !== false,
-      status: base?.status ?? (base?.delivered ? 'DELIVERED' : 'ACCEPTED'),
-      delivered: base?.delivered === true,
-      // Un handoff local no prueba identidad remota: solo puede declararla si el handler
-      // ejecutó una verificación real y la devuelve explícitamente.
-      peerIdentityVerified: base?.peerIdentityVerified === true,
+      status,
+      delivered: deliveredNow,
+      peerIdentityVerified: false,
+      identityStatus: 'IDENTITY_UNKNOWN',
       linkConnected: base?.linkConnected !== false,
       latencyMs: base?.latencyMs ?? link.latencyMs,
       bytesSent: base?.bytesSent ?? (representation?.body ? enc.encode(String(representation.body)).length : 0),
-      receiptId: base?.receiptId ?? `mem-${object.id.slice(0, 12)}-${link.id}`,
+      receiptId: receipt?.receiptId ?? null,
+      receipt,
       remoteReceipt: base?.remoteReceipt ?? null,
-      transferVerified: base?.transferVerified === true,
+      transferVerified: receipt?.transfer?.verified === true,
       executionScope: ADAPTER_EXECUTION_SCOPE.IN_PROCESS_HANDOFF,
       networkScope: ADAPTER_NETWORK_SCOPE.IN_PROCESS,
       error: base?.error ?? null,
@@ -225,8 +245,9 @@ export function createMemoryAdapter({ id = 'memory', transportType = 'IN_PROCESS
       // Sonda de software: comprueba que el handoff local puede ejecutarse. No hay red,
       // no hay peer remoto y por tanto NO se declara identidad verificada.
       return {
-        ok: true, status: 'PROBED', peerIdentityVerified: false, linkConnected: true,
-        latencyMs: link.latencyMs, at, method: 'IN_PROCESS_PROBE', networkScope: ADAPTER_NETWORK_SCOPE.IN_PROCESS,
+        ok: true, status: 'PROBED', peerIdentityVerified: false, identityStatus: 'IDENTITY_UNKNOWN',
+        linkConnected: true, latencyMs: link.latencyMs, at, method: 'IN_PROCESS_PROBE',
+        networkScope: ADAPTER_NETWORK_SCOPE.IN_PROCESS,
       };
     },
     delivered: () => [...delivered],
@@ -250,8 +271,9 @@ export function createHttpJsonAdapter({
   retryDelayMs = 25,
   backpressureLimit = 8,
   headers = {},
+  verifyIdentity = null,
   description = 'HTTP JSON POST',
-} = {}) {
+} = /** @type {any} */ ({})) {
   if (typeof fetchImpl !== 'function') throw new Error('createHttpJsonAdapter: fetchImpl requerido');
   if (!Number.isSafeInteger(backpressureLimit) || backpressureLimit < 1) throw new RangeError('backpressureLimit entero >= 1');
   let inFlight = 0;
@@ -273,13 +295,11 @@ export function createHttpJsonAdapter({
     }
   }
 
-  const classifyIdentity = (body) => {
-    const identity = isObj(body?.identity) ? body.identity : null;
-    if (identity?.verified === true && isStr(identity.method)) {
-      return { verified: true, subject: isStr(identity.subject) ? identity.subject : null, method: identity.method };
-    }
-    return { verified: false, subject: null, method: null, reason: 'NO_IDENTITY_ATTESTATION' };
-  };
+  /** @param {any} body @param {any} link @param {any} object */
+  const classifyIdentity = async (body, link, object) => resolveIdentity(body, {
+    verifier: verifyIdentity,
+    context: { link, object, transportType: 'HTTP_JSON' },
+  });
 
   /** @param {any} args */
   const execute = async ({ link, object, representation, now }) => {
@@ -321,19 +341,51 @@ export function createHttpJsonAdapter({
           if (!isObj(body) || body.ok !== true) {
             return { ok: false, status: 'FAILED', delivered: false, error: 'BAD_RESPONSE', linkConnected: false, latencyMs, networkScope, executionScope };
           }
-          const delivered = body.delivered === true;
-          const remoteIdentity = classifyIdentity(body);
+          const identity = await classifyIdentity(body, link, object);
+          const remote = receiptFromRemote(body, {
+            objectId: object.id,
+            adapterId: id,
+            transportType: 'HTTP_JSON',
+            executionScope,
+            networkScope,
+            endpointFallback: { id: link.toNodeId, kind: 'HTTP_ENDPOINT', address: url },
+            now,
+            bytesSent: enc.encode(bodyText).length,
+          });
+          if (body.delivered === true && !remote.ok) {
+            // El extremo afirma entrega pero no aporta un recibo válido: no se promociona.
+            return {
+              ok: false, status: 'REJECTED', delivered: false,
+              error: `RECEIPT_INVALID:${remote.reason}`,
+              transferVerified: false, peerIdentityVerified: identity.verified,
+              identityStatus: identity.status, identity,
+              linkConnected: true, latencyMs, bytesSent: enc.encode(bodyText).length,
+              receipt: null, remoteReceipt: body, networkScope, executionScope,
+            };
+          }
+          if (!remote.ok) {
+            return {
+              ok: true, status: 'ACCEPTED', delivered: false,
+              transferVerified: false, peerIdentityVerified: identity.verified,
+              identityStatus: identity.status, identity,
+              linkConnected: true, latencyMs, bytesSent: enc.encode(bodyText).length,
+              receipt: null, remoteReceipt: body, receiptError: remote.reason,
+              networkScope, executionScope,
+            };
+          }
           return {
             ok: true,
-            status: delivered ? 'DELIVERED' : 'ACCEPTED',
-            delivered,
-            transferVerified: body.transferVerified === true,
-            peerIdentityVerified: remoteIdentity.verified === true,
-            remoteIdentity,
+            status: remote.receipt.status,
+            delivered: remote.receipt.delivered,
+            transferVerified: remote.receipt.transfer.verified,
+            peerIdentityVerified: identity.status === 'IDENTITY_VERIFIED',
+            identityStatus: identity.status,
+            identity,
             linkConnected: true,
             latencyMs,
             bytesSent: enc.encode(bodyText).length,
-            receiptId: isStr(body.receiptId) ? body.receiptId : null,
+            receiptId: remote.receipt.receiptId,
+            receipt: remote.receipt,
             remoteReceipt: body,
             networkScope,
             executionScope,
@@ -365,13 +417,14 @@ export function createHttpJsonAdapter({
     const t0 = Date.now();
     try {
       const { response, body, latencyMs } = await requestWithTimeout(url, { method: 'GET', headers: { accept: 'application/json', ...headers } }, t0);
-      const remoteIdentity = classifyIdentity(body);
+      const identity = await resolveIdentity(body, { verifier: verifyIdentity, context: { link, transportType: 'HTTP_JSON' } });
       const linkConnected = response.status < 500;
       return {
         ok: linkConnected,
         status: linkConnected ? 'PROBED' : 'FAILED',
-        peerIdentityVerified: remoteIdentity.verified === true,
-        remoteIdentity,
+        peerIdentityVerified: identity.status === 'IDENTITY_VERIFIED',
+        identityStatus: identity.status,
+        identity,
         linkConnected,
         latencyMs,
         at,
@@ -588,10 +641,10 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
 
       const executionScope = result?.executionScope ?? adapter.executionScope;
       const networkScope = result?.networkScope ?? adapter.networkScope ?? ADAPTER_NETWORK_SCOPE.IN_PROCESS;
-      const deliveredNow = confirmedDelivery(result, adapter);
+      const deliveredNow = confirmedDelivery(result, adapter, { objectId: object.id, now: at });
       const unconfirmedDelivery = result?.ok === true && result?.delivered === true && !deliveredNow;
       if (unconfirmedDelivery) {
-        failures.push({ kind: 'forward', linkId: link.id, reason: 'DELIVERY_UNCONFIRMED', adapterId: adapter.id, declaredStatus: result.status ?? null });
+        failures.push({ kind: 'forward', linkId: link.id, reason: 'DELIVERY_UNCONFIRMED', adapterId: adapter.id, declaredStatus: result.status ?? null, receiptError: result.error ?? null });
       }
       const scope = {
         fromNodeId: link.fromNodeId, toNodeId: link.toNodeId, protocol: link.protocol, linkId: link.id,
@@ -610,8 +663,9 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
           scope,
           confidence: 0.95,
           expiresAt,
-          peerIdentityVerified: result.peerIdentityVerified === true,
-          result: { ok: true, status: result.status, receiptId: result.receiptId ?? null, remoteReceipt: result.remoteReceipt ?? null, networkScope },
+          peerIdentityVerified: result.identityStatus === 'IDENTITY_VERIFIED',
+          identityStatus: result.identityStatus ?? 'IDENTITY_UNKNOWN',
+          result: { ok: true, status: result.status, receiptId: result.receiptId ?? null, receipt: result.receipt ?? null, remoteReceipt: result.remoteReceipt ?? null, networkScope },
           note: `Adapter ${adapter.id} ejecutó ${executionScope} (${networkScope})`,
         })
         : probeEvidence({
@@ -622,9 +676,10 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
           scope,
           confidence: result.ok ? 0.75 : 0.5,
           expiresAt,
-          peerIdentityVerified: result.peerIdentityVerified === true,
+          peerIdentityVerified: result.identityStatus === 'IDENTITY_VERIFIED',
+          identityStatus: result.identityStatus ?? 'IDENTITY_UNKNOWN',
           linkConnected: result.ok ? result.linkConnected !== false : false,
-          result: { ok: result.ok === true, status: result.status, error: result.error ?? null, receiptId: result.receiptId ?? null, networkScope },
+          result: { ok: result.ok === true, status: result.status, error: result.error ?? null, receiptId: result.receiptId ?? null, receipt: result.receipt ?? null, networkScope },
           note: `Adapter ${adapter.id} ejecutó ${executionScope} (${networkScope})`,
         });
 
@@ -640,7 +695,8 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
         at,
         latencyMs: result.latencyMs ?? link.latencyMs,
         evidence,
-        result: { error: result.error ?? null, receiptId: result.receiptId ?? null },
+        deliveryReceipt: result.receipt ?? null,
+        result: { error: result.error ?? null, receiptId: result.receiptId ?? null, receiptError: result.receiptError ?? null },
       });
       executionReceipts.push(receipt);
       receipts.push(receipt);
@@ -662,6 +718,8 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
         delivered: receipt.delivered,
         at,
         evidenceProvenance: effectiveProvenance(evidence),
+        identityStatus: result.identityStatus ?? 'IDENTITY_UNKNOWN',
+        deliveryReceiptId: result.receipt?.receiptId ?? null,
         executionScope,
         networkScope,
       });
@@ -769,14 +827,16 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
       ? probeEvidence({
         producer: { id: adapter.id, kind: 'ADAPTER' }, source: adapter.id, observedAt: at,
         method, scope, confidence: result.confidence ?? 0.85,
-        peerIdentityVerified: result.peerIdentityVerified === true, linkConnected: result.linkConnected === true,
+        peerIdentityVerified: result.identityStatus === 'IDENTITY_VERIFIED', identityStatus: result.identityStatus ?? 'IDENTITY_UNKNOWN',
+        linkConnected: result.linkConnected === true,
         result: { ok: true, status: result.status ?? 'PROBED', networkScope }, expiresAt,
         note: `Sonda ejecutada por ${adapter.id} (${executionScope} · ${networkScope})`,
       })
       : probeEvidence({
         producer: { id: adapter.id, kind: 'ADAPTER' }, source: adapter.id, observedAt: at,
         method, scope, confidence: 0.5,
-        peerIdentityVerified: false, linkConnected: false, result: { ok: false, error: result.error ?? null, networkScope }, expiresAt,
+        peerIdentityVerified: false, identityStatus: result.identityStatus ?? 'IDENTITY_UNKNOWN',
+        linkConnected: false, result: { ok: false, error: result.error ?? null, networkScope }, expiresAt,
         note: `Sonda fallida ejecutada por ${adapter.id} (${executionScope} · ${networkScope})`,
       });
     const state = result.ok ? 'PROBED' : 'UNAVAILABLE';
