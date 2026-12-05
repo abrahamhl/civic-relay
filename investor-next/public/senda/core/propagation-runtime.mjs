@@ -460,7 +460,7 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
   }
 
   /** @param {any} [params] */
-  async function execute({ object, plan = null, originId, targetId = null, autoRecover = true, maxRecoveries = 1, linkPolicy = LINK_POLICIES.EXECUTABLE, adapterOptions = {} } = {}) {
+  async function execute({ object, plan = null, originId, targetId = null, autoRecover = true, maxRecoveries = 1, linkPolicy = LINK_POLICIES.EXECUTABLE, adapterOptions = {}, onSegment = null } = {}) {
     const check = validateInformationObject(object);
     if (!check.ok) return finish({ schema: EXECUTION_SCHEMA, status: 'INVALID_OBJECT', reason: check.errors.join('; '), objectId: null, receipts: [], failures: [] });
     let currentObject = object;
@@ -690,6 +690,9 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
       currentNodeId = link.toNodeId;
       currentProtocol = link.protocol;
       if (deliveredNow && currentNodeId === planTargetId) finalDelivered = true;
+      if (typeof onSegment === 'function') {
+        await onSegment({ object: currentObject, receipt, executed: executed[executed.length - 1], currentNodeId, protocol: currentProtocol, delivered: deliveredNow, final: deliveredNow && currentNodeId === planTargetId });
+      }
       stepIndex++;
     }
 

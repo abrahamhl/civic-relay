@@ -196,6 +196,7 @@ export function transferEvidence({ observedAt = Date.now(), producer, result, ..
  * `transferEvidence`, NO declara identidad verificada si el adaptador no ejecutó una
  * verificación de identidad real. Es el helper que usa el runtime de UF-03.
  */
+/** @param {any} [args] */
 export function verifiedTransferEvidence({ observedAt = Date.now(), producer, result, peerIdentityVerified = false, remoteIdentity = null, ...rest } = {}) {
   if (producer?.kind !== 'ADAPTER') throw new Error('verifiedTransferEvidence: solo un productor ADAPTER puede declarar una transferencia verificada');
   return createEvidence({
