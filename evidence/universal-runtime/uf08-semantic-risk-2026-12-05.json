@@ -1,0 +1,111 @@
+{
+  "schema": "senda.uf08-semantic-risk-evidence/v1",
+  "generatedAt": "2026-12-05T13:20:06.744Z",
+  "basis": "DECLARED_SCENARIO",
+  "composition": "INDEPENDENCE_DECLARED",
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux"
+  },
+  "scenarios": {
+    "acceptedDeclared": {
+      "accepted": true,
+      "basis": "DECLARED_SCENARIO",
+      "expectedLoss": 0.02980000000000005,
+      "conservativeLowerBound": 0.9311999999999999,
+      "confidence": 0.85,
+      "reasons": [],
+      "perField": {
+        "status": {
+          "available": true,
+          "pPreserve": 0.9702,
+          "lowerBound": 0.9311999999999999,
+          "confidence": 0.85,
+          "basis": "DECLARED_SCENARIO"
+        }
+      }
+    },
+    "belowThreshold": {
+      "accepted": false,
+      "basis": "DECLARED_SCENARIO",
+      "expectedLoss": 0.010000000000000009,
+      "conservativeLowerBound": 0.8,
+      "confidence": 0.9,
+      "reasons": [
+        "status:LOWER_BOUND_BELOW_THRESHOLD"
+      ],
+      "perField": {
+        "status": {
+          "available": true,
+          "pPreserve": 0.99,
+          "lowerBound": 0.8,
+          "confidence": 0.9,
+          "basis": "DECLARED_SCENARIO"
+        }
+      }
+    },
+    "missingLowerBoundFailClosed": {
+      "accepted": false,
+      "basis": "DECLARED_SCENARIO",
+      "expectedLoss": 0.0010000000000000009,
+      "conservativeLowerBound": null,
+      "confidence": 0.99,
+      "reasons": [
+        "status:MISSING_LOWER_BOUND"
+      ],
+      "perField": {
+        "status": {
+          "available": true,
+          "pPreserve": 0.999,
+          "lowerBound": null,
+          "confidence": 0.99,
+          "basis": "DECLARED_SCENARIO"
+        }
+      }
+    },
+    "missingFieldDataFailClosed": {
+      "accepted": false,
+      "basis": null,
+      "expectedLoss": null,
+      "conservativeLowerBound": null,
+      "confidence": null,
+      "reasons": [
+        "location:MISSING_FIELD_DATA",
+        "MISSING_BASIS"
+      ],
+      "perField": {
+        "location": {
+          "available": false,
+          "pPreserve": null,
+          "lowerBound": null,
+          "confidence": null,
+          "basis": null
+        }
+      }
+    },
+    "routerAccept": {
+      "feasible": true,
+      "selected": "accept",
+      "semanticRisk": {
+        "accepted": true,
+        "expectedLoss": 0.010000000000000009,
+        "conservativeLowerBound": 0.96,
+        "confidence": 0.9,
+        "basis": "DECLARED_SCENARIO",
+        "reasons": []
+      }
+    },
+    "routerReject": {
+      "feasible": false,
+      "reasons": [
+        "SEMANTIC_RISK:status:LOWER_BOUND_BELOW_THRESHOLD"
+      ]
+    }
+  },
+  "limitations": [
+    "Probabilidades y cotas son DECLARADAS por el escenario; no se miden ni se infieren.",
+    "La composición por transformaciones asume independencia declarada; no es un intervalo estadístico.",
+    "Sin lowerBound/basis por campo requerido la decisión falla en cerrado.",
+    "No valida el contenido real de los campos ni la red."
+  ]
+}

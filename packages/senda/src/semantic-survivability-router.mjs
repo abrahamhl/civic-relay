@@ -19,6 +19,7 @@
 
 import { enumerateDeclaredFailureCuts } from './failure-domain-cuts.mjs';
 import { temporalAvailability } from './propagation-intelligence.mjs';
+import { evaluatePathRisk } from './semantic-risk.mjs';
 
 export const SEMANTIC_SURVIVABILITY_SCHEMA = 'senda.semantic-survivability-decision/v1';
 
@@ -94,17 +95,25 @@ function buildCutInput(paths, resolveLink, permissionsDeclared) {
  * @param {{paths:any[], resolveLink:(linkId:string)=>any, requiredFields?:string[],
  *          maxLossRatio?:number, linkPolicy?:'NONE'|'N-1'|'N-2', requiredSurvivingPaths?:number,
  *          permissionsDeclared?:boolean, deadlineMs?:number, now?:number,
- *          maxLatencyMs?:number, maxCostEUR?:number, maxEnergyJ?:number}} params
+ *          maxLatencyMs?:number, maxCostEUR?:number, maxEnergyJ?:number,
+ *          minFieldPreservation?:number|null, minRiskConfidence?:number|null}} params
  */
 export function chooseSemanticSurvivableRoute({
   paths, resolveLink, requiredFields = [], maxLossRatio = 1, linkPolicy = 'N-1',
   requiredSurvivingPaths = 1, permissionsDeclared = false, deadlineMs = Infinity,
   now = Date.now(), maxLatencyMs = Infinity, maxCostEUR = Infinity, maxEnergyJ = Infinity,
+  minFieldPreservation = null, minRiskConfidence = null,
 } = /** @type {any} */ ({})) {
   if (!Array.isArray(paths)) throw new TypeError('chooseSemanticSurvivableRoute: paths requerido');
   if (typeof resolveLink !== 'function') throw new TypeError('chooseSemanticSurvivableRoute: resolveLink requerido');
   if (!BASES.includes(linkPolicy)) throw new Error(`linkPolicy inválida: ${linkPolicy}`);
   if (!isNum(maxLossRatio) || maxLossRatio < 0 || maxLossRatio > 1) throw new RangeError('maxLossRatio en [0,1]');
+  if (minFieldPreservation !== null && (!isNum(minFieldPreservation) || minFieldPreservation < 0 || minFieldPreservation > 1)) {
+    throw new RangeError('minFieldPreservation en [0,1] o null');
+  }
+  if (minRiskConfidence !== null && (!isNum(minRiskConfidence) || minRiskConfidence < 0 || minRiskConfidence > 1)) {
+    throw new RangeError('minRiskConfidence en [0,1] o null');
+  }
 
   const candidates = [];
   const rejected = [];
@@ -123,7 +132,12 @@ export function chooseSemanticSurvivableRoute({
     for (const link of links) {
       if (!temporalAvailability(link, now).available) reasons.push('LINK_TEMPORALLY_UNAVAILABLE');
     }
-    candidates.push({ path, profile, links, reasons });
+    let risk = null;
+    if (minFieldPreservation !== null) {
+      risk = evaluatePathRisk({ path, requiredFields, minPreservation: minFieldPreservation, minConfidence: minRiskConfidence });
+      if (!risk.accepted) for (const r of risk.reasons) reasons.push(`SEMANTIC_RISK:${r}`);
+    }
+    candidates.push({ path, profile, links, reasons, risk });
   }
 
   const cutInput = buildCutInput(paths, resolveLink, permissionsDeclared);
@@ -163,6 +177,14 @@ export function chooseSemanticSurvivableRoute({
       declaredSetN1: setN1,
       declaredSetN2: setN2,
       survives,
+      semanticRisk: c.risk ? Object.freeze({
+        accepted: c.risk.accepted,
+        expectedLoss: c.risk.expectedLoss,
+        conservativeLowerBound: c.risk.conservativeLowerBound,
+        confidence: c.risk.confidence,
+        basis: c.risk.basis,
+        reasons: c.risk.reasons,
+      }) : null,
       reasons,
     };
   });
@@ -172,6 +194,11 @@ export function chooseSemanticSurvivableRoute({
   admissible.sort((a, b) => {
     if (a.profile.complete !== b.profile.complete) return a.profile.complete ? -1 : 1;
     if (a.profile.lossRatio !== b.profile.lossRatio) return a.profile.lossRatio - b.profile.lossRatio;
+    if (minFieldPreservation !== null) {
+      const la = a.semanticRisk?.conservativeLowerBound ?? -1;
+      const lb = b.semanticRisk?.conservativeLowerBound ?? -1;
+      if (la !== lb) return lb - la;
+    }
     const s = Number(b.survives) - Number(a.survives);
     if (s !== 0) return s;
     if ((b.pathFailureDomains?.length ?? 0) !== (a.pathFailureDomains?.length ?? 0)) {
@@ -191,7 +218,7 @@ export function chooseSemanticSurvivableRoute({
   return Object.freeze({
     schema: SEMANTIC_SURVIVABILITY_SCHEMA,
     basis: 'DETERMINISTIC_DECLARED_MODEL',
-    policy: Object.freeze({ linkPolicy, requiredFields: [...requiredFields], maxLossRatio, requiredSurvivingPaths, permissionsDeclared, deadlineMs }),
+    policy: Object.freeze({ linkPolicy, requiredFields: [...requiredFields], maxLossRatio, requiredSurvivingPaths, permissionsDeclared, deadlineMs, minFieldPreservation, minRiskConfidence }),
     selected: best,
     feasible: best !== null,
     candidates: evaluated,
