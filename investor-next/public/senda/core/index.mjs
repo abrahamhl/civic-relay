@@ -195,3 +195,6 @@ export * from './protocol-model-checker.mjs';
 
 // UF-08: semántica probabilística declarada (pérdida esperada, cota inferior, confianza).
 export * from './semantic-risk.mjs';
+
+// UF-09: router oportunista interdominio (federación + contactos + semántica + SRLG).
+export * from './interdomain-opportunistic-router.mjs';
