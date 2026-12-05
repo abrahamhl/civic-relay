@@ -179,3 +179,7 @@ export * from './propagation-integration.mjs';
 export * from './delivery-receipt.mjs';
 export * from './identity-claim.mjs';
 export * from './propagation-dtn-bridge.mjs';
+
+// UF-04: federación entre dominios y grafo temporal de contactos oportunistas.
+export * from './cross-domain-federation.mjs';
+export * from './opportunistic-contact-graph.mjs';

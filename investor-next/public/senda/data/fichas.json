@@ -4180,6 +4180,7 @@
      "science": "Identidad semántica separada de la representación de transporte. Un objeto puede cambiar de protocolo (HTTP → MQTT → LoRa → SMS) sin cambiar de id lógico, y cada transformación queda en `transformHistory` con lo que se conservó y lo que se perdió. Una transformación con pérdida DEBE declarar los campos perdidos; no se descarta información en silencio.\n El objeto no pertenece a MQTT ni a SendaBundle: es el contrato semántico que el runtime y los adaptadores representan. La integración con Event Fabric y SendaBundle se hace por adaptadores y por el runtime, no acoplando la identidad a un sobre concreto.",
      "bases": [],
      "testFiles": [
+      "senda/cross-domain-federation.test.mjs",
       "senda/information-object.test.mjs",
       "senda/propagation-adapters.test.mjs",
       "senda/propagation-dtn-bridge.test.mjs",
@@ -4188,7 +4189,7 @@
       "senda/propagation-receipt-contract.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 59
+     "tests": 63
     },
     {
      "module": "propagation-intelligence",
