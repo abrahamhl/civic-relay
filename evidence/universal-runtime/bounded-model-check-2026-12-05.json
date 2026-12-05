@@ -1,0 +1,185 @@
+{
+  "schema": "senda.uf07-bounded-model-check-evidence/v1",
+  "generatedAt": "2026-12-05T13:18:19.889Z",
+  "basis": "BOUNDED_MODEL_CHECK",
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux"
+  },
+  "bounds": {
+    "maxSteps": 7,
+    "maxObjects": 2,
+    "objectLifetimes": [
+      4,
+      null
+    ],
+    "mutations": []
+  },
+  "safeModel": {
+    "statesExplored": 6126,
+    "transitions": 19322,
+    "violations": 0,
+    "counterexample": null
+  },
+  "invariantsChecked": [
+    "DELIVERY_REQUIRES_RECEIPT",
+    "DELIVERED_TERMINAL",
+    "NO_EXPIRED_REVIVAL",
+    "TTL_ENFORCED",
+    "RECEIPT_COHERENCE",
+    "NO_DOUBLE_DELIVERED",
+    "RECOVERY_PRESERVES_STATE"
+  ],
+  "mutationCatalog": [
+    "ALLOW_FOREIGN_RECEIPT",
+    "ALLOW_EXPIRED_REVIVAL",
+    "ALLOW_DOUBLE_DELIVERED",
+    "ALLOW_TERMINAL_MUTATION",
+    "SKIP_RECEIPT",
+    "RECOVER_INVENTS_STATE",
+    "DISABLE_TTL",
+    "ALLOW_REENQUEUE_TERMINAL"
+  ],
+  "mutations": [
+    {
+      "id": "foreign_receipt",
+      "mutations": [
+        "ALLOW_FOREIGN_RECEIPT"
+      ],
+      "detected": true,
+      "statesExplored": 3,
+      "transitions": 9,
+      "violation": {
+        "invariant": "DELIVERY_REQUIRES_RECEIPT",
+        "objectId": "o0",
+        "step": 2
+      },
+      "trace": [
+        "1:enqueue(o0)",
+        "2:deliver(o0)"
+      ]
+    },
+    {
+      "id": "expired_revival",
+      "mutations": [
+        "ALLOW_EXPIRED_REVIVAL"
+      ],
+      "detected": true,
+      "statesExplored": 12,
+      "transitions": 73,
+      "violation": {
+        "invariant": "NO_EXPIRED_REVIVAL",
+        "objectId": "o0",
+        "step": 3
+      },
+      "trace": [
+        "1:enqueue(o0)",
+        "2:expire(o0)",
+        "3:segment(o0)"
+      ]
+    },
+    {
+      "id": "double_delivered",
+      "mutations": [
+        "ALLOW_DOUBLE_DELIVERED"
+      ],
+      "detected": true,
+      "statesExplored": 40,
+      "transitions": 236,
+      "violation": {
+        "invariant": "NO_DOUBLE_DELIVERED",
+        "objectId": "o0",
+        "step": 4
+      },
+      "trace": [
+        "1:enqueue(o0)",
+        "2:receipt(o0)",
+        "3:deliver(o0)",
+        "4:duplicate_deliver(o0)"
+      ]
+    },
+    {
+      "id": "terminal_mutation",
+      "mutations": [
+        "ALLOW_TERMINAL_MUTATION"
+      ],
+      "detected": true,
+      "statesExplored": 40,
+      "transitions": 261,
+      "violation": {
+        "invariant": "DELIVERED_TERMINAL",
+        "objectId": "o0",
+        "step": 4
+      },
+      "trace": [
+        "1:enqueue(o0)",
+        "2:receipt(o0)",
+        "3:deliver(o0)",
+        "4:segment(o0)"
+      ]
+    },
+    {
+      "id": "skip_receipt",
+      "mutations": [
+        "SKIP_RECEIPT"
+      ],
+      "detected": true,
+      "statesExplored": 3,
+      "transitions": 9,
+      "violation": {
+        "invariant": "DELIVERY_REQUIRES_RECEIPT",
+        "objectId": "o0",
+        "step": 2
+      },
+      "trace": [
+        "1:enqueue(o0)",
+        "2:deliver(o0)"
+      ]
+    },
+    {
+      "id": "recover_invents_state",
+      "mutations": [
+        "RECOVER_INVENTS_STATE"
+      ],
+      "detected": true,
+      "statesExplored": 4,
+      "transitions": 12,
+      "violation": {
+        "invariant": "RECOVERY_PRESERVES_STATE",
+        "objectId": "o0",
+        "step": 3
+      },
+      "trace": [
+        "1:crash",
+        "2:enqueue(o0)",
+        "3:recover"
+      ]
+    },
+    {
+      "id": "disable_ttl",
+      "mutations": [
+        "DISABLE_TTL"
+      ],
+      "detected": true,
+      "statesExplored": 3,
+      "transitions": 4,
+      "violation": {
+        "invariant": "TTL_ENFORCED",
+        "objectId": "o0",
+        "step": 2,
+        "reason": "ACTIVE_AFTER_LIFETIME"
+      },
+      "trace": [
+        "1:enqueue(o0)",
+        "2:crash"
+      ]
+    }
+  ],
+  "allMutationsDetected": true,
+  "limitations": [
+    "Modelo abstracto finito y determinista; NO es una prueba formal completa del código real.",
+    "La cota por defecto explora hasta maxSteps pasos y maxObjects objetos; fuera de la cota no se afirma nada.",
+    "No modela memoria, corrupción de disco, red hostil, concurrencia real ni PKI.",
+    "Deliver/recibir se reducen a estados y recibos abstractos; la correspondencia con la implementación es manual y documentada."
+  ]
+}
