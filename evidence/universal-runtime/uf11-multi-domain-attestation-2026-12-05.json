@@ -1,0 +1,137 @@
+{
+  "schema": "senda.uf11-multi-domain-attestation-evidence/v1",
+  "generatedAt": "2026-12-05T13:23:36.506Z",
+  "basis": "DECLARED_ATTESTATION_POLICY",
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux"
+  },
+  "policyNote": "confirmado = política cumplida; no es verdad factual ni prueba criptográfica.",
+  "scenarios": {
+    "zero": {
+      "confirmed": false,
+      "status": "NO_ATTESTATIONS",
+      "factualTruth": "NOT_ESTABLISHED",
+      "trustBasis": "UNVERIFIED_ATTESTATION",
+      "counts": {
+        "provided": 0,
+        "matching": 0,
+        "counted": 0,
+        "ignored": 0,
+        "distinctDomains": 0,
+        "independentOrigins": 0,
+        "verified": 0
+      },
+      "reasons": [
+        "NO_ATTESTATIONS"
+      ],
+      "ignoredReasons": []
+    },
+    "one": {
+      "confirmed": false,
+      "status": "INSUFFICIENT",
+      "factualTruth": "NOT_ESTABLISHED",
+      "trustBasis": "UNVERIFIED_ATTESTATION",
+      "counts": {
+        "provided": 1,
+        "matching": 1,
+        "counted": 1,
+        "ignored": 0,
+        "distinctDomains": 1,
+        "independentOrigins": 1,
+        "verified": 0
+      },
+      "reasons": [
+        "INSUFFICIENT_INDEPENDENT_ORIGINS"
+      ],
+      "ignoredReasons": []
+    },
+    "twoIndependent": {
+      "confirmed": true,
+      "status": "CONFIRMED",
+      "factualTruth": "NOT_ESTABLISHED",
+      "trustBasis": "UNVERIFIED_ATTESTATION",
+      "counts": {
+        "provided": 2,
+        "matching": 2,
+        "counted": 2,
+        "ignored": 0,
+        "distinctDomains": 2,
+        "independentOrigins": 2,
+        "verified": 0
+      },
+      "reasons": [],
+      "ignoredReasons": []
+    },
+    "duplicateOrigin": {
+      "confirmed": false,
+      "status": "INSUFFICIENT",
+      "factualTruth": "NOT_ESTABLISHED",
+      "trustBasis": "UNVERIFIED_ATTESTATION",
+      "counts": {
+        "provided": 2,
+        "matching": 2,
+        "counted": 1,
+        "ignored": 1,
+        "distinctDomains": 1,
+        "independentOrigins": 1,
+        "verified": 0
+      },
+      "reasons": [
+        "INSUFFICIENT_INDEPENDENT_ORIGINS"
+      ],
+      "ignoredReasons": [
+        "DUPLICATE_ORIGIN"
+      ]
+    },
+    "requireVerifiedNoVerifier": {
+      "confirmed": false,
+      "status": "UNVERIFIED_ATTESTATION",
+      "factualTruth": "NOT_ESTABLISHED",
+      "trustBasis": "UNVERIFIED_ATTESTATION",
+      "counts": {
+        "provided": 2,
+        "matching": 2,
+        "counted": 0,
+        "ignored": 2,
+        "distinctDomains": 0,
+        "independentOrigins": 0,
+        "verified": 0
+      },
+      "reasons": [
+        "UNVERIFIED_ATTESTATION"
+      ],
+      "ignoredReasons": [
+        "UNVERIFIED_ATTESTATION"
+      ]
+    },
+    "injectedVerifier": {
+      "confirmed": true,
+      "status": "CONFIRMED",
+      "factualTruth": "NOT_ESTABLISHED",
+      "trustBasis": "VERIFIED_BY_INJECTED_VERIFIER",
+      "counts": {
+        "provided": 2,
+        "matching": 2,
+        "counted": 2,
+        "ignored": 0,
+        "distinctDomains": 2,
+        "independentOrigins": 2,
+        "verified": 2
+      },
+      "reasons": [],
+      "ignoredReasons": []
+    }
+  },
+  "threatModel": [
+    "Sybil: un atacante puede declarar muchos domainId/originId; la independencia no está probada.",
+    "Eclipse: si el nodo solo ve atestaciones de un mismo origen, la corroboración es insuficiente.",
+    "Colusión: varios dominios pueden mentir coordinadamente; sin anclaje de identidad no se detecta.",
+    "Sin PKI: las firmas no se verifican salvo que el llamador inyecte un verificador real."
+  ],
+  "limitations": [
+    "No se inventa PKI ni criptografía; las firmas son opacas.",
+    "La independencia es DECLARADA; requiere anclaje de identidad fuera de banda.",
+    "confirmed no equivale a verdad factual."
+  ]
+}
