@@ -1,5 +1,29 @@
 # Changelog
 
+## SENDA · 05-12-2026 (I) · UF-02: runtime de propagación, conectividad real y evidencia honesta
+
+**Entrada (fundador):** convertir el tejido universal de PR #168 en una infraestructura ejecutable; corregir la confusión entre compatibilidad de protocolos y conectividad; eliminar la evidencia sintética presentada como sonda real; construir runtime, adaptadores, descubrimiento/probe, recuperación, observabilidad y banco reproducible.
+
+**P0 corregido:**
+- `connectivity-graph.mjs`: enlaces `senda.link/v1` con estados DECLARED → DISCOVERED → OBSERVED → PROBED → CONNECTED, más DEGRADED/UNAVAILABLE/EXPIRED/SIMULATED, evidencia, caducidad, ventana, latencia, fiabilidad y dominio. La compatibilidad de interfaces ya no crea ruta.
+- `evidence-model.mjs`: procedencia `senda.evidence/v1` (SIMULATION, DECLARED/DISCOVERED, PASSIVE_OBSERVATION, ACTIVE_PROBE, VERIFIED_TRANSFER, EXTERNAL_ATTESTATION). Un productor TEST se degrada a SIMULATION; solo ADAPTER puede emitir ACTIVE_PROBE/VERIFIED_TRANSFER. Se elimina el patrón de `LIVE_PROBE` sintético.
+
+**Runtime y ejecución:**
+- `information-object.mjs`: identidad semántica separada de la representación; historial de transformaciones; una pérdida debe declarar `fieldsLost`.
+- `propagation-planner.mjs`: planificador sobre conectividad con pasos ejecutables (transformar/reenviar), bases separadas de alcanzabilidad y transformación.
+- `propagation-runtime.mjs`: registro de adaptadores, `createMemoryAdapter` (handoff en proceso real), `createHttpJsonAdapter` (HTTP real; loopback probado), sonda de enlace, ejecución por segmentos, recibos BLAKE2b, recuperación y cola de diferidos.
+- `/senda/tejido`: pasa de demostración de planificación a observabilidad/ejecución: DECLARED, PROBED, CONNECTED, sonda en proceso, plan ejecutable, recibos, simulación separada y fallo/diferimiento visibles.
+
+**Validación:**
+- Núcleo Node 22.23.5: **1.712 pasan, 0 fallan, 2 omitidas**; 29 pruebas nuevas de UF-02.
+- `investor-next`: **200/200**; type-check del núcleo: **0 errores**.
+- QA oficial `/senda/tejido` con Playwright/Chromium en móvil y escritorio: HTTP 200, 0 errores, 0 4xx, 0 desborde, 0 objetivos <40 px, 0 imágenes sin alt, 0 axe serious/critical. Interacciones: DECLARED → PROBED → DELIVERED; simulado rechazado para ejecución; enlace retirado sin ruta; todo con 0 errores.
+- Evidencia: `evidence/universal-runtime/propagation-runtime-benchmark-2026-12-05.json`, `evidence/universal-runtime/web-runtime-qa-2026-12-05.json`, `audit/site-qa/site-qa-2026-12-05-tejido-runtime.md`.
+
+**Banco (SIMULATION + SOFTWARE_EXECUTION, no campo):** 120 escenarios sintéticos; multi-segmento 0,8167 frente a 0,1083 de una sola pasarela; política ejecutable 0,4417; simulación optimista 1,0 (no ejecutada); store-and-forward eventual 1,0 con 67 diferidos; 53/53 planes estrictos entregados por el adaptador en proceso. Todo etiquetado.
+
+**Límites:** sin validación física de radio/satélite/NAT/operadores; sin interop certificada MQTT/CAP; cola en memoria; recibos con hash, sin firma; HTTP probado solo en loopback; sin registro distribuido ni reconciliación entre regiones. — Firma: opencode (DeepSeek Flash), con reglas de verdad de `CLAUDE.md`.
+
 ## SENDA · 04-12-2026 (V) · Tejido universal: capacidades, pasarelas heterogéneas y propagación multi-segmento verificada
 
 **Entrada (fundador):** investigar y construir una infraestructura de propagación universal, no una app; depurar, demostrar con evidencia que funciona y actualizar la web para usuarios sin idea de tecnología, en detalle y en síntesis.

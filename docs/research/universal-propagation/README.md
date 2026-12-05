@@ -44,6 +44,21 @@ node --test packages/senda/tests/capability-model.test.mjs packages/senda/tests/
 node packages/senda/scripts/benchmark-propagation-fabric.mjs --seed 20261204 --scenarios 120
 ```
 
+## UF-02 runtime
+
+The execution foundation lives in `docs/architecture/universal-runtime/`:
+
+- [ADR-0001](../../architecture/universal-runtime/ADR-0001-connectivity-vs-compatibility.md) — connectivity ≠ protocol compatibility.
+- [ADR-0002](../../architecture/universal-runtime/ADR-0002-evidence-provenance.md) — provenance and the end of synthetic LIVE_PROBE.
+- [ADR-0003](../../architecture/universal-runtime/ADR-0003-runtime-execution.md) — execution, receipts and recovery.
+- [Runtime contracts](../../architecture/universal-runtime/RUNTIME_CONTRACTS.md).
+- [Integration map](../../architecture/universal-runtime/INTEGRATION_MAP.md).
+- [Runtime benchmarks](../../architecture/universal-runtime/BENCHMARKS.md).
+- [Limitations](../../architecture/universal-runtime/TECHNICAL_LIMITATIONS.md).
+
+Implementación: `evidence-model.mjs`, `connectivity-graph.mjs`, `information-object.mjs`,
+`propagation-planner.mjs`, `propagation-runtime.mjs`.
+
 ## Web explanation (live)
 
 - Page: `/senda/tejido` (`investor-next/public/senda/tejido.html` + `tejido.mjs`).

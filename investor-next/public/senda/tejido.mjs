@@ -1,227 +1,377 @@
-// Pieza viva de /senda/tejido: ejecuta el planificador real del núcleo en el navegador.
-// No inventa datos: las probabilidades son de escenario (SIMULATION) y la evidencia simulada
-// se rechaza cuando la puerta epistémica está activa.
-import { planPropagation } from '/senda/core/gateway-fabric.mjs';
+// Pieza viva de /senda/tejido: runtime de propagación real en el navegador.
+// La planificación es un cálculo; la sonda y la ejecución usan un adaptador memory en proceso.
+// No se presenta como red física: cada recibo conserva su procedencia y su ámbito.
+import { createCapabilityRegistry } from '/senda/core/gateway-fabric.mjs';
+import { LINK_POLICIES, createConnectivityGraph, createLink, describeLink } from '/senda/core/connectivity-graph.mjs';
+import { declaredEvidence, describeEvidence, simulationEvidence } from '/senda/core/evidence-model.mjs';
+import { createInformationObject } from '/senda/core/information-object.mjs';
+import { planPropagationOnConnectivity } from '/senda/core/propagation-planner.mjs';
+import {
+  createMemoryAdapter,
+  createPropagationAdapterRegistry,
+  createPropagationRuntime,
+} from '/senda/core/propagation-runtime.mjs';
 
 const NOW = Date.now();
-const live = (offset = 60_000) => ({
-  kind: 'LIVE_PROBE',
-  observedAt: NOW - offset,
-  probeVerified: true,
-  verification: { peerIdentityVerified: true, linkConnected: true },
-});
-const simulated = () => ({ kind: 'SIMULATION', basis: 'SIMULATION', observedAt: NOW - 5_000 });
-
-const iface = (o) => ({
-  id: 'i', protocol: 'HTTP', direction: 'BIDIRECTIONAL',
-  maxPayloadBytes: 65_536, latencyMs: 0, energyJ: 0, costEUR: 0,
-  availability: 'AVAILABLE', encryptionAllowed: true, evidence: live(),
-  ...o,
-});
-
-function nodes({ simulateLora = false, noEncryption = false } = {}) {
-  const loraEvidence = simulateLora ? simulated() : live();
-  return [
-    {
-      nodeId: 'phone', nodeClass: 'SENDA_NATIVE', label: 'Teléfono',
-      platform: { os: 'Android', runtime: 'Web' },
-      interfaces: [iface({
-        id: 'phone-http', protocol: 'HTTP', direction: 'OUT', latencyMs: 40, energyJ: 0.2,
-        evidence: live(),
-        successProbability: 0.9, domainAvailability: 0.8, failureDomain: 'CELL',
-        successProbabilityBasis: 'SIMULATION',
-      })],
-      availability: 'AVAILABLE', trustTier: 1, evidence: live(),
-    },
-    {
-      nodeId: 'broker', nodeClass: 'EXTERNAL_GATEWAY', label: 'Broker',
-      platform: { os: 'Linux', runtime: 'Node.js' },
-      interfaces: [
-        iface({ id: 'broker-http-in', protocol: 'HTTP', direction: 'IN', evidence: live() }),
-        iface({
-          id: 'broker-mqtt-out', protocol: 'MQTT', direction: 'OUT', latencyMs: 30, energyJ: 0.3,
-          encryptionAllowed: !noEncryption, evidence: live(),
-          successProbability: 0.9, domainAvailability: 0.7, failureDomain: 'IP',
-          successProbabilityBasis: 'SIMULATION',
-        }),
-      ],
-      transformations: [{
-        id: 'http-mqtt', from: 'HTTP', to: 'MQTT', lossless: true,
-        latencyMs: 5, energyJ: 0.1, costEUR: 0, evidence: live(),
-      }],
-      availability: 'AVAILABLE', trustTier: 2, evidence: live(),
-    },
-    {
-      nodeId: 'lora', nodeClass: 'EXTERNAL_GATEWAY', label: 'Pasarela LoRa',
-      platform: { os: 'Linux', runtime: 'C++' },
-      interfaces: [
-        iface({ id: 'lora-mqtt-in', protocol: 'MQTT', direction: 'IN', evidence: loraEvidence }),
-        iface({
-          id: 'lora-lora-out', protocol: 'LORA', direction: 'OUT', maxPayloadBytes: 200,
-          latencyMs: 200, energyJ: 0.5, evidence: live(),
-          successProbability: 0.8, domainAvailability: 0.9, failureDomain: 'LORA',
-          successProbabilityBasis: 'SIMULATION',
-        }),
-      ],
-      transformations: [{
-        id: 'mqtt-lora', from: 'MQTT', to: 'LORA', lossless: false, maxPayloadBytes: 200,
-        latencyMs: 10, energyJ: 0.2, costEUR: 0, evidence: loraEvidence,
-      }],
-      availability: 'AVAILABLE', trustTier: 2, evidence: live(),
-    },
-    {
-      nodeId: 'field', nodeClass: 'SENDA_NATIVE', label: 'Nodo de campo',
-      platform: { os: 'RTOS', runtime: 'C++' },
-      interfaces: [iface({ id: 'field-lora-in', protocol: 'LORA', direction: 'IN', maxPayloadBytes: 200, evidence: live() })],
-      availability: 'AVAILABLE', trustTier: 2, evidence: live(),
-    },
-  ];
-}
-
 const $ = (id) => document.getElementById(id);
-const el = (tag, text) => {
-  const n = document.createElement(tag);
-  if (text !== undefined) n.textContent = text;
-  return n;
-};
+const el = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
+const clear = (node) => { while (node.firstChild) node.removeChild(node.firstChild); };
 
-function clear(node) {
-  while (node.firstChild) node.removeChild(node.firstChild);
+function iface(o) {
+  return {
+    id: 'i', protocol: 'HTTP', direction: 'BIDIRECTIONAL', maxPayloadBytes: 65_536,
+    latencyMs: 1, energyJ: 0, costEUR: 0, availability: 'AVAILABLE', encryptionAllowed: true,
+    ...o,
+  };
+}
+function node(nodeId, interfaces, over = {}) {
+  return {
+    nodeId, nodeClass: 'EXTERNAL_GATEWAY',
+    platform: { os: 'Linux', runtime: 'Node.js' },
+    interfaces, availability: 'AVAILABLE', trustTier: 2, ...over,
+  };
 }
 
-function render(plan, controls) {
-  document.querySelectorAll('.node').forEach((n) => n.classList.remove('on'));
-  if (plan.feasible && plan.best) {
-    for (const id of plan.best.nodes) {
-      const n = document.querySelector(`.node[data-node="${id}"]`);
-      if (n) n.classList.add('on');
-    }
-  }
+const registry = createCapabilityRegistry([
+  node('phone', [iface({ id: 'phone-http', protocol: 'HTTP', direction: 'OUT', latencyMs: 1 })], { nodeClass: 'SENDA_NATIVE', trustTier: 1 }),
+  node('broker', [
+    iface({ id: 'broker-http', protocol: 'HTTP', direction: 'IN' }),
+    iface({ id: 'broker-mqtt', protocol: 'MQTT', direction: 'OUT' }),
+  ], {
+    transformations: [{ id: 'http-mqtt', from: 'HTTP', to: 'MQTT', lossless: true, latencyMs: 5, energyJ: 0.1, costEUR: 0 }],
+  }),
+  node('lora', [
+    iface({ id: 'lora-mqtt', protocol: 'MQTT', direction: 'IN' }),
+    iface({ id: 'lora-out', protocol: 'LORA', direction: 'OUT', maxPayloadBytes: 200, latencyMs: 1 }),
+  ], {
+    transformations: [{
+      id: 'mqtt-lora', from: 'MQTT', to: 'LORA', lossless: false, maxPayloadBytes: 200,
+      latencyMs: 10, energyJ: 0.2, costEUR: 0, fieldsLost: ['attachments'],
+    }],
+  }),
+  node('field', [iface({ id: 'field-lora', protocol: 'LORA', direction: 'IN', maxPayloadBytes: 200 })], { nodeClass: 'SENDA_NATIVE' }),
+]);
 
+const linkDefs = [
+  { id: 'phone-broker', from: 'phone', to: 'broker', protocol: 'HTTP', latencyMs: 40 },
+  { id: 'broker-lora', from: 'broker', to: 'lora', protocol: 'MQTT', latencyMs: 30 },
+  { id: 'lora-field', from: 'lora', to: 'field', protocol: 'LORA', latencyMs: 200 },
+];
+
+function declaredLink(def) {
+  const evidence = declaredEvidence({
+    observedAt: Date.now() - 1000,
+    producer: { id: 'catalog', kind: 'OPERATOR' },
+    source: 'catalog',
+    method: 'CATALOG',
+    scope: { linkId: def.id, fromNodeId: def.from, toNodeId: def.to, protocol: def.protocol },
+    confidence: 0.8,
+  });
+  return createLink({
+    id: def.id, fromNodeId: def.from, toNodeId: def.to, protocol: def.protocol,
+    transportType: 'IN_PROCESS', direction: 'UNIDIRECTIONAL',
+    latencyMs: def.latencyMs, energyJ: 0.1, costEUR: 0, evidence,
+  });
+}
+
+let graph = null;
+let runtime = null;
+let probed = false;
+let lastPlan = null;
+let lastRun = null;
+let lastSimPlan = null;
+let lastProbeResults = [];
+
+function buildRuntime() {
+  graph = createConnectivityGraph(linkDefs.map(declaredLink));
+  runtime = createPropagationRuntime({
+    registry,
+    connectivity: graph,
+    adapters: createPropagationAdapterRegistry([createMemoryAdapter({ id: 'memory-in-process', description: 'Handoff en proceso' })]),
+    now: () => Date.now(),
+  });
+}
+
+function reset() {
+  probed = false;
+  lastPlan = null;
+  lastRun = null;
+  lastSimPlan = null;
+  lastProbeResults = [];
+  const simulate = $('simulate');
+  if (simulate) simulate.checked = false;
+  buildRuntime();
+  render();
+}
+
+async function probeAll() {
+  if (!graph) buildRuntime();
+  const results = [];
+  for (const def of linkDefs) {
+    if (!graph.has(def.id)) continue;
+    if ($('simulate')?.checked && def.id === 'lora-field') continue;
+    results.push(await runtime.probeLink(def.id));
+  }
+  lastProbeResults = results;
+  probed = results.length > 0 && results.every((r) => r.ok);
+  lastPlan = null;
+  lastRun = null;
+  lastSimPlan = null;
+  render();
+}
+
+function applySimulation() {
+  const on = $('simulate').checked;
+  if (!graph) buildRuntime();
+  const existing = graph.get('lora-field');
+  if (on) {
+    if (existing) {
+      const evidence = simulationEvidence({
+        observedAt: Date.now() - 1000, source: 'scenario', method: 'SCENARIO',
+        scope: { linkId: existing.id, fromNodeId: existing.fromNodeId, toNodeId: existing.toNodeId, protocol: existing.protocol },
+        confidence: 1,
+      });
+      graph.upsert(createLink({ ...existing, state: 'SIMULATED', evidence, observedAt: evidence.observedAt }));
+    }
+    lastPlan = null;
+    lastRun = null;
+    lastSimPlan = null;
+    render();
+    return;
+  }
+  const wasProbed = probed;
+  reset();
+  if (wasProbed) void probeAll();
+}
+
+function removeLora() {
+  if (!graph) return;
+  graph.remove('lora-field');
+  lastPlan = null;
+  lastRun = null;
+  lastSimPlan = null;
+  render();
+}
+
+function makeObject() {
+  const now = Date.now();
+  return createInformationObject({
+    semanticType: 'EMERGENCY_STATUS',
+    source: { id: 'phone', kind: 'SENDA_NATIVE' },
+    destination: { id: 'field' },
+    createdAtMs: now,
+    expiresAtMs: now + 3_600_000,
+    priority: 'URGENT',
+    classification: 'RESTRICTED',
+    payload: { type: 'json', value: { status: 'TRAPPED', persons: 3 } },
+    routing: { targetProtocol: 'LORA', maxHops: 6 },
+  });
+}
+
+function planNow(policy) {
+  return planPropagationOnConnectivity({
+    registry,
+    connectivity: graph,
+    originId: 'phone',
+    targetId: 'field',
+    targetProtocol: 'LORA',
+    payloadBytes: 160,
+    now: Date.now(),
+    linkPolicy: policy,
+    maxHops: 6,
+  });
+}
+
+async function runPropagation() {
+  if (!probed && !lastPlan) {
+    lastPlan = null;
+    lastRun = null;
+    render({ note: 'Primero prueba los enlaces: una capacidad declarada no habilita la ejecución.' });
+    return;
+  }
+  const plan = planNow(LINK_POLICIES.EXECUTABLE);
+  lastPlan = plan;
+  lastRun = null;
+  lastSimPlan = null;
+  if (!plan.feasible) {
+    const sim = planNow(LINK_POLICIES.SIMULATION);
+    lastSimPlan = sim.feasible ? sim : null;
+    render();
+    return;
+  }
+  try {
+    lastRun = await runtime.execute({ object: makeObject(), plan, targetId: 'field' });
+  } catch (error) {
+    lastRun = { status: 'FAILED', reason: String(error?.message ?? error), receipts: [], failures: [], explanation: ['Error del runtime.'] };
+  }
+  render();
+}
+
+function linkBadge(def) {
+  const link = graph.get(def.id);
+  const box = el('div');
+  box.className = 'linkbadge';
+  const title = el('b', `${def.from} → ${def.to}`);
+  const meta = el('span', `${def.protocol} · ${def.latencyMs} ms`);
+  box.append(title, meta);
+  if (!link) {
+    box.classList.add('no');
+    box.append(el('span', 'Retirado del grafo local'));
+    return box;
+  }
+  const d = describeLink(link, Date.now());
+  const state = el('em', d.state);
+  box.append(state);
+  box.append(el('span', `${d.provenanceLabel}${d.real ? '' : ' · no real'}`));
+  if (d.state === 'CONNECTED' || d.state === 'PROBED') box.classList.add('on');
+  else if (d.state === 'SIMULATED') box.classList.add('sim');
+  else if (d.state === 'UNAVAILABLE' || d.state === 'EXPIRED') box.classList.add('no');
+  return box;
+}
+
+function render(extra = {}) {
+  // Enlaces
+  const linkWrap = $('links');
+  clear(linkWrap);
+  for (const def of linkDefs) linkWrap.appendChild(linkBadge(def));
+
+  // Nodos resaltados
+  document.querySelectorAll('.node').forEach((n) => n.classList.remove('on'));
+  const activePath = lastRun?.finalNodeId === 'field' && lastPlan?.feasible
+    ? lastPlan.best.nodes
+    : (lastPlan?.feasible ? lastPlan.best.nodes : []);
+  for (const id of activePath) document.querySelector(`.node[data-node="${id}"]`)?.classList.add('on');
+
+  // Veredicto
   const verdict = $('verdict');
   clear(verdict);
-  if (plan.feasible && plan.best) {
-    verdict.className = 'verdict ok';
-    verdict.appendChild(el('b', 'Sí hay una ruta admisible con estas condiciones.'));
-    verdict.appendChild(el('div', `Recorrido: ${plan.best.nodes.join(' → ')} · protocolos: ${plan.best.protocols.join(' → ')}.`));
-    if (plan.best.evidenceClass === 'SIMULATED_MODEL' || plan.best.basis !== 'MEASURED') {
-      verdict.appendChild(el('div', 'Atención: esta ruta es un modelo (SIMULATION). No es una conexión medida.'));
+  const setVerdict = (kind, title, lines) => {
+    verdict.className = `verdict ${kind}`;
+    verdict.appendChild(el('b', title));
+    for (const line of lines) verdict.appendChild(el('div', line));
+  };
+  if (extra.note) {
+    setVerdict('no', 'Todavía no hay una ruta ejecutable.', [extra.note]);
+  } else if (lastRun) {
+    if (lastRun.status === 'DELIVERED') {
+      setVerdict('ok', 'Entrega confirmada por el adaptador en proceso.', [
+        `Recibos: ${lastRun.receipts.length}. Nodo final: ${lastRun.finalNodeId}.`,
+        'Es una ejecución de software en proceso; no es una medición de radio ni de campo.',
+      ]);
+    } else if (lastRun.status === 'DEFERRED') {
+      setVerdict('no', 'Propagación diferida; no se presenta como entregada.', [
+        `Motivo: ${lastRun.reason ?? 'sin ruta ejecutable'}. En cola: ${lastRun.queued ?? 0}.`,
+        'El runtime conserva el objeto y espera una nueva oportunidad de conectividad.',
+      ]);
+    } else {
+      setVerdict('no', `Ejecución ${lastRun.status}.`, [
+        `Motivo: ${lastRun.reason ?? lastRun.failures?.[0]?.reason ?? 'sin detalle'}.`,
+        'No se ha confirmado la entrega.',
+      ]);
     }
+  } else if (lastPlan) {
+    if (lastPlan.feasible) {
+      setVerdict('ok', 'Hay un plan ejecutable sobre el grafo actual.', [
+        `Ruta: ${lastPlan.best.nodes.join(' → ')} · ${lastPlan.best.protocols.join(' → ')}.`,
+        `Base de conectividad: ${lastPlan.best.reachabilityBasis}; transformaciones: ${lastPlan.best.transformationBasis}; base final: ${lastPlan.best.basis}.`,
+      ]);
+    } else {
+      const lines = [`Motivo: ${lastPlan.reason ?? 'NO_ADMISSIBLE_PATH'}.`];
+      if (lastSimPlan) lines.push('Existe un plan de simulación, pero no es ejecutable: se muestra separado y no se ejecuta.');
+      setVerdict('no', 'No hay una ruta ejecutable con el estado actual.', lines);
+    }
+  } else if (lastProbeResults.length) {
+    setVerdict('ok', 'Enlaces probados en proceso.', [
+      `${lastProbeResults.filter((r) => r.ok).length}/${lastProbeResults.length} sondas correctas; el grafo ya tiene enlaces PROBED.`,
+      'La sonda es de software en proceso: no es una medición de radio, NAT ni operadores.',
+    ]);
   } else {
-    verdict.className = 'verdict no';
-    verdict.appendChild(el('b', 'No se puede afirmar una ruta con estas condiciones.'));
-    verdict.appendChild(el('div', `Motivo del planificador: ${plan.reason ?? 'sin ruta'}.`));
+    setVerdict('no', 'Listo para empezar.', ['Pulsa «Probar enlaces» para pasar de capacidad declarada a enlace probado en proceso.']);
   }
 
+  // Explicación
   const why = $('why');
   clear(why);
-  if (plan.feasible && plan.best) {
-    for (const f of plan.best.forwards) {
-      const li = el('li', `Salto: ${f.fromNodeId} → ${f.toNodeId} por ${f.protocol}.`);
-      why.appendChild(li);
+  if (lastProbeResults.length && !lastPlan && !lastRun) {
+    for (const r of lastProbeResults) {
+      why.appendChild(el('li', `Sonda ${r.linkId}: ${r.ok ? `PROBED (${r.scope ?? 'IN_PROCESS'})` : `fallida (${r.reason ?? r.result?.error ?? 'sin detalle'})`}.`));
     }
-    for (const t of plan.best.transforms) {
-      const li = el('li', `En ${t.nodeId}, traduce ${t.fromProtocol} → ${t.toProtocol}${t.lossless ? ' sin pérdida' : ' con pérdida'}.`);
-      why.appendChild(li);
+    why.appendChild(el('li', 'Un enlace PROBED puede planificarse para ejecución; un enlace DECLARED no.'));
+  }
+  if (lastRun) {
+    for (const e of lastRun.executed ?? []) {
+      if (e.kind === 'transform') why.appendChild(el('li', `Transformación en ${e.nodeId}: ${e.fromProtocol} → ${e.toProtocol}${e.lossless ? ' sin pérdida' : ` con pérdida declarada (${e.fieldsLost?.join(', ')})`}.`));
+      else why.appendChild(el('li', `Salto ${e.fromNodeId} → ${e.toNodeId} por ${e.protocol}; ${e.status}; adaptador ${e.adapterId} (${e.adapterScope}).`));
     }
-    const prob = plan.best.deliveryProbability === null
-      ? 'Probabilidad declarada: no declarada (null).'
-      : `Probabilidad declarada: ${plan.best.deliveryProbability} (${plan.best.probabilityBasis}, SIMULATION).`;
-    why.appendChild(el('li', prob));
-    why.appendChild(el('li', 'El plan es un cálculo sobre capacidades declaradas; no una medición de campo.'));
-  } else {
-    const reason = infeasibleReason(controls);
-    if (reason) why.appendChild(el('li', reason));
-    for (const line of plan.explanation ?? []) why.appendChild(el('li', line));
-    why.appendChild(el('li', 'Prueba a desactivar la condición que bloquea la ruta para ver el contraste.'));
+    for (const r of lastRun.receipts ?? []) {
+      why.appendChild(el('li', `Recibo ${r.id.slice(0, 12)}…: ${r.fromNodeId} → ${r.toNodeId}, ${r.status}, evidencia ${r.evidence?.provenance}.`));
+    }
+    if (lastRun.failures?.length) why.appendChild(el('li', `Fallos: ${lastRun.failures.map((f) => f.reason).join(', ')}.`));
+    if (lastRun.recoveryPlans?.length) why.appendChild(el('li', `Replanificaciones: ${lastRun.recoveryPlans.length}.`));
+    if (lastRun.finalObject?.transformHistory?.length) {
+      why.appendChild(el('li', `Historial de transformaciones: ${lastRun.finalObject.transformHistory.map((t) => `${t.fromProtocol}→${t.toProtocol}${t.lossless ? '' : ` (−${t.fieldsLost.join(', ')})`}`).join('; ')}.`));
+    }
+  } else if (lastPlan) {
+    for (const s of lastPlan.best?.steps ?? []) {
+      why.appendChild(el('li', s.kind === 'transform'
+        ? `Transformar en ${s.nodeId}: ${s.fromProtocol} → ${s.toProtocol}${s.lossless ? ' sin pérdida' : ` con pérdida (${s.fieldsLost?.join(', ')})`}.`
+        : `Reenviar ${s.fromNodeId} → ${s.toNodeId} por ${s.protocol} (enlace ${s.linkId}).`));
+    }
+    if (!lastPlan.feasible && lastSimPlan) {
+      why.appendChild(el('li', `Plan de simulación disponible: ${lastSimPlan.best.nodes.join(' → ')} (${lastSimPlan.best.basis}); no se ejecuta.`));
+    }
   }
 
+  // Métricas
   const kv = $('kv');
   clear(kv);
-  const box = (label, value) => {
-    const d = el('div');
-    d.appendChild(el('b', value));
-    d.appendChild(el('span', label));
-    kv.appendChild(d);
-  };
-  if (plan.feasible && plan.best) {
-    box('saltos', String(plan.best.hops));
-    box('latencia declarada', `${plan.best.latencyMs} ms`);
-    box('coste declarado', `${plan.best.costEUR}`);
-    box('base', plan.best.basis);
-  } else {
-    box('rutas', '0');
-    box('motivo', plan.reason ?? '—');
-    box('plazo', `${controls.deadline} ms`);
-    box('evidencia', controls.evidence ? 'exigida' : 'no exigida');
-  }
+  const box = (label, value) => { const d = el('div'); d.append(el('b', value), el('span', label)); kv.appendChild(d); };
+  const counts = graph ? graph.stateCounts(Date.now()) : {};
+  box('enlaces', String(graph ? graph.size() : 0));
+  box('PROBED/CONNECTED', `${counts.PROBED ?? 0}/${counts.CONNECTED ?? 0}`);
+  box('recibos', String(lastRun?.receipts?.length ?? 0));
+  box('estado', lastRun?.status ?? lastPlan?.reason ?? (probed ? 'PROBED' : 'DECLARED'));
 
-  const summary = plan.feasible && plan.best ? {
-    feasible: true,
-    nodes: plan.best.nodes,
-    protocols: plan.best.protocols,
-    hops: plan.best.hops,
-    latencyMs: plan.best.latencyMs,
-    energyJ: plan.best.energyJ,
-    costEUR: plan.best.costEUR,
-    lossless: plan.best.lossless,
-    deliveryProbability: plan.best.deliveryProbability,
-    probabilityBasis: plan.best.probabilityBasis,
-    basis: plan.best.basis,
-    evidenceClass: plan.best.evidenceClass,
-    transformations: plan.best.transforms.map((t) => ({ nodeId: t.nodeId, from: t.fromProtocol, to: t.toProtocol, lossless: t.lossless })),
-  } : { feasible: false, reason: plan.reason, explanation: plan.explanation };
-  $('raw').textContent = JSON.stringify(summary, null, 2);
+  // Detalle técnico
+  const compactPlan = lastPlan ? {
+    feasible: lastPlan.feasible,
+    reason: lastPlan.reason,
+    basis: lastPlan.basis,
+    best: lastPlan.best ? {
+      nodes: lastPlan.best.nodes, protocols: lastPlan.best.protocols,
+      reachabilityBasis: lastPlan.best.reachabilityBasis, transformationBasis: lastPlan.best.transformationBasis,
+      basis: lastPlan.best.basis, linkStates: lastPlan.best.linkStates, provenance: lastPlan.best.provenance,
+      latencyMs: lastPlan.best.latencyMs, hops: lastPlan.best.hops,
+    } : null,
+  } : null;
+  const compactRun = lastRun ? {
+    status: lastRun.status, basis: lastRun.basis, objectId: lastRun.objectId,
+    finalNodeId: lastRun.finalNodeId, finalProtocol: lastRun.finalProtocol,
+    receipts: (lastRun.receipts ?? []).map((r) => ({ id: r.id, linkId: r.linkId, status: r.status, delivered: r.delivered, evidence: r.evidence?.provenance, at: r.at })),
+    failures: lastRun.failures, recoveryPlans: (lastRun.recoveryPlans ?? []).map((p) => p.best?.nodes ?? null),
+    transforms: (lastRun.finalObject?.transformHistory ?? []).map((t) => ({ from: t.fromProtocol, to: t.toProtocol, lossless: t.lossless, fieldsLost: t.fieldsLost })),
+    summary: lastRun.summary,
+  } : null;
+  $('raw').textContent = JSON.stringify({
+    linkPolicy: 'EXECUTABLE para ejecutar; SIMULATION solo se muestra, no se ejecuta',
+    links: graph ? graph.snapshot(Date.now()).links.map((l) => ({ id: l.id, state: l.state, provenance: l.provenance, real: l.real, reachable: l.reachable })) : [],
+    plan: compactPlan,
+    simulationPlan: lastSimPlan ? { feasible: true, nodes: lastSimPlan.best?.nodes, basis: lastSimPlan.best?.basis } : null,
+    execution: compactRun,
+    receipts: lastRun?.receipts?.length ?? 0,
+  }, null, 2);
+
+  // Botones
+  const runBtn = $('run');
+  if (runBtn) runBtn.disabled = !probed && !lastPlan;
+  const removeBtn = $('remove');
+  if (removeBtn) removeBtn.disabled = !graph?.has('lora-field');
 }
 
-function infeasibleReason(c) {
-  if (c.lossless) return 'La traducción MQTT → LoRa puede perder detalle; al exigir «sin pérdida», el planificador la rechaza.';
-  if (c.simulate && c.evidence) return 'El tramo LoRa está marcado como simulado; con la puerta de evidencia activa, un modelo no cuenta como conexión real. Desactiva la puerta para ver la ruta etiquetada como SIMULATION.';
-  if (c.noenc) return 'El tramo MQTT no permite cifrado y el aviso es privado.';
-  if (c.deadline < 285) return `El plazo (${c.deadline} ms) es menor que la latencia declarada de la ruta (unos 285 ms).`;
-  return null;
-}
+$('probe')?.addEventListener('click', () => void probeAll());
+$('run')?.addEventListener('click', () => void runPropagation());
+$('remove')?.addEventListener('click', removeLora);
+$('reset')?.addEventListener('click', reset);
+$('simulate')?.addEventListener('change', applySimulation);
 
-function readControls() {
-  return {
-    evidence: $('evidence').checked,
-    lossless: $('lossless').checked,
-    simulate: $('simulate').checked,
-    noenc: $('noenc').checked,
-    deadline: Number($('deadline').value),
-  };
-}
-
-function run() {
-  const c = readControls();
-  $('deadline-val').textContent = `${c.deadline} ms`;
-  let plan;
-  try {
-    plan = planPropagation({
-      registry: nodes({ simulateLora: c.simulate, noEncryption: c.noenc }),
-      originId: 'phone',
-      targetId: 'field',
-      targetProtocol: 'LORA',
-      payloadBytes: 160,
-      privatePayload: true,
-      requireVerifiedEvidence: c.evidence,
-      requireLossless: c.lossless,
-      deadlineMs: c.deadline,
-      maxTrustTier: 2,
-      maxHops: 6,
-      maxPaths: 3,
-      now: NOW,
-    });
-  } catch (error) {
-    plan = { feasible: false, reason: 'ERROR', explanation: [String(error?.message ?? error)], best: null, paths: [] };
-  }
-  render(plan, c);
-}
-
-for (const id of ['evidence', 'lossless', 'simulate', 'noenc']) {
-  const n = $(id);
-  if (n) n.addEventListener('change', run);
-}
-const deadline = $('deadline');
-if (deadline) deadline.addEventListener('input', run);
-run();
+reset();

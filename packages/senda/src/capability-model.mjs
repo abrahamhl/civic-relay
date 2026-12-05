@@ -141,6 +141,8 @@ function validateTransformation(t, index) {
   if (!isNonNeg(t.energyJ ?? 0)) errors.push(`${at}.energyJ >= 0`);
   if (!isNonNeg(t.costEUR ?? 0)) errors.push(`${at}.costEUR >= 0`);
   if (t.evidence !== undefined && !isObj(t.evidence)) errors.push(`${at}.evidence debe ser objeto`);
+  if (t.fieldsPreserved !== undefined && (!Array.isArray(t.fieldsPreserved) || t.fieldsPreserved.some((x) => !isStr(x)))) errors.push(`${at}.fieldsPreserved debe ser lista de cadenas`);
+  if (t.fieldsLost !== undefined && (!Array.isArray(t.fieldsLost) || t.fieldsLost.some((x) => !isStr(x)))) errors.push(`${at}.fieldsLost debe ser lista de cadenas`);
   return errors;
 }
 
@@ -271,6 +273,8 @@ export function createCapabilityDescriptor(input) {
       latencyMs: t.latencyMs ?? 0,
       energyJ: t.energyJ ?? 0,
       costEUR: t.costEUR ?? 0,
+      fieldsPreserved: Object.freeze([...(t.fieldsPreserved ?? [])]),
+      fieldsLost: Object.freeze([...(t.fieldsLost ?? [])]),
       evidence: t.evidence ? Object.freeze({ ...t.evidence }) : null,
       note: isStr(t.note) ? t.note : null,
     }))),
@@ -448,6 +452,8 @@ export function findTransformationChain(descriptor, from, to, {
     latencyMs: best.s.latencyMs,
     energyJ: best.s.energyJ,
     costEUR: best.s.costEUR,
+    fieldsPreserved: [...new Set(best.chain.flatMap((t) => t.fieldsPreserved ?? []))],
+    fieldsLost: [...new Set(best.chain.flatMap((t) => t.fieldsLost ?? []))],
     evidence,
     evidenceClass: pathClass.id,
     advertisable: pathClass.advertisable,

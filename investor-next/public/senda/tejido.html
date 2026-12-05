@@ -56,7 +56,17 @@ a{color:var(--sky)}:focus-visible{outline:2px solid var(--sky);outline-offset:3p
 .node b{display:block;font-size:15px;line-height:1.25}.node .p{display:inline-block;margin-top:6px;font:600 11px "IBM Plex Mono",ui-monospace,monospace;color:var(--sky);letter-spacing:.04em}
 .node small{display:block;color:var(--mute);font-size:12.5px;margin-top:6px;line-height:1.4}
 .arrow{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:20px}
+.links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:720px){.links{grid-template-columns:minmax(0,1fr)}}
+.linkbadge{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#0a151c;min-width:0;transition:border-color .25s,background .25s}
+.linkbadge b{display:block;font-size:12.5px;line-height:1.3}.linkbadge span{display:block;color:var(--mute);font-size:11.5px;line-height:1.35;overflow-wrap:anywhere}
+.linkbadge em{font:600 10.5px "IBM Plex Mono",ui-monospace,monospace;font-style:normal;letter-spacing:.04em;color:var(--sky)}
+.linkbadge.on{border-color:#34d39966;background:#0b1c19}.linkbadge.sim{border-color:#fbbf2466;background:#1d180b}.linkbadge.no{border-color:#ff5b6e66;background:#1d0d11}
+button{font:inherit;font-size:14px;min-height:44px;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:#0e1a22;color:var(--ink);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--sky)}button:disabled{opacity:.45;cursor:not-allowed}
+button.go{background:var(--ember);border-color:var(--ember);color:#160904}
 .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+
 @media(max-width:720px){.controls{grid-template-columns:minmax(0,1fr)}}
 .chk{position:relative;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#0a151c;border:1px solid transparent;font-size:13.5px;line-height:1.4;cursor:pointer;min-height:44px}
 .chk:has(input:checked){border-color:#34d39966;background:#0b1c19}
@@ -142,8 +152,8 @@ footer a{color:var(--mute)}
   <section class="chapter" id="demo">
     <div class="wrap">
       <p class="num">02 · La pieza viva</p>
-      <h2>Cambia las condiciones y mira qué ruta sobrevive.</h2>
-      <p class="lede">Esto no es un dibujo: al mover los controles se ejecuta <span class="mono">planPropagation()</span> del núcleo real, la misma función que pasan las pruebas. La salida explica cada salto y por qué rechaza lo que no puede sostener.</p>
+      <h2>Descubrir no es conectar. Probar no es entregar.</h2>
+      <p class="lede">La página usa el runtime real: parte de enlaces <b>declarados</b>, ejecuta una <b>sonda en proceso</b>, planifica sobre el grafo de conectividad y después ejecuta el plan con un adaptador. Cada paso queda en un recibo con su procedencia. Nada se presenta como red física.</p>
       <div class="split">
         <div class="panel">
           <div class="flow" aria-label="Participantes de la demostración">
@@ -155,34 +165,35 @@ footer a{color:var(--mute)}
             <div class="arrow" aria-hidden="true">→</div>
             <div class="node" data-node="field"><b>Nodo de campo</b><span class="p">LoRa · entrada</span><small>Destino sin Internet. Solo escucha radio.</small></div>
           </div>
+          <div class="links" id="links" aria-label="Estado de los enlaces de conectividad"></div>
 
           <div class="controls">
-            <label class="chk"><input type="checkbox" id="evidence" checked> Exigir evidencia verificable <span class="mono">(route-class)</span></label>
-            <label class="chk"><input type="checkbox" id="lossless"> Exigir transformaciones sin pérdida</label>
+            <button type="button" id="probe" class="go">1 · Probar enlaces (en proceso)</button>
+            <button type="button" id="run">2 · Ejecutar propagación</button>
             <label class="chk"><input type="checkbox" id="simulate"> Marcar el tramo LoRa como simulado</label>
-            <label class="chk"><input type="checkbox" id="noenc"> Quitar cifrado al tramo MQTT</label>
-            <label class="range">Plazo <input type="range" id="deadline" min="100" max="1000" step="50" value="500" aria-label="Plazo en milisegundos"><output id="deadline-val">500 ms</output></label>
+            <button type="button" id="remove">Quitar enlace LoRa</button>
+            <button type="button" id="reset">Reiniciar</button>
           </div>
 
-          <div class="verdict" id="verdict" aria-live="polite"><b>Calculando…</b></div>
+          <div class="verdict" id="verdict" aria-live="polite"><b>Listo para empezar.</b><div>Pulsa «Probar enlaces» para pasar de capacidad declarada a enlace probado en proceso.</div></div>
           <ol class="why" id="why"></ol>
           <div class="kv" id="kv"></div>
 
           <details class="detail" open>
-            <summary>Qué acaba de decidir el planificador (detalle técnico)</summary>
+            <summary>Estado del runtime y del último plan (detalle técnico)</summary>
             <pre class="log" id="raw"></pre>
           </details>
         </div>
 
         <aside class="side">
           <h3>Cómo leerlo</h3>
-          <p><b>Un participante</b> declara qué protocolos acepta y emite, cuánto tarda, cuánto cuesta, si permite cifrado y con qué evidencia lo sostiene.</p>
-          <p><b>Una transformación</b> dice si conserva toda la información (<em>sin pérdida</em>) o si pierde detalle, y si necesita leer el contenido en claro.</p>
-          <p><b>La puerta de evidencia</b> impide que un enlace simulado, caducado o sin prueba se anuncie como si existiera. Es la diferencia entre un modelo y una conexión.</p>
-          <p><b>El plan</b> ordena las rutas admisibles por pérdida semántica, probabilidad declarada, latencia, coste, energía y saltos. No inventa pesos mágicos.</p>
-          <p class="mini">La probabilidad que veas es una <b>declaración de escenario</b> etiquetada como simulación, no una medición de radio. Si falta, se muestra «no declarada».</p>
-          <span class="truth t-calc">Salida calculada por el núcleo</span>
-          <span class="truth t-sim">Probabilidades de escenario</span>
+          <p><b>DECLARED</b> significa que alguien dice que el enlace existe; no hay observación. <b>PROBED</b> significa que un adaptador ejecutó una sonda. <b>CONNECTED</b> solo se asigna tras una transferencia verificada.</p>
+          <p><b>La compatibilidad de protocolos no crea conectividad.</b> El planificador consulta el grafo de enlaces; si no hay enlace, dos interfaces compatibles no producen ruta.</p>
+          <p><b>La sonda es en proceso:</b> el adaptador demuestra el contrato y el estado, pero no mide radio, NAT ni operadores. La página lo marca como laboratorio, no como campo.</p>
+          <p><b>La entrega</b> solo se muestra cuando el adaptador devuelve <span class="mono">delivered: true</span>; un «aceptado» intermedio no es una entrega.</p>
+          <p class="mini">Si marcas LoRa como simulado, el plan ejecutable desaparece; puede quedar un plan de simulación, etiquetado como tal. Esa diferencia es el objetivo de la pieza.</p>
+          <span class="truth t-calc">Plan y ejecución calculados por el núcleo</span>
+          <span class="truth t-sim">Enlaces simulados etiquetados</span>
         </aside>
       </div>
     </div>
@@ -208,6 +219,7 @@ footer a{color:var(--mute)}
           </tbody>
         </table>
       </div>
+      <div class="note"><b>Contratos del runtime:</b> <span class="mono">senda.evidence/v1</span> separa simulación, capacidad declarada, descubrimiento, observación pasiva, sonda activa, transferencia verificada y atestación externa. <span class="mono">senda.link/v1</span> declara estados DECLARED → DISCOVERED → OBSERVED → PROBED → CONNECTED, más DEGRADED, UNAVAILABLE, EXPIRED y SIMULATED. <span class="mono">senda.information/v1</span> conserva la identidad semántica y el historial de transformaciones; <span class="mono">senda.runtime-plan/v1</span> produce pasos ejecutables; <span class="mono">senda.propagation-execution/v1</span> registra recibos. Un plan no es una entrega: el runtime solo marca DELIVERED cuando el adaptador lo confirma.</div>
       <div class="cols">
         <div>
           <h3>Probabilidad de serie</h3>
@@ -235,12 +247,12 @@ footer a{color:var(--mute)}
       <h2>Lo que se puede comprobar hoy. <span>Y lo que no.</span></h2>
       <p class="lede">La página ejecuta el mismo módulo que el repositorio. Las cifras de abajo son de una ejecución local registrada; no son una certificación ni una prueba de campo.</p>
       <div class="facts">
-        <div class="fact"><b>1.683 <small>pruebas en verde</small></b><span>Suite del núcleo con Node 22.23.5: 1.683 pasan, 0 fallan, 2 omitidas. Node 20 no incluye <span class="mono">node:sqlite</span>, por eso no es el entorno válido para DTN.</span></div>
-        <div class="fact"><b>14 <small>pruebas nuevas</small></b><span>Modelo de capacidades y tejido de pasarelas: validación, roles, transformaciones, evidencia, cifrado, plazo, rutas múltiples y eventos.</span></div>
-        <div class="fact"><b>120 <small>escenarios</small></b><span>Banco reproducible con semilla 20261204. Todo etiquetado <span class="mono">SIMULATION</span>: 60 cadenas y 60 grafos aleatorios.</span></div>
+        <div class="fact"><b>1.712 <small>pruebas en verde</small></b><span>Suite del núcleo con Node 22.23.5: 1.712 pasan, 0 fallan, 2 omitidas. Node 20 no incluye <span class="mono">node:sqlite</span>, por eso no es el entorno válido para DTN.</span></div>
+        <div class="fact"><b>29 <small>pruebas nuevas</small></b><span>Evidencia y procedencia, conectividad, objeto de información, planificador de runtime, ejecución, recibos, recuperación y adaptador HTTP de loopback.</span></div>
+        <div class="fact"><b>120 <small>escenarios</small></b><span>Banco reproducible con semilla 20261204: 60 cadenas y 60 grafos aleatorios. La planificación es <span class="mono">SIMULATION</span>; la ejecución en proceso es <span class="mono">SOFTWARE_EXECUTION</span>.</span></div>
       </div>
       <div class="note"><b>Qué es nuevo aquí:</b> la composición ejecutable de capacidades heterogéneas, la separación estricta entre evidencia y modelo, y un plan multi-segmento explicable. Los algoritmos base (búsqueda en grafo, probabilidad de serie, descriptores de capacidad) son conocidos; no se reclama novedad científica ni superioridad frente a sistemas externos.</div>
-      <div class="note"><b>Qué demuestra el banco:</b> en las cadenas sintéticas, componer varios segmentos alcanza 0,7667 de rutas verificadas frente a 0,4667 de una sola pasarela; la puerta de evidencia baja la alcanzabilidad de 0,9333 a 0,7667. En los grafos aleatorios no mejora la alcanzabilidad con este generador. Se publica tal cual.</div>
+      <div class="note"><b>Qué demuestra el banco:</b> en 120 escenarios sintéticos, el multi-segmento alcanza 0,8167 frente a 0,1083 de una sola pasarela. La política ejecutable baja a 0,4417 porque exige enlaces PROBED/CONNECTED; la simulación optimista sube a 1,0 y no se ejecuta. Los 53 planes estrictos se entregaron con el adaptador en proceso (53/53), etiquetado <span class="mono">SOFTWARE_EXECUTION</span>, no campo.</div>
       <div class="links">
         <a href="/senda/red">Red, portadores y satélites</a>
         <a href="/senda/arquitectura">Arquitectura del sistema</a>

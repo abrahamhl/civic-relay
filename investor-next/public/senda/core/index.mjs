@@ -130,6 +130,13 @@ export * from './device-assist-guard.mjs';
 export * from './capability-model.mjs';
 export * from './gateway-fabric.mjs';
 
+// UF-02: evidencia, conectividad, objeto de información, planificador de runtime y ejecutor.
+export * from './evidence-model.mjs';
+export * from './connectivity-graph.mjs';
+export * from './information-object.mjs';
+export * from './propagation-planner.mjs';
+export * from './propagation-runtime.mjs';
+
 
 // Convergencia 2026-12-04: contrato de eventos, confianza/evidencia y anomalías cruzadas.
 export {
