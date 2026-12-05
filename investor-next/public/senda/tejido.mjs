@@ -6,6 +6,7 @@ import { LINK_POLICIES, createConnectivityGraph, createLink, describeLink } from
 import { declaredEvidence, describeEvidence, simulationEvidence } from '/senda/core/evidence-model.mjs';
 import { createInformationObject } from '/senda/core/information-object.mjs';
 import { planPropagationOnConnectivity } from '/senda/core/propagation-planner.mjs';
+import { rankRouteCandidates } from '/senda/core/propagation-intelligence.mjs';
 import {
   createMemoryAdapter,
   createPropagationAdapterRegistry,
@@ -332,6 +333,8 @@ function render(extra = {}) {
   box('recibos', String(lastRun?.receipts?.length ?? 0));
   box('estado', lastRun?.status ?? lastPlan?.reason ?? (probed ? 'PROBED' : 'DECLARED'));
 
+  renderEcosystem();
+
   // Detalle técnico
   const compactPlan = lastPlan ? {
     feasible: lastPlan.feasible,
@@ -366,6 +369,74 @@ function render(extra = {}) {
   if (runBtn) runBtn.disabled = !probed && !lastPlan;
   const removeBtn = $('remove');
   if (removeBtn) removeBtn.disabled = !graph?.has('lora-field');
+}
+
+function renderEcosystem() {
+  const eco = $('eco');
+  if (!eco) return;
+  clear(eco);
+  const snapshot = runtime?.snapshot ? runtime.snapshot() : null;
+  if (!snapshot) { eco.appendChild(el('p', 'Sin runtime activo.')); return; }
+
+  const heading = (text) => { const h = el('h3', text); h.style.margin = '16px 0 8px'; eco.appendChild(h); };
+  const table = (headers, rows) => {
+    const wrap = el('div'); wrap.className = 'tablewrap';
+    const t = el('table'); const thead = el('thead'); const tr = el('tr');
+    for (const h of headers) tr.appendChild(el('th', h));
+    thead.appendChild(tr); t.appendChild(thead);
+    const body = el('tbody');
+    for (const row of rows) {
+      const r = el('tr');
+      for (const cell of row) r.appendChild(el('td', String(cell)));
+      body.appendChild(r);
+    }
+    t.appendChild(body); wrap.appendChild(t); eco.appendChild(wrap);
+  };
+
+  heading('Participantes y capacidades declaradas');
+  const rolesById = new Map((snapshot.participants ?? []).map((p) => [p.nodeId, p.roles]));
+  table(['Nodo', 'Clase', 'Roles', 'Protocolos', 'Disponibilidad', 'Confianza'], registry.list().map((d) => [
+    d.nodeId, d.nodeClass, (rolesById.get(d.nodeId) ?? d.declaredRoles ?? []).join(', ') || '—',
+    [...new Set(d.interfaces.map((i) => i.protocol))].join(', '),
+    d.availability, `T${d.trustTier}`,
+  ]));
+
+  heading('Adaptadores disponibles (ámbito de ejecución)');
+  table(['Adaptador', 'Transporte', 'Ámbito', 'Red', 'Capacidades'], (snapshot.adapters ?? []).map((a) => [
+    a.id, a.transportType, a.executionScope, a.networkScope ?? '—', (a.capabilities ?? []).join(', ') || '—',
+  ]));
+
+  heading('Candidatos de ruta y frente de Pareto');
+  if (lastPlan?.paths?.length) {
+    const ranked = rankRouteCandidates(lastPlan.paths, { now: Date.now() });
+    table(['#', 'Ruta', 'Evidencia', 'P(entrega)', 'Latencia', 'Coste', 'Saltos', 'Pareto'], ranked.ranked.map((r) => [
+      r.rank, (r.path.nodes ?? []).join(' → '), r.objectives.evidenceClass,
+      r.objectives.deliveryProbability ?? 'no declarada', `${r.objectives.latencyMs} ms`,
+      r.objectives.costEUR, r.objectives.hops,
+      ranked.pareto.some((p) => p.key === r.key) ? 'sí' : 'no',
+    ]));
+    if (ranked.rejected.length) eco.appendChild(el('p', `Rechazadas: ${ranked.rejected.map((r) => `${r.key}: ${r.reasons.join('/')}`).join('; ')}.`));
+  } else {
+    eco.appendChild(el('p', 'Sin candidatos: primero prueba los enlaces y ejecuta una planificación.'));
+  }
+
+  heading('Cola de sesión, recibos y recuperación');
+  const queued = runtime.queue ? runtime.queue() : [];
+  const receipts = runtime.receipts ? runtime.receipts() : [];
+  table(['Cola', 'Recibos', 'Replanificaciones', 'Fallos', 'Estado'], [[
+    queued.length, receipts.length, lastRun?.recoveryPlans?.length ?? 0, lastRun?.failures?.length ?? 0,
+    lastRun?.status ?? 'sin ejecución',
+  ]]);
+  if (receipts.length) {
+    table(['Recibo', 'Enlace', 'Estado', 'Entregado', 'Evidencia', 'Ámbito'], receipts.slice(-8).map((r) => [
+      r.id.slice(0, 12) + '…', `${r.fromNodeId}→${r.toNodeId}`, r.status,
+      r.delivered ? 'sí' : 'no', r.evidence?.provenance ?? '—', r.evidence?.scope?.networkScope ?? '—',
+    ]));
+  }
+  if (lastRun?.failures?.length) {
+    eco.appendChild(el('p', `Eventos de recuperación/fallo: ${lastRun.failures.map((f) => `${f.reason}${f.linkId ? ` (${f.linkId})` : ''}`).join('; ')}.`));
+  }
+  eco.appendChild(el('p', 'La cola durable SQLite/journal con recuperación tras reinicio se ejecuta en Node; esta vista de navegador mantiene solo la cola en memoria de la sesión. No se presenta como replicación distribuida.'));
 }
 
 $('probe')?.addEventListener('click', () => void probeAll());
