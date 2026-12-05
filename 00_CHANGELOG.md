@@ -1,5 +1,18 @@
 # Changelog
 
+## SENDA · 05-12-2026 (V) · UF-05: invariantes de resiliencia, anti-manipulación y unificación
+
+**Entrada (fundador):** recalcular límites y unir conceptos aparentemente no hilados para que offline-first sea una capa de resiliencia ineludible, sin simulaciones ni declaraciones falsas.
+
+**Implementado:**
+- `resilience-invariants.mjs`: auditoría ejecutable de integridad de journal, entrega con recibo, terminalidad de DELIVERED, no reviviscencia de EXPIRED, TTL, coherencia de recibos, frescura federada y coherencia de planes temporales.
+- Endurecimiento de la cola: `markDelivered` idempotente, rechazo de recibo de otro objeto/estado inválido/objeto expirado y bloqueo de mutaciones tras DELIVERED/EXPIRED.
+- `scripts/resilience-lab.mjs`: 40 semillas × 60 pasos, 1.629 operaciones reales, 210 caídas inyectadas y 771 rechazos esperados; 0 semillas fallidas; manipulación detectada.
+- Evidencia: `evidence/universal-runtime/resilience-invariants-2026-12-05.json`.
+- Investigación: `docs/research/universal-propagation/UF05_FORMAL_RESILIENCE_FRONTIER.md` y `docs/architecture/universal-runtime/UF05_RESILIENCE_INVARIANTS.md`.
+
+**Límites:** exploración acotada, no prueba formal completa; sin PKI, hardware, campo ni red hostil. Base: `FORMAL_PROPERTY_LAB_SOFTWARE_EXECUTION`.
+
 ## SENDA · 05-12-2026 (IV) · UF-04: federación entre dominios y propagación oportunista
 
 **Entrada (fundador):** preparar la siguiente expansión sin reducir ambición: participación de infraestructura externa, federación sin autoridad central y propagación oportunista con contactos temporales.

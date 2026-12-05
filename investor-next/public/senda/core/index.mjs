@@ -183,3 +183,6 @@ export * from './propagation-dtn-bridge.mjs';
 // UF-04: federación entre dominios y grafo temporal de contactos oportunistas.
 export * from './cross-domain-federation.mjs';
 export * from './opportunistic-contact-graph.mjs';
+
+// UF-05: invariantes de resiliencia, auditoría de manipulación y laboratorio de propiedades.
+export * from './resilience-invariants.mjs';

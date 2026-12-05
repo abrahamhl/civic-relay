@@ -4187,9 +4187,10 @@
       "senda/propagation-durable-queue.test.mjs",
       "senda/propagation-integration.test.mjs",
       "senda/propagation-receipt-contract.test.mjs",
-      "senda/propagation-runtime.test.mjs"
+      "senda/propagation-runtime.test.mjs",
+      "senda/resilience-invariants.test.mjs"
      ],
-     "tests": 63
+     "tests": 70
     },
     {
      "module": "propagation-intelligence",
