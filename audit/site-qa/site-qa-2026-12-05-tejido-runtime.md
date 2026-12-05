@@ -29,4 +29,3 @@ Medido con scripts/senda-site-qa.mjs (Playwright Chromium; Pixel 7 y 1280×800; 
 | tejido | escritorio | 200 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
 ## Detalle de fallos
-
