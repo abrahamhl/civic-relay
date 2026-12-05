@@ -198,3 +198,6 @@ export * from './semantic-risk.mjs';
 
 // UF-09: router oportunista interdominio (federación + contactos + semántica + SRLG).
 export * from './interdomain-opportunistic-router.mjs';
+
+// UF-11: atestación múltiple entre dominios sin autoridad central (sin PKI inventada).
+export * from './multi-domain-attestation.mjs';
