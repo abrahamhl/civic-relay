@@ -47,6 +47,11 @@
 | `platforms.mjs`, `app-roles.mjs` | Management | platform and integration access modes |
 | **`capability-model.mjs`** | Control | universal descriptor, roles, transformation search, negotiation |
 | **`gateway-fabric.mjs`** | Control | registry, gateway discovery, multi-segment propagation plan |
+| **`evidence-model.mjs`** | Trust/Control | provenance, producer, method, scope; TEST never real |
+| **`connectivity-graph.mjs`** | Control | link states, evidence, expiry, reachability policies |
+| **`information-object.mjs`** | Service | semantic identity, representation, transformation history |
+| **`propagation-planner.mjs`** | Control | connectivity-first planner with executable steps |
+| **`propagation-runtime.mjs`** | Data/Control | adapter registry, segment execution, receipts, recovery |
 | `index.mjs` | — | public exports |
 
 ## 3. End-to-end flow
