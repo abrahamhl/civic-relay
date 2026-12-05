@@ -1,0 +1,134 @@
+{
+  "schema": "senda.uf09-interdomain-router-evidence/v1",
+  "generatedAt": "2026-12-05T13:22:01.273Z",
+  "basis": "DECLARED_MODEL",
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux"
+  },
+  "engines": [
+    "cross-domain-federation",
+    "opportunistic-contact-graph",
+    "semantic-survivability-router",
+    "failure-domain-cuts"
+  ],
+  "scenarios": {
+    "valid": {
+      "feasible": true,
+      "selected": "211c705cc768ada395433e9c4e60753e28fd2d75fa37a0d75b8e05c4a00cf2c6",
+      "contactArrivalMs": 1764750900000,
+      "contactCount": 2,
+      "contactReason": null,
+      "domains": [
+        "SUBGHZ",
+        "TERRESTRIAL",
+        "domain-A",
+        "domain-B"
+      ],
+      "lossRatio": 0,
+      "probabilisticLower": 0.95,
+      "declaredSetN1": true,
+      "failureCuts": {
+        "status": "NO_CUT_WITHIN_ENUMERATED_BUDGET",
+        "declaredTopologyComplete": true,
+        "singleDomainCuts": 0,
+        "doubleDomainCuts": 0,
+        "smallestObservedCutSize": null
+      },
+      "rejectedReasons": []
+    },
+    "expiredOpportunity": {
+      "feasible": false,
+      "selected": null,
+      "contactArrivalMs": 1764750900000,
+      "contactCount": 2,
+      "contactReason": null,
+      "domains": null,
+      "lossRatio": null,
+      "probabilisticLower": null,
+      "declaredSetN1": null,
+      "failureCuts": null,
+      "rejectedReasons": [
+        "OPPORTUNITY_EXPIRED"
+      ]
+    },
+    "contactLost": {
+      "feasible": false,
+      "selected": "211c705cc768ada395433e9c4e60753e28fd2d75fa37a0d75b8e05c4a00cf2c6",
+      "contactArrivalMs": null,
+      "contactCount": 0,
+      "contactReason": "NO_TEMPORAL_PATH",
+      "domains": [
+        "SUBGHZ",
+        "TERRESTRIAL",
+        "domain-A",
+        "domain-B"
+      ],
+      "lossRatio": 0,
+      "probabilisticLower": 0.95,
+      "declaredSetN1": true,
+      "failureCuts": {
+        "status": "NO_CUT_WITHIN_ENUMERATED_BUDGET",
+        "declaredTopologyComplete": true,
+        "singleDomainCuts": 0,
+        "doubleDomainCuts": 0,
+        "smallestObservedCutSize": null
+      },
+      "rejectedReasons": []
+    },
+    "semanticLoss": {
+      "feasible": false,
+      "selected": null,
+      "contactArrivalMs": 1764750900000,
+      "contactCount": 2,
+      "contactReason": null,
+      "domains": null,
+      "lossRatio": null,
+      "probabilisticLower": null,
+      "declaredSetN1": null,
+      "failureCuts": {
+        "status": "DECLARED_FAILURE_CUT_FOUND",
+        "declaredTopologyComplete": true,
+        "singleDomainCuts": 6,
+        "doubleDomainCuts": 0,
+        "smallestObservedCutSize": 1
+      },
+      "rejectedReasons": [
+        "SEMANTIC_OR_SURVIVABILITY_REJECTED",
+        "REQUIRED_FIELDS_NOT_PRESERVED",
+        "SEMANTIC_RISK:status:MISSING_FIELD_DATA",
+        "SEMANTIC_RISK:location:MISSING_FIELD_DATA",
+        "SEMANTIC_RISK:MISSING_BASIS",
+        "SURVIVABILITY_N-1_NOT_MET"
+      ]
+    },
+    "srlgCommonDomainCut": {
+      "feasible": false,
+      "selected": null,
+      "contactArrivalMs": 1764750900000,
+      "contactCount": 2,
+      "contactReason": null,
+      "domains": null,
+      "lossRatio": null,
+      "probabilisticLower": null,
+      "declaredSetN1": null,
+      "failureCuts": {
+        "status": "DECLARED_FAILURE_CUT_FOUND",
+        "declaredTopologyComplete": true,
+        "singleDomainCuts": 1,
+        "doubleDomainCuts": 0,
+        "smallestObservedCutSize": 1
+      },
+      "rejectedReasons": [
+        "SEMANTIC_OR_SURVIVABILITY_REJECTED",
+        "SURVIVABILITY_N-1_NOT_MET"
+      ]
+    }
+  },
+  "limitations": [
+    "Contactos, dominios, latencias y campos son DECLARADOS; no se mide red ni campo.",
+    "No hay red externa ni autoridad central; cada dominio aporta oportunidades.",
+    "La independencia SRLG es declarada, no inferida de topología real.",
+    "No es una entrega; es un plan determinista bajo modelo."
+  ]
+}
