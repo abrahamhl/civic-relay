@@ -192,3 +192,6 @@ export * from './semantic-survivability-router.mjs';
 
 // UF-07: model checker acotado del protocolo cola durable + recibos (BOUNDED_MODEL_CHECK).
 export * from './protocol-model-checker.mjs';
+
+// UF-08: semántica probabilística declarada (pérdida esperada, cota inferior, confianza).
+export * from './semantic-risk.mjs';
