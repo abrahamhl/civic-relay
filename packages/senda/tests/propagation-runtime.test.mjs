@@ -167,9 +167,22 @@ test('runtime: adaptador HTTP JSON real sobre loopback', async () => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
-      received.push(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      const envelope = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      received.push(envelope);
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, delivered: true, receiptId: 'http-loopback-1', peerIdentityVerified: true }));
+      res.end(JSON.stringify({
+        ok: true,
+        delivered: true,
+        receipt: {
+          schema: 'senda.delivery-receipt/v2',
+          receiptId: 'http-loopback-1',
+          objectId: envelope.object.id,
+          endpoint: { id: 'target', kind: 'HTTP_ENDPOINT' },
+          status: 'DELIVERED',
+          deliveredAtMs: NOW,
+          transfer: { ok: true, verified: true },
+        },
+      }));
     });
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -256,13 +269,14 @@ test('auditoría: sonda HTTP real distingue loopback de red externa y exige ates
     const runtime = createPropagationRuntime({
       registry: createCapabilityRegistry([origin, target]),
       connectivity: createConnectivityGraph([link]),
-      adapters: createPropagationAdapterRegistry([createHttpJsonAdapter()]),
+      adapters: createPropagationAdapterRegistry([createHttpJsonAdapter({ verifyIdentity: async (claim) => claim.method === 'MTLS' && claim.subject === 'relay-node-7' })]),
       now: () => NOW,
     });
     const probe = await runtime.probeLink('p-t');
     assert.equal(probe.ok, true);
     assert.equal(probe.result.peerIdentityVerified, true);
-    assert.equal(probe.result.remoteIdentity.method, 'MTLS');
+    assert.equal(probe.result.identityStatus, 'IDENTITY_VERIFIED');
+    assert.equal(probe.result.identity.method, 'MTLS');
     assert.equal(probe.networkScope, 'LOOPBACK_NETWORK');
     assert.equal(probe.evidence.scope.networkScope, 'LOOPBACK_NETWORK');
     assert.equal(probe.evidence.scope.executionScope, 'HTTP_JSON');
@@ -298,8 +312,10 @@ test('auditoría: sonda HTTP sin atestación no declara identidad verificada', a
     const probe = await runtime.probeLink('p-t');
     assert.equal(probe.ok, true);
     assert.equal(probe.result.peerIdentityVerified, false);
-    assert.equal(probe.result.remoteIdentity.reason, 'NO_IDENTITY_ATTESTATION');
+    assert.equal(probe.result.identityStatus, 'IDENTITY_UNKNOWN');
+    assert.equal(probe.result.identity.reason, 'NO_IDENTITY_CLAIM');
     assert.equal(probe.evidence.peerIdentityVerified, false);
+    assert.equal(probe.evidence.identityStatus, 'IDENTITY_UNKNOWN');
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));

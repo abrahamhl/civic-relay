@@ -53,13 +53,27 @@ test('webhook: POST real por loopback, firma HMAC y recibo', async () => {
     req.on('end', () => {
       received.push({ headers: req.headers, body: JSON.parse(Buffer.concat(chunks).toString('utf8')) });
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, delivered: true, receiptId: 'wh-1', identity: { verified: true, method: 'HMAC_SHA256', subject: 'gateway-1' } }));
+      const envelope = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      res.end(JSON.stringify({
+        ok: true,
+        delivered: true,
+        identity: { verified: true, method: 'HMAC_SHA256', subject: 'gateway-1', credential: 'sig:test' },
+        receipt: {
+          schema: 'senda.delivery-receipt/v2',
+          receiptId: 'wh-1',
+          objectId: envelope.object.id,
+          endpoint: { id: 'gateway-1', kind: 'WEBHOOK' },
+          status: 'DELIVERED',
+          deliveredAtMs: NOW,
+          transfer: { ok: true, verified: true },
+        },
+      }));
     });
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   try {
-    const adapter = createWebhookAdapter({ secret: 'shared-secret' });
+    const adapter = createWebhookAdapter({ secret: 'shared-secret', verifyIdentity: async (claim) => claim.method === 'HMAC_SHA256' && claim.credential === 'sig:test' });
     const link = linkWith({ webhookUrl: `http://127.0.0.1:${port}/hook` });
     const result = await adapter.execute({ link, object: objectFor(), representation: null, now: NOW });
     assert.equal(result.ok, true);
@@ -124,9 +138,22 @@ test('CAP: construye XML 1.2, lo envía por HTTP y lo vuelve a interpretar', asy
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
-      bodies.push({ type: req.headers['content-type'], xml: Buffer.concat(chunks).toString('utf8') });
+      const xml = Buffer.concat(chunks).toString('utf8');
+      bodies.push({ type: req.headers['content-type'], xml });
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, delivered: true, receiptId: 'cap-ack-1' }));
+      res.end(JSON.stringify({
+        ok: true,
+        delivered: true,
+        receipt: {
+          schema: 'senda.delivery-receipt/v2',
+          receiptId: 'cap-ack-1',
+          objectId: object.id,
+          endpoint: { id: 'cap-aggregator', kind: 'CAP' },
+          status: 'DELIVERED',
+          deliveredAtMs: NOW,
+          transfer: { ok: true, verified: true },
+        },
+      }));
     });
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -225,10 +252,18 @@ async function startMqttBroker({ respondToIn = false } = {}) {
             let parsedPayload = {};
             try { parsedPayload = JSON.parse(payload.toString('utf8')); } catch { /* raw */ }
             deliver(ackTopic, Buffer.from(JSON.stringify({
-              objectId: parsedPayload?.object?.id ?? null,
+              ok: true,
               delivered: true,
-              receiptId: 'gateway-ack-1',
-              identity: { verified: true, method: 'ED25519_ATST', subject: 'gateway-1' },
+              identity: { verified: true, method: 'ED25519_ATST', subject: 'gateway-1', attestation: 'atst:test' },
+              receipt: {
+                schema: 'senda.delivery-receipt/v2',
+                receiptId: 'gateway-ack-1',
+                objectId: parsedPayload?.object?.id ?? null,
+                endpoint: { id: 'gateway-1', kind: 'MQTT' },
+                status: 'DELIVERED',
+                deliveredAtMs: parsedPayload?.sentAtMs ?? Date.now(),
+                transfer: { ok: true, verified: true },
+              },
             })));
           }
         } else if (f.type === 12) {
@@ -251,7 +286,7 @@ async function startMqttBroker({ respondToIn = false } = {}) {
 test('MQTT: probe CONNECT/CONNACK real y publicación con acuse del gateway', async () => {
   const broker = await startMqttBroker({ respondToIn: true });
   try {
-    const adapter = createMqttAdapter({ timeoutMs: 2000 });
+    const adapter = createMqttAdapter({ timeoutMs: 2000, verifyIdentity: async (claim) => claim.method === 'ED25519_ATST' && claim.attestation === 'atst:test' });
     const link = linkWith({ mqtt: { host: '127.0.0.1', port: broker.port, topic: 'senda/incident/in', ackTopic: 'senda/incident/ack', qos: 1, clientId: 'client-1' } });
     const probe = await adapter.probe({ link, now: NOW });
     assert.equal(probe.ok, true);
@@ -299,7 +334,28 @@ test('MQTT: broker caído falla la sonda sin inventar conectividad', async () =>
 });
 
 test('gateway: selecciona el adaptador real y ejecuta send/receive', async () => {
-  const adapter = createWebhookAdapter({ fetchImpl: async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ ok: true, delivered: true, receiptId: 'gw-1' }) }) });
+  const adapter = createWebhookAdapter({
+    fetchImpl: async (url, init) => {
+      const envelope = JSON.parse(init.body);
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({
+          ok: true,
+          delivered: true,
+          receipt: {
+            schema: 'senda.delivery-receipt/v2',
+            receiptId: 'gw-1',
+            objectId: envelope.object.id,
+            endpoint: { id: 'gateway-test', kind: 'WEBHOOK' },
+            status: 'DELIVERED',
+            deliveredAtMs: NOW,
+            transfer: { ok: true, verified: true },
+          },
+        }),
+      };
+    },
+  });
   const registry = createPropagationAdapterRegistry([adapter]);
   const gateway = createTransportGateway({
     id: 'gw-test',

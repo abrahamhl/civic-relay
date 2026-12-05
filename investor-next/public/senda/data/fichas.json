@@ -4123,13 +4123,14 @@
      ],
      "testFiles": [
       "senda/connectivity-graph.test.mjs",
+      "senda/propagation-dtn-bridge.test.mjs",
       "senda/propagation-durable-queue.test.mjs",
       "senda/propagation-integration.test.mjs",
       "senda/propagation-intelligence.test.mjs",
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 46
+     "tests": 53
     },
     {
      "module": "evidence-model",
@@ -4143,13 +4144,14 @@
       "senda/connectivity-graph.test.mjs",
       "senda/evidence-model.test.mjs",
       "senda/propagation-discovery.test.mjs",
+      "senda/propagation-dtn-bridge.test.mjs",
       "senda/propagation-durable-queue.test.mjs",
       "senda/propagation-integration.test.mjs",
       "senda/propagation-intelligence.test.mjs",
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 55
+     "tests": 62
     },
     {
      "module": "gateway-fabric",
@@ -4163,12 +4165,13 @@
      ],
      "testFiles": [
       "senda/gateway-fabric.test.mjs",
+      "senda/propagation-dtn-bridge.test.mjs",
       "senda/propagation-durable-queue.test.mjs",
       "senda/propagation-integration.test.mjs",
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 42
+     "tests": 49
     },
     {
      "module": "information-object",
@@ -4179,11 +4182,13 @@
      "testFiles": [
       "senda/information-object.test.mjs",
       "senda/propagation-adapters.test.mjs",
+      "senda/propagation-dtn-bridge.test.mjs",
       "senda/propagation-durable-queue.test.mjs",
       "senda/propagation-integration.test.mjs",
+      "senda/propagation-receipt-contract.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 42
+     "tests": 59
     },
     {
      "module": "propagation-intelligence",
@@ -4222,11 +4227,13 @@
      "bases": [],
      "testFiles": [
       "senda/propagation-adapters.test.mjs",
+      "senda/propagation-dtn-bridge.test.mjs",
       "senda/propagation-durable-queue.test.mjs",
       "senda/propagation-integration.test.mjs",
+      "senda/propagation-receipt-contract.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 37
+     "tests": 54
     }
    ]
   },

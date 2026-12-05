@@ -93,6 +93,9 @@ export function validateEvidence(input) {
   for (const k of ['peerIdentityVerified', 'linkConnected', 'transferVerified']) {
     if (input[k] !== undefined && typeof input[k] !== 'boolean') errors.push(`${k} debe ser booleano`);
   }
+  if (input.identityStatus !== undefined && !['IDENTITY_CLAIMED', 'IDENTITY_VERIFIED', 'IDENTITY_UNKNOWN'].includes(input.identityStatus)) {
+    errors.push('identityStatus inválido');
+  }
   if (input.result !== undefined && input.result !== null && !isObj(input.result)) errors.push('result debe ser objeto');
   if (input.attestation !== undefined && input.attestation !== null && !isObj(input.attestation)) errors.push('attestation debe ser objeto');
   return { ok: errors.length === 0, errors };
@@ -114,6 +117,7 @@ export function createEvidence(input) {
     confidence: input.confidence,
     expiresAt: input.expiresAt ?? null,
     peerIdentityVerified: input.peerIdentityVerified === true,
+    identityStatus: input.identityStatus ?? 'IDENTITY_UNKNOWN',
     linkConnected: input.linkConnected === true,
     transferVerified: input.transferVerified === true,
     result: input.result ? Object.freeze({ ...input.result }) : null,
@@ -277,6 +281,7 @@ export function describeEvidence(evidence, now = Date.now()) {
     real: isRealObservation(evidence),
     active: isActiveObservation(evidence),
     transferred: isTransferObservation(evidence),
+    identityStatus: evidence?.identityStatus ?? 'IDENTITY_UNKNOWN',
     routeClass: cls.id,
     routeReason: cls.reason,
     advertisable: cls.advertisable,

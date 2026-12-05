@@ -1,0 +1,46 @@
+{
+  "schema": "senda.journal-crash-consistency-evidence/v1",
+  "generatedAt": "2026-12-05T12:43:55.635Z",
+  "basis": "SOFTWARE_EXECUTION",
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux"
+  },
+  "childExitStatus": 0,
+  "tornTailPresentBeforeRecovery": true,
+  "recovery": {
+    "kind": "TORN_TAIL_TRUNCATED",
+    "tornTailBytes": 58,
+    "truncatedBytes": 58,
+    "validBytes": 286,
+    "fileBytesBefore": 344,
+    "atMs": 1796474635630
+  },
+  "recordsAfterRecovery": [
+    1
+  ],
+  "recordsAfterAppendAndReopen": [
+    1,
+    2
+  ],
+  "allValidRecordsSurvived": true,
+  "integrity": {
+    "ok": true,
+    "records": 2,
+    "headHash": "04dfa8f1539d148536e360484afd31698ea62f89e8d5a56389d80e3840f2febe",
+    "recoverableTornTail": false,
+    "tornTailBytes": 0,
+    "validBytes": 511,
+    "fileBytes": 511,
+    "recovery": {
+      "kind": "CLEAN",
+      "tornTailBytes": 0,
+      "truncatedBytes": 0,
+      "validBytes": 511,
+      "fileBytesBefore": 511,
+      "atMs": 1796474635633
+    }
+  },
+  "noTrailingPartialBytes": true,
+  "note": "El hijo deja bytes JSON incompletos reales; el padre trunca, fsync y vuelve a anexar."
+}

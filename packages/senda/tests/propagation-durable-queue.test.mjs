@@ -286,3 +286,63 @@ test('durable: el snapshot no afirma replicación distribuida', async () => {
     store.close();
   });
 });
+
+test('journal P0: recupera una cola rota REAL, trunca, fsync y conserva todos los registros válidos', async () => {
+  await withTempDir(async (dir) => {
+    const file = join(dir, 'journal.ndjson');
+    const modulePath = fileURLToPath(new URL('../src/propagation-durable-queue.mjs', import.meta.url));
+    // El hijo escribe un registro válido y después deja bytes JSON incompletos sin '\n',
+    // simulando una caída real a mitad de escritura (no una excepción fingida).
+    const script = `
+      import { createFileJournalStore } from ${JSON.stringify(modulePath)};
+      import { appendFileSync } from 'node:fs';
+      const store = createFileJournalStore(${JSON.stringify(file)});
+      store.append({ type: 'ENQUEUE', key: 'k1', data: { objectId: '${'a'.repeat(64)}' }, atMs: 1 });
+      appendFileSync(${JSON.stringify(file)}, '{"seq":2,"atMs":2,"type":"SEGMENT","key":"k1","data":{"par');
+      process.exit(0);
+    `;
+    const res = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' });
+    assert.equal(res.status, 0, res.stderr);
+
+    const before = readFileSync(file, 'utf8');
+    assert.ok(before.endsWith('{"seq":2,"atMs":2,"type":"SEGMENT","key":"k1","data":{"par'));
+
+    const store = createFileJournalStore(file);
+    const recovery = store.recover();
+    assert.equal(recovery.kind, 'TORN_TAIL_TRUNCATED');
+    assert.ok(recovery.tornTailBytes > 0);
+    assert.equal(store.replay().length, 1);
+    assert.equal(store.replay()[0].seq, 1);
+    assert.equal(store.verifyIntegrity().ok, true);
+    assert.ok(!readFileSync(file, 'utf8').includes('"seq":2'));
+
+    // Anexar después de recuperar y reabrir: los dos registros válidos sobreviven.
+    store.append({ type: 'STATUS', key: 'k1', data: { status: 'QUEUED' }, atMs: 3 });
+    store.close();
+    const reopened = createFileJournalStore(file);
+    const records = reopened.replay();
+    assert.equal(records.length, 2);
+    assert.deepEqual(records.map((r) => r.seq), [1, 2]);
+    assert.equal(reopened.verifyIntegrity().ok, true);
+    assert.equal(reopened.verifyIntegrity().recoverableTornTail, false);
+    reopened.close();
+  });
+});
+
+test('journal P0: una línea malformada en medio NO se descarta en silencio', async () => {
+  await withTempDir(async (dir) => {
+    const file = join(dir, 'journal.ndjson');
+    const store = createFileJournalStore(file);
+    store.append({ type: 'ENQUEUE', key: 'k1', data: { objectId: 'x' }, atMs: 1 });
+    store.close();
+    const fs = await import('node:fs');
+    const validLine = readFileSync(file, 'utf8');
+    fs.writeFileSync(file, `${validLine}{not valid json}\n{"seq":3,"hash":"x"}\n`);
+    const reopened = createFileJournalStore(file);
+    const integrity = reopened.verifyIntegrity();
+    assert.equal(integrity.ok, false);
+    assert.equal(integrity.reason, 'MALFORMED_MIDDLE_RECORD');
+    assert.throws(() => reopened.replay(), /STORAGE_CORRUPTION_DETECTED:MALFORMED_MIDDLE_RECORD/);
+    reopened.close();
+  });
+});
