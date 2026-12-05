@@ -151,6 +151,7 @@ export function createWebhookAdapter({
     }
   };
 
+  /** @param {{link?:any, now?:number}} [args] */
   const probe = async ({ link, now: at = Date.now() } = {}) => {
     const url = link?.conditions?.webhookUrl ?? link?.conditions?.probeUrl ?? link?.conditions?.url;
     const networkScope = networkScopeForUrl(url);
@@ -226,6 +227,7 @@ export function createCapAdapter({ id = 'cap', fetchImpl = globalThis.fetch, tim
     }
   };
 
+  /** @param {{link?:any, now?:number}} [args] */
   const probe = async ({ link, now: at = Date.now() } = {}) => {
     const url = link?.conditions?.capProbeUrl ?? link?.conditions?.capUrl ?? link?.conditions?.url;
     const networkScope = networkScopeForUrl(url);
@@ -285,8 +287,8 @@ function subscribePacket(packetId, topic, qos = 1) {
 function publishPacket({ topic, payload, qos = 1, retain = false, packetId = 2 }) {
   const parts = [mqttStr(topic)];
   if (qos > 0) parts.push(u16(packetId));
-  parts.push(Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload), 'utf8'));
-  return packet(3, (qos << 1) | (retain ? 1 : 0), Buffer.concat(parts));
+  parts.push(Buffer.from(payload));
+  return packet(3, (qos << 1) | (retain ? 1 : 0), Buffer.concat(parts.map((p) => Buffer.from(p))));
 }
 function parseFrames(buffer) {
   const frames = [];
@@ -476,6 +478,7 @@ export function createMqttAdapter({ id = 'mqtt', timeoutMs = 5000, backpressureL
     }
   };
 
+  /** @param {{link?:any, now?:number}} [args] */
   const probe = async ({ link, now: at = Date.now() } = {}) => {
     const target = targetFor(link);
     if (!target?.host) {

@@ -86,7 +86,7 @@ export function validateAdvertisement(ad) {
  * @param {{domain:string, ttlMs:number, issuedAtMs?:number, originId?:string,
  *          endpoints:Array<{transport:string,address:string,protocol?:string}>}} options
  */
-export function createCapabilityAdvertisement(descriptor, options = {}) {
+export function createCapabilityAdvertisement(descriptor, options = /** @type {any} */ ({})) {
   const input = descriptor?.schema === 'senda.capability/v1' ? descriptor : createCapabilityDescriptor(descriptor);
   const { domain, ttlMs, issuedAtMs = Date.now(), originId = input.nodeId, endpoints } = options;
   if (!isStr(domain)) throw new Error('createCapabilityAdvertisement: domain requerido');
@@ -276,7 +276,7 @@ export function advertisementEvidence(ad, { now = Date.now() } = {}) {
  */
 export async function discoverRemoteEndpoints({
   fetchImpl = globalThis.fetch, origins = [], path = DISCOVERY_WELL_KNOWN, timeoutMs = 3000, now = Date.now(),
-} = {}) {
+} = /** @type {any} */ ({})) {
   if (typeof fetchImpl !== 'function') throw new Error('discoverRemoteEndpoints: fetchImpl requerido');
   if (!Array.isArray(origins) || origins.length === 0) throw new Error('discoverRemoteEndpoints: origins requerido');
   const discovered = [];

@@ -261,7 +261,7 @@ function compareItems(a, b) {
  * Cola durable event-sourced sobre un store (SQLite WAL o journal de fichero).
  * @param {{store:any, now?:() => number}} params
  */
-export function createDurablePropagationQueue({ store, now = () => Date.now() } = {}) {
+export function createDurablePropagationQueue({ store, now = () => Date.now() } = /** @type {any} */ ({})) {
   if (!store || typeof store.append !== 'function' || typeof store.replay !== 'function') {
     throw new TypeError('createDurablePropagationQueue: store con append/replay requerido');
   }
@@ -522,7 +522,7 @@ export function createDurablePropagationQueue({ store, now = () => Date.now() } 
  */
 export function createDurablePropagationRuntime({
   store, registry, connectivity, adapters, now = () => Date.now(), retryBaseMs = 1000, retryMaxMs = 60000,
-} = {}) {
+} = /** @type {any} */ ({})) {
   if (!store) throw new TypeError('createDurablePropagationRuntime: store requerido');
   const nowFn = typeof now === 'function' ? now : () => now;
   const queue = createDurablePropagationQueue({ store, now: nowFn });

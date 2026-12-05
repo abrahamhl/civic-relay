@@ -169,7 +169,7 @@ export function paretoFront(paths, { now = Date.now() } = {}) {
 /**
  * Ordena rutas candidatas con una política explícita.
  * @param {any[]} paths
- * @param {{policy?:any, now?:number}} [options]
+ * @param {{policy?:any, now?:number, resolveLink?:Function|null}} [options]
  */
 export function rankRouteCandidates(paths, { policy = DEFAULT_INTELLIGENCE_POLICY, now = Date.now(), resolveLink = null } = {}) {
   if (!Array.isArray(paths)) throw new TypeError('rankRouteCandidates: paths debe ser lista');
@@ -208,7 +208,7 @@ export function rankRouteCandidates(paths, { policy = DEFAULT_INTELLIGENCE_POLIC
  *
  * @param {{paths:any[], resolveLink:(linkId:string)=>any, router:any, now?:number}} params
  */
-export function planAdaptiveAllocation({ paths, resolveLink, router = {}, now = Date.now() } = {}) {
+export function planAdaptiveAllocation({ paths, resolveLink, router = {}, now = Date.now() } = /** @type {any} */ ({})) {
   if (!Array.isArray(paths)) throw new TypeError('planAdaptiveAllocation: paths requerido');
   if (typeof resolveLink !== 'function') throw new TypeError('planAdaptiveAllocation: resolveLink requerido');
   const {
@@ -218,6 +218,7 @@ export function planAdaptiveAllocation({ paths, resolveLink, router = {}, now = 
     withinDomainModel = 'INDEPENDENT_SHARDS', maxShardsPerLink = 4,
   } = router;
   const candidates = [];
+  /** @type {Record<string, number>} */
   const domainAvailability = {};
   const rejected = [];
   let index = 0;

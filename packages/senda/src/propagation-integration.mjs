@@ -290,7 +290,7 @@ export function capabilityFromDeviceAssist(device) {
   const requested = Array.isArray(device.actions) ? device.actions : [];
   const unknown = requested.filter((a) => !ALLOWED_ASSIST_ACTIONS.includes(a));
   if (unknown.length) throw new Error(`capabilityFromDeviceAssist: acciones desconocidas: ${unknown.join(', ')}`);
-  const deployable = PUBLIC_DEVICE_ASSIST_ENABLED === true;
+  const deployable = Boolean(/** @type {any} */ (PUBLIC_DEVICE_ASSIST_ENABLED));
   const services = requested.map((action) => ({
     id: `assist-${action.toLowerCase()}`,
     capability: `DEVICE_ASSIST_${action}`,
