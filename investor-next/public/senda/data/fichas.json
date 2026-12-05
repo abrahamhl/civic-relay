@@ -4128,9 +4128,10 @@
       "senda/propagation-integration.test.mjs",
       "senda/propagation-intelligence.test.mjs",
       "senda/propagation-planner-connectivity.test.mjs",
-      "senda/propagation-runtime.test.mjs"
+      "senda/propagation-runtime.test.mjs",
+      "senda/semantic-survivability-router.test.mjs"
      ],
-     "tests": 53
+     "tests": 59
     },
     {
      "module": "evidence-model",
@@ -4149,9 +4150,10 @@
       "senda/propagation-integration.test.mjs",
       "senda/propagation-intelligence.test.mjs",
       "senda/propagation-planner-connectivity.test.mjs",
-      "senda/propagation-runtime.test.mjs"
+      "senda/propagation-runtime.test.mjs",
+      "senda/semantic-survivability-router.test.mjs"
      ],
-     "tests": 62
+     "tests": 68
     },
     {
      "module": "gateway-fabric",

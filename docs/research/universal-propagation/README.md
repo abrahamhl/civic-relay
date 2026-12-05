@@ -22,6 +22,8 @@ and to the two new modules above.
 8. [UF04_OPPORTUNISTIC_PROPAGATION.md](UF04_OPPORTUNISTIC_PROPAGATION.md) — temporal contact graphs.
 9. [UF04_INTEROPERABILITY_ADAPTER_MATRIX.md](UF04_INTEROPERABILITY_ADAPTER_MATRIX.md) — external infrastructure readiness.
 10. [UF04_REMOTE_ORCHESTRATION.md](UF04_REMOTE_ORCHESTRATION.md) — capabilities, not the app.
+11. [UF05_FORMAL_RESILIENCE_FRONTIER.md](UF05_FORMAL_RESILIENCE_FRONTIER.md) — invariants and bounded guarantees.
+12. [UF06_SEMANTIC_RESILIENCE_ROUTING.md](UF06_SEMANTIC_RESILIENCE_ROUTING.md) — semantic budget + survivability.
 
 ## Status legend
 

@@ -186,3 +186,6 @@ export * from './opportunistic-contact-graph.mjs';
 
 // UF-05: invariantes de resiliencia, auditoría de manipulación y laboratorio de propiedades.
 export * from './resilience-invariants.mjs';
+
+// UF-06: presupuesto semántico + supervivencia declarada (SRLG) en una sola decisión.
+export * from './semantic-survivability-router.mjs';

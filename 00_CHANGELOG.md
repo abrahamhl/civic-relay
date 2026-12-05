@@ -1,5 +1,17 @@
 # Changelog
 
+## SENDA · 05-12-2026 (VI) · UF-06: presupuesto semántico + supervivencia declarada
+
+**Entrada (fundador):** seguir interconectando las multicapacidades de SENDA y unir conceptos aparentemente no hilados sin simulaciones ni declaraciones falsas.
+
+**Implementado:**
+- `semantic-survivability-router.mjs`: decisión única que combina campos preservados/perdidos, ratio de pérdida, ventanas temporales, SRLG declarados (N-1/N-2), evidencia, probabilidad, latencia, coste y energía.
+- Integra `failure-domain-cuts` y `propagation-intelligence.temporalAvailability`; no duplica esos motores.
+- Evidencia: `evidence/universal-runtime/uf06-semantic-survivability-2026-12-05.json`; script `verify-uf06.mjs`; pruebas `semantic-survivability-router.test.mjs`.
+- Investigación: `docs/architecture/universal-runtime/UF06_SEMANTIC_SURVIVABILITY.md` y `docs/research/universal-propagation/UF06_SEMANTIC_RESILIENCE_ROUTING.md`.
+
+**Límites:** modelo determinista sobre topología/campos declarados; sin física, PKI ni campo. Base: `DETERMINISTIC_DECLARED_MODEL`.
+
 ## SENDA · 05-12-2026 (V) · UF-05: invariantes de resiliencia, anti-manipulación y unificación
 
 **Entrada (fundador):** recalcular límites y unir conceptos aparentemente no hilados para que offline-first sea una capa de resiliencia ineludible, sin simulaciones ni declaraciones falsas.

@@ -1,0 +1,38 @@
+{
+  "schema": "senda.uf06-semantic-survivability-evidence/v1",
+  "generatedAt": "2026-12-05T13:12:16.067Z",
+  "basis": "DETERMINISTIC_DECLARED_MODEL",
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux"
+  },
+  "scenarios": {
+    "n1Selection": {
+      "feasible": true,
+      "selected": "good",
+      "selectedLossRatio": 0,
+      "declaredSetN1": true,
+      "cutStatus": "NO_CUT_WITHIN_ENUMERATED_BUDGET"
+    },
+    "n1CommonDomainFailure": {
+      "feasible": false,
+      "singleDomainCuts": 1,
+      "reasons": [
+        "SURVIVABILITY_N-1_NOT_MET",
+        "SURVIVABILITY_N-1_NOT_MET"
+      ]
+    },
+    "semanticRejection": {
+      "feasible": false,
+      "reasons": [
+        "REQUIRED_FIELDS_NOT_PRESERVED"
+      ]
+    }
+  },
+  "limitations": [
+    "Modelo determinista sobre topología/campos DECLARADOS; no mide red, radio ni campo.",
+    "Supervivencia hasta 2 fallos sobre inventario declarado; no infiere independencia real.",
+    "No sustituye autorización de operador ni prueba física.",
+    "Los endpoints redundantes por ruta son una suposición declarada del escenario."
+  ]
+}
