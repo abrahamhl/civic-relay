@@ -1,0 +1,63 @@
+{
+  "schema": "senda.propagation-ecosystem-benchmark/v1",
+  "generatedAt": "2026-12-05T10:55:49.057Z",
+  "basis": "LOOPBACK_NETWORK_SOFTWARE_EXECUTION",
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux",
+    "arch": "x64",
+    "nodeSqlite": false
+  },
+  "measurements": {
+    "durable": {
+      "items": 40,
+      "enqueueMs": 637.734,
+      "enqueuePerItemMs": 15.943,
+      "processMs": 2123.666,
+      "processPerItem": {
+        "count": 40,
+        "totalMs": 2123.456,
+        "meanMs": 53.086,
+        "p50Ms": 49.324,
+        "p95Ms": 71.721,
+        "minMs": 24.632,
+        "maxMs": 174.587
+      },
+      "restartRecoveryMs": 39.244,
+      "receiptsPersisted": 40,
+      "receiptsRecovered": 40,
+      "itemsRecovered": 40,
+      "availableBackend": "FILE_JOURNAL_DURABLE"
+    },
+    "http": {
+      "requests": 30,
+      "count": 30,
+      "totalMs": 678.149,
+      "meanMs": 22.605,
+      "p50Ms": 10.829,
+      "p95Ms": 30.307,
+      "minMs": 4.098,
+      "maxMs": 314.378,
+      "basis": "LOOPBACK_NETWORK"
+    },
+    "mqtt": {
+      "publications": 30,
+      "count": 30,
+      "totalMs": 208.118,
+      "meanMs": 6.937,
+      "p50Ms": 4.201,
+      "p95Ms": 24.276,
+      "minMs": 2.91,
+      "maxMs": 52.407,
+      "basis": "LOOPBACK_NETWORK",
+      "deliveredToEndpoint": false,
+      "note": "PUBACK del broker, no entrega al extremo."
+    }
+  },
+  "limitations": [
+    "Todo se ejecuta en loopback/software en esta máquina; no mide radio, Internet, NAT ni operadores.",
+    "El journal de fichero con fsync es la persistencia local; no es replicación distribuida.",
+    "MQTT mide CONNECT/PUBLISH/PUBACK contra un broker local mínimo, no entrega al dispositivo final.",
+    "Los tiempos incluyen la sobrecarga de Node y del sistema operativo; no son cotas de producción."
+  ]
+}

@@ -4,21 +4,22 @@
 
 ```text
 Management     operator page /senda/tejido · snapshots · receipts · limits
-Intelligence   trust/evidence · anomaly correlation · adaptive shard allocation
+Intelligence   trust/evidence · anomaly correlation · adaptive shard allocation · multi-objective ranking
 Service        Event Fabric · CAP export · information object · device services
-Control        capability registry · connectivity graph · discovery/probe · planner
-Data           adapters · runtime execution · DTN store · SendaBundle · erasure
+Control        capability registry · connectivity graph · federated discovery · probe · planner
+Data           adapters · runtime execution · durable queue · DTN store · SendaBundle · erasure
 Trust          evidence provenance · credentials · signatures · authorisation
 ```
 
-## 2. Ownership
+## 2. Ownership (do not duplicate)
 
-| Responsibility | Owner (do not duplicate) |
+| Responsibility | Owner |
 |---|---|
 | Event schema/identity/provenance | `event-fabric.mjs` |
 | Signed binary envelope | `senda-bundle.mjs` + CBOR/COSE |
 | Per-hop custody/Merkle | `hop-authenticated-bundle.mjs` |
-| Durable store | `dtn-durable-store.mjs` |
+| DTN message/shard persistence | `dtn-durable-store.mjs` |
+| Durable propagation queue | `propagation-durable-queue.mjs` (UF-03) |
 | Bearer probability/allocation | `adaptive-router.mjs`, `bearers.mjs`, `deadline-redundancy.mjs` |
 | Route evidence classes | `route-class.mjs` |
 | Capability schema/roles | `capability-model.mjs` (UF-01) |
@@ -26,42 +27,57 @@ Trust          evidence provenance · credentials · signatures · authorisation
 | Connectivity/link state | `connectivity-graph.mjs` (UF-02) |
 | Semantic information object | `information-object.mjs` (UF-02) |
 | Runtime planning | `propagation-planner.mjs` (UF-02) |
-| Execution/adapters/receipts | `propagation-runtime.mjs` (UF-02) |
+| Execution/adapters/receipts | `propagation-runtime.mjs` (UF-02, hardened UF-03) |
+| Real interoperability adapters | `propagation-adapters.mjs` + `cap-message.mjs` (UF-03) |
+| Federated capability discovery | `propagation-discovery.mjs` (UF-03) |
+| Multi-objective/temporal ranking | `propagation-intelligence.mjs` (UF-03) |
+| Cross-engine contracts | `propagation-integration.mjs` (UF-03) |
 | Trust/factual confidence | `trust-evidence-engine.mjs` |
 | Anomaly correlation | `anomaly-intelligence.mjs` |
 | Operator UI | `/senda/tejido` + `tejido.mjs` |
 
-## 3. Data flow
+## 3. Executed data flow
 
 ```text
 Event Fabric event
-  → (future adapter) information object
-  → requirementsFromInformationObject
+  → informationObjectFromEvent()                    [propagation-integration]
+  → requirementsFromInformationObject()
   → capability registry + connectivity graph
-  → planPropagationOnConnectivity
-  → ordered steps
-  → adapter.execute()
-  → evidence + receipt + updated link
-  → event/operator view (future)
+  → planPropagationOnConnectivity()
+  → rankRouteCandidates() / planAdaptiveAllocation() [propagation-intelligence]
+  → createDurablePropagationRuntime().processNext()
+  → adapter.execute()                               [webhook | HTTP | MQTT | CAP]
+  → onSegment(): checkpoint + segment + receipt     [propagation-durable-queue]
+  → markDelivered(receipt delivered===true)
+  → assessPropagationEvidence()                     [trust-evidence-engine]
+  → correlateRuntimeAnomalies()                     [anomaly-intelligence]
+  → buildOperatorSnapshot()                         [/senda/tejido]
 ```
 
-## 4. What is integrated now
+## 4. What is integrated now (executable + tested)
 
-- Planner consults capability compatibility **and** connectivity.
-- Runtime executes in-process and loopback HTTP adapters.
-- Receipts and evidence are attached to the information object.
-- The operator page uses the runtime; it does not use the UF-01 legacy planner.
-- `route-class.mjs` remains the epistemic gate; `evidence-model.mjs` only adds provenance.
+- Event → information object, preserving event id, integrity, confidence and provenance.
+- Information object → CAP 1.2 XML; object → SendaBundle CAP descriptor and CBOR payload when a
+  caller supplies a real compressor.
+- Runtime → durable queue (file journal with fsync; SQLite WAL when `node:sqlite` exists).
+- Restart recovery, checkpoints, partial delivery, retries, TTL, dedupe, receipts, priority.
+- Real HTTP/JSON, webhook, MQTT 3.1.1 and CAP adapters with timeouts, retries, backpressure,
+  real probes and honest execution scopes.
+- Federated discovery with expiring advertisements, gossip anti-entropy and reconciliation.
+- Adaptive Router per-segment allocation driven by link failure domains and declared reliability.
+- Trust engine evaluation of propagation evidence.
+- Anomaly signals derived from runtime failures and correlated with situational observations.
+- Device Assist capability descriptors that respect the public off-switch.
+- Operator snapshot built from actual runtime/durable/discovery state.
 
 ## 5. What is not integrated yet
 
-- Event Fabric ↔ information object adapter (mapping exists only conceptually).
-- SendaBundle ↔ information object signed envelope.
-- DTN durable store as runtime queue.
-- Adaptive Router per segment.
-- Cross-region reconciliation.
-- Remote device capability adapters.
-- MQTT/CAP/Matrix/XMPP/SMS adapters.
+- External MQTT broker with TLS/auth; AMQP, XMPP, Matrix, SMS, SMTP, COAP peers.
+- External CAP aggregator or authority acceptance.
+- Distributed replication, consensus or multi-node receipt exchange.
+- Signed capability advertisements and signed delivery receipts (PKI decision pending).
+- Native Android/iOS/Linux deployment agents and OS-gated physical actions.
+- Temporal contact prediction from real satellite/radio schedules.
 
 ## 6. Anti-duplication rules
 
@@ -70,3 +86,5 @@ Event Fabric event
 3. Do not create a second bearer probability model; reuse `adaptive-router`.
 4. Do not let the legacy `gateway-fabric.planPropagation` be used for execution.
 5. Do not infer reachability from capability compatibility.
+6. Do not treat a local journal as distributed durability.
+7. Do not claim peer identity verification without an explicit remote attestation.

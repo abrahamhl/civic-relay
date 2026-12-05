@@ -1,5 +1,32 @@
 # Changelog
 
+## SENDA · 05-12-2026 (II) · UF-03: ecosistema de propagación distribuida integrado
+
+**Entrada (fundador):** convertir el runtime universal en un componente integrado de la infraestructura SENDA: corregir la auditoría de UF-02, conectar los motores canónicos, añadir persistencia durable, adaptadores reales, descubrimiento federado, inteligencia multiobjetivo, laboratorio y vista de operador.
+
+**Auditoría UF-02 corregida:**
+- Sondas en proceso ya NO declaran identidad de par; se añade `networkScope` (IN_PROCESS, LOOPBACK_NETWORK, EXTERNAL_NETWORK) y `executionScope` a la evidencia.
+- La sonda HTTP ejecuta una petición real y solo declara identidad si el extremo aporta atestación explícita.
+- El runtime rechaza `delivered:true` sin recibo/verificación (`DELIVERY_UNCONFIRMED`) y no confunde ACCEPTED/QUEUED con entrega.
+- Pruebas nuevas: timeout, enlace caducado, sonda en proceso, sonda HTTP con/sin atestación y acuse falso.
+
+**Integración ejecutable:**
+- `propagation-integration.mjs`: Event Fabric → InformationObject; InformationObject → CAP/SendaBundle; Trust & Evidence → evaluación de evidencia; Anomaly Intelligence → señales de ejecución; Device Assist → capacidades con interruptor público apagado; `buildOperatorSnapshot`.
+- `propagation-intelligence.mjs`: ranking lexicográfico determinista, frente de Pareto, disponibilidad temporal y asignación por segmento con `adaptive-router`.
+- `propagation-discovery.mjs`: anuncios de capacidad con TTL, gossip anti-entropía, reconciliación por fingerprint y descubrimiento HTTP real en `/.well-known/senda-capabilities.json`.
+
+**Durabilidad y adaptadores:**
+- `propagation-durable-queue.mjs`: cola event-sourced con journal fsync o SQLite WAL si `node:sqlite` existe; checkpoint por segmento, recuperación tras reinicio, reanudación, TTL, reintentos, deduplicación, prioridad y recibos persistentes. `distributedReplication: false` explícito.
+- `propagation-adapters.mjs` + `cap-message.mjs`: HTTP/JSON, webhook con HMAC, MQTT 3.1.1 real sobre TCP (CONNECT/CONNACK, SUBSCRIBE/SUBACK, PUBLISH/PUBACK, acuse por topic), CAP 1.2 XML y gateway de transporte. Timeout, reintento, backpressure y ámbito de red declarados.
+- `/senda/tejido`: muestra participantes/roles, adaptadores, candidatos y Pareto, cola de sesión, recibos, recuperación y salud del runtime con datos reales.
+
+**Validación ejecutada:**
+- 40 pruebas nuevas de UF-03 (auditoría + durable + adaptadores + descubrimiento + inteligencia + integración): **40/40 pasan**; type-check del núcleo: **0 errores**.
+- Benchmark loopback/software (`evidence/universal-runtime/propagation-ecosystem-benchmark-2026-12-05.json`): 40 objetos durables, recuperación completa tras reapertura; HTTP p50 10,829 ms/p95 30,307 ms; MQTT p50 4,201 ms/p95 24,276 ms. Backend local: `FILE_JOURNAL_DURABLE` (Node 20 sin `node:sqlite`).
+- Base declarada: `LOOPBACK_NETWORK_SOFTWARE_EXECUTION`. No mide radio, Internet, NAT ni operadores.
+
+**Límites:** sin broker MQTT de producción/TLS, sin CAP aceptado por autoridad externa, sin hardware físico, sin replicación distribuida, sin firmas/PKI de anuncios o recibos. Ver `docs/architecture/universal-runtime/TECHNICAL_LIMITATIONS.md` y ADR-0004/0005/0006.
+
 ## SENDA · 05-12-2026 (I) · UF-02: runtime de propagación, conectividad real y evidencia honesta
 
 **Entrada (fundador):** convertir el tejido universal de PR #168 en una infraestructura ejecutable; corregir la confusión entre compatibilidad de protocolos y conectividad; eliminar la evidencia sintética presentada como sonda real; construir runtime, adaptadores, descubrimiento/probe, recuperación, observabilidad y banco reproducible.
