@@ -1,0 +1,170 @@
+{
+  "schema": "senda.runtime-benchmark/v1",
+  "basis": "SIMULATION",
+  "executionBasis": "SOFTWARE_EXECUTION_IN_PROCESS",
+  "generatedAt": "2026-12-05T09:42:38.678Z",
+  "seed": 20261204,
+  "scenarioCount": 120,
+  "methods": {
+    "singleTransport": {
+      "scenarios": 120,
+      "feasible": 3,
+      "reachability": 0.025,
+      "avgHops": 1,
+      "avgLatencyMs": 366.3333,
+      "avgPaths": 0.025,
+      "basis": {
+        "PROBED": 2,
+        "MEASURED": 1
+      }
+    },
+    "singleGateway": {
+      "scenarios": 120,
+      "feasible": 13,
+      "reachability": 0.1083,
+      "avgHops": 1.7692,
+      "avgLatencyMs": 522.1538,
+      "avgPaths": 0.1167,
+      "basis": {
+        "OBSERVED": 8,
+        "PROBED": 4,
+        "MEASURED": 1
+      }
+    },
+    "multiSegment": {
+      "scenarios": 120,
+      "feasible": 98,
+      "reachability": 0.8167,
+      "avgHops": 4.1633,
+      "avgLatencyMs": 1101.8571,
+      "avgPaths": 1.2417,
+      "basis": {
+        "OBSERVED": 92,
+        "PROBED": 5,
+        "MEASURED": 1
+      }
+    },
+    "strictExecutable": {
+      "scenarios": 120,
+      "feasible": 53,
+      "reachability": 0.4417,
+      "avgHops": 4.2075,
+      "avgLatencyMs": 1172.9811,
+      "avgPaths": 0.625,
+      "basis": {
+        "OBSERVED": 47,
+        "PROBED": 5,
+        "MEASURED": 1
+      }
+    },
+    "optimisticSimulation": {
+      "scenarios": 120,
+      "feasible": 120,
+      "reachability": 1,
+      "avgHops": 4.3,
+      "avgLatencyMs": 1135.75,
+      "avgPaths": 1.5583,
+      "basis": {
+        "OBSERVED": 92,
+        "SIMULATION": 22,
+        "PROBED": 5,
+        "MEASURED": 1
+      }
+    }
+  },
+  "storeForward": {
+    "scenarios": 120,
+    "eventualReachability": 1,
+    "deferred": 67
+  },
+  "inProcessExecution": {
+    "scenarios": 120,
+    "attempted": 53,
+    "delivered": 53,
+    "deliveryRatio": 1,
+    "avgReceipts": 4.2075,
+    "statuses": {
+      "DELIVERED": 53,
+      "NO_ADMISSIBLE_PATH": 67
+    }
+  },
+  "comparison": {
+    "multiVsSingleGateway": 0.7084,
+    "strictVsPlanning": -0.375,
+    "optimisticVsStrict": 0.5583
+  },
+  "byKind": {
+    "CHAIN": {
+      "multiSegment": {
+        "scenarios": 60,
+        "feasible": 46,
+        "reachability": 0.7667,
+        "avgHops": 5.1522,
+        "avgLatencyMs": 1433.7609,
+        "avgPaths": 0.7667,
+        "basis": {
+          "OBSERVED": 46
+        }
+      },
+      "strictExecutable": {
+        "scenarios": 60,
+        "feasible": 24,
+        "reachability": 0.4,
+        "avgHops": 5.1667,
+        "avgLatencyMs": 1521.625,
+        "avgPaths": 0.4,
+        "basis": {
+          "OBSERVED": 24
+        }
+      },
+      "execution": {
+        "scenarios": 60,
+        "delivered": 24,
+        "attempted": 24
+      }
+    },
+    "RANDOM": {
+      "multiSegment": {
+        "scenarios": 60,
+        "feasible": 52,
+        "reachability": 0.8667,
+        "avgHops": 3.2885,
+        "avgLatencyMs": 808.25,
+        "avgPaths": 1.7167,
+        "basis": {
+          "OBSERVED": 46,
+          "PROBED": 5,
+          "MEASURED": 1
+        }
+      },
+      "strictExecutable": {
+        "scenarios": 60,
+        "feasible": 29,
+        "reachability": 0.4833,
+        "avgHops": 3.4138,
+        "avgLatencyMs": 884.4483,
+        "avgPaths": 0.85,
+        "basis": {
+          "PROBED": 5,
+          "OBSERVED": 23,
+          "MEASURED": 1
+        }
+      },
+      "execution": {
+        "scenarios": 60,
+        "delivered": 29,
+        "attempted": 29
+      }
+    }
+  },
+  "limits": [
+    "La planificación es SIMULATION sobre grafos sintéticos; no mide radio, NAT, operadores ni satélites.",
+    "La ejecución usa un adaptador memory en proceso: SOFTWARE_EXECUTION, no una red física.",
+    "Store-and-forward simula una ventana futura convirtiendo enlaces a OBSERVED; no es un contacto real.",
+    "No se afirma que una estrategia sea superior en campo; solo se comparan modelos internos con las mismas entradas.",
+    "No hay validación física ni interoperabilidad certificada."
+  ],
+  "commands": {
+    "reproduce": "node packages/senda/scripts/benchmark-propagation-runtime.mjs --seed 20261204 --scenarios 120"
+  }
+}
