@@ -1,0 +1,35 @@
+{
+  "schema": "senda.uf04-prototype-evidence/v1",
+  "generatedAt": "2026-12-05T12:47:20.264Z",
+  "basis": "LOOPBACK_NETWORK_SOFTWARE_EXECUTION",
+  "environment": {
+    "node": "v20.19.2",
+    "platform": "linux"
+  },
+  "federation": {
+    "ok": true,
+    "remoteSummaryDomain": "domain-B",
+    "domainAReceivedAvailability": 1,
+    "domainBReceivedOpportunities": 1,
+    "errors": [],
+    "signed": false,
+    "note": "Dos dominios independientes por HTTP loopback; sin registro central ni firma."
+  },
+  "opportunistic": {
+    "feasible": true,
+    "contacts": [
+      "a-mule",
+      "mule-b"
+    ],
+    "arrivalMs": 1764750005100,
+    "waitingMs": 4900,
+    "basis": "MEASURED",
+    "note": "Plan temporal determinista con espera store-carry-forward; no es una entrega."
+  },
+  "limitations": [
+    "HTTP loopback, no Internet ni dominios reales.",
+    "Sobres sin firma; el id es hash, no autoría.",
+    "Contactos declarados; no horarios reales de vehículos/satélites.",
+    "No hay replicación ni consenso distribuido."
+  ]
+}
