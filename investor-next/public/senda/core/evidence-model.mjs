@@ -66,7 +66,7 @@ function normalizeScope(scope) {
   if (typeof scope === 'string') return Object.freeze({ operation: scope });
   if (!isObj(scope)) return null;
   const out = {};
-  for (const k of ['fromNodeId', 'toNodeId', 'protocol', 'linkId', 'operation', 'domain']) {
+  for (const k of ['fromNodeId', 'toNodeId', 'protocol', 'linkId', 'operation', 'domain', 'networkScope', 'executionScope']) {
     if (scope[k] !== undefined) {
       if (!isStr(scope[k])) return null;
       out[k] = scope[k];
@@ -182,9 +182,30 @@ export function transferEvidence({ observedAt = Date.now(), producer, result, ..
     ...base({ observedAt, producer }),
     provenance: EVIDENCE_PROVENANCE.VERIFIED_TRANSFER,
     transferVerified: true,
+    // Helper histórico: asume identidad de par al haber transferencia. El runtime de UF-03
+    // usa `verifiedTransferEvidence`, que exige atestación explícita.
     peerIdentityVerified: true,
     linkConnected: true,
     result,
+    ...rest,
+  });
+}
+
+/**
+ * Transferencia verificada con identidad de par EXPLÍCITA. A diferencia del helper histórico
+ * `transferEvidence`, NO declara identidad verificada si el adaptador no ejecutó una
+ * verificación de identidad real. Es el helper que usa el runtime de UF-03.
+ */
+/** @param {any} [args] */
+export function verifiedTransferEvidence({ observedAt = Date.now(), producer, result, peerIdentityVerified = false, remoteIdentity = null, ...rest } = {}) {
+  if (producer?.kind !== 'ADAPTER') throw new Error('verifiedTransferEvidence: solo un productor ADAPTER puede declarar una transferencia verificada');
+  return createEvidence({
+    ...base({ observedAt, producer }),
+    provenance: EVIDENCE_PROVENANCE.VERIFIED_TRANSFER,
+    transferVerified: true,
+    peerIdentityVerified: peerIdentityVerified === true,
+    linkConnected: true,
+    result: remoteIdentity ? { ...(result ?? {}), remoteIdentity } : result,
     ...rest,
   });
 }
@@ -227,12 +248,13 @@ export function evidenceToRouteClass(evidence, now = Date.now()) {
   }
   if (prov === EVIDENCE_PROVENANCE.VERIFIED_TRANSFER) {
     const ok = evidence.result?.ok !== false && evidence.transferVerified === true;
+    const peer = evidence.peerIdentityVerified === true;
     return {
       ...classifyRoute({
         kind: 'LIVE_PROBE',
         observedAt: evidence.observedAt,
-        probeVerified: ok,
-        verification: { peerIdentityVerified: ok, linkConnected: ok },
+        probeVerified: ok && peer,
+        verification: { peerIdentityVerified: peer, linkConnected: ok },
       }, now),
       provenance: prov,
     };

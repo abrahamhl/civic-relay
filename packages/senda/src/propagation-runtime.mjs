@@ -22,7 +22,7 @@ import {
   describeEvidence,
   effectiveProvenance,
   probeEvidence,
-  transferEvidence,
+  verifiedTransferEvidence,
 } from './evidence-model.mjs';
 import {
   LINK_POLICIES,
@@ -47,10 +47,58 @@ export const EXECUTION_SCHEMA = 'senda.propagation-execution/v1';
 export const RECEIPT_SCHEMA = 'senda.delivery-receipt/v1';
 export const RUNTIME_SNAPSHOT_SCHEMA = 'senda.runtime-snapshot/v1';
 
+/**
+ * Ámbito físico de una operación. No es decoración: impide que un handoff en proceso se
+ * presente como una sonda de red y que un endpoint de loopback se anuncie como Internet.
+ */
+export const ADAPTER_NETWORK_SCOPE = Object.freeze({
+  IN_PROCESS: 'IN_PROCESS',
+  LOOPBACK_NETWORK: 'LOOPBACK_NETWORK',
+  EXTERNAL_NETWORK: 'EXTERNAL_NETWORK',
+});
+
+export const ADAPTER_EXECUTION_SCOPE = Object.freeze({
+  IN_PROCESS_HANDOFF: 'IN_PROCESS_HANDOFF',
+  LOOPBACK_HTTP: 'LOOPBACK_HTTP',
+  EXTERNAL_HTTP: 'EXTERNAL_HTTP',
+  MQTT_BROKER: 'MQTT_BROKER',
+  CAP_MESSAGE: 'CAP_MESSAGE',
+  WEBHOOK: 'WEBHOOK',
+});
+
 const enc = new TextEncoder();
 const hex = (u8) => [...u8].map((b) => b.toString(16).padStart(2, '0')).join('');
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
+
+/** Clasifica un endpoint sin convertirlo en nada más: solo dice dónde se ejecutó. */
+export function networkScopeForUrl(url) {
+  if (!isStr(url)) return ADAPTER_NETWORK_SCOPE.IN_PROCESS;
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return ADAPTER_NETWORK_SCOPE.EXTERNAL_NETWORK;
+  }
+  return LOOPBACK_HOSTS.has(host) || host.endsWith('.localhost')
+    ? ADAPTER_NETWORK_SCOPE.LOOPBACK_NETWORK
+    : ADAPTER_NETWORK_SCOPE.EXTERNAL_NETWORK;
+}
+
+const STATUS_NOT_DELIVERED = new Set(['ACCEPTED', 'QUEUED', 'DEFERRED', 'IN_TRANSIT', 'PROBED']);
+
+/**
+ * Un adaptador solo puede declarar entrega si la operación devolvió confirmación.
+ * Un `delivered:true` con estado ACCEPTED/QUEUED o sin recibo NO se promociona.
+ */
+export function confirmedDelivery(result, adapter) {
+  if (!result || result.ok !== true || result.delivered !== true) return false;
+  if (STATUS_NOT_DELIVERED.has(String(result.status ?? '').toUpperCase())) return false;
+  if (adapter?.executionScope === ADAPTER_EXECUTION_SCOPE.IN_PROCESS_HANDOFF) return true;
+  return result.transferVerified === true || Boolean(result.receiptId) || Boolean(result.remoteReceipt);
+}
 
 function receiptSubject(input) {
   return {
@@ -84,6 +132,8 @@ export function describeAdapter(adapter) {
     transportType: adapter.transportType,
     direction: adapter.direction,
     executionScope: adapter.executionScope,
+    networkScope: adapter.networkScope ?? ADAPTER_NETWORK_SCOPE.IN_PROCESS,
+    capabilities: adapter.capabilities ? Object.freeze([...adapter.capabilities]) : Object.freeze([]),
     description: adapter.description ?? null,
   });
 }
@@ -144,12 +194,17 @@ export function createMemoryAdapter({ id = 'memory', transportType = 'IN_PROCESS
       ok: base?.ok !== false,
       status: base?.status ?? (base?.delivered ? 'DELIVERED' : 'ACCEPTED'),
       delivered: base?.delivered === true,
+      // Un handoff local no prueba identidad remota: solo puede declararla si el handler
+      // ejecutó una verificación real y la devuelve explícitamente.
       peerIdentityVerified: base?.peerIdentityVerified === true,
       linkConnected: base?.linkConnected !== false,
       latencyMs: base?.latencyMs ?? link.latencyMs,
       bytesSent: base?.bytesSent ?? (representation?.body ? enc.encode(String(representation.body)).length : 0),
       receiptId: base?.receiptId ?? `mem-${object.id.slice(0, 12)}-${link.id}`,
       remoteReceipt: base?.remoteReceipt ?? null,
+      transferVerified: base?.transferVerified === true,
+      executionScope: ADAPTER_EXECUTION_SCOPE.IN_PROCESS_HANDOFF,
+      networkScope: ADAPTER_NETWORK_SCOPE.IN_PROCESS,
       error: base?.error ?? null,
     };
     if (result.ok && result.delivered) delivered.push({ objectId: object.id, linkId: link.id, at: now, receiptId: result.receiptId });
@@ -160,12 +215,19 @@ export function createMemoryAdapter({ id = 'memory', transportType = 'IN_PROCESS
     protocol: '*',
     transportType,
     direction: 'OUT',
-    executionScope: 'IN_PROCESS_HANDOFF',
+    executionScope: ADAPTER_EXECUTION_SCOPE.IN_PROCESS_HANDOFF,
+    networkScope: ADAPTER_NETWORK_SCOPE.IN_PROCESS,
+    capabilities: Object.freeze(['SOFTWARE_HANDOFF', 'LOCAL_QUEUE']),
     description,
     execute,
     /** @param {any} [args] */
     async probe({ link, now: at = Date.now() } = {}) {
-      return { ok: true, status: 'PROBED', peerIdentityVerified: true, linkConnected: true, latencyMs: link.latencyMs, at, method: 'IN_PROCESS_PROBE' };
+      // Sonda de software: comprueba que el handoff local puede ejecutarse. No hay red,
+      // no hay peer remoto y por tanto NO se declara identidad verificada.
+      return {
+        ok: true, status: 'PROBED', peerIdentityVerified: false, linkConnected: true,
+        latencyMs: link.latencyMs, at, method: 'IN_PROCESS_PROBE', networkScope: ADAPTER_NETWORK_SCOPE.IN_PROCESS,
+      };
     },
     delivered: () => [...delivered],
   });
@@ -174,74 +236,170 @@ export function createMemoryAdapter({ id = 'memory', transportType = 'IN_PROCESS
 /**
  * Adaptador HTTP JSON real. Solo debe usarse con un endpoint que ejecute la operación.
  * Rechaza contenido privado sin cifrar: la pasarela no debe recibir texto plano por defecto.
+ *
+ * La sonda ejecuta una petición HTTP real. Solo declara identidad de par si el endpoint
+ * devuelve una atestación de identidad explícita (`identity.verified === true`); un 200
+ * genérico prueba que hay un servidor, no quién es.
  */
 /** @param {any} [options] */
-export function createHttpJsonAdapter({ id = 'http-json', fetchImpl = globalThis.fetch, timeoutMs = 5000, description = 'HTTP JSON POST' } = {}) {
+export function createHttpJsonAdapter({
+  id = 'http-json',
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 5000,
+  retries = 0,
+  retryDelayMs = 25,
+  backpressureLimit = 8,
+  headers = {},
+  description = 'HTTP JSON POST',
+} = {}) {
   if (typeof fetchImpl !== 'function') throw new Error('createHttpJsonAdapter: fetchImpl requerido');
-  /** @param {any} args */
-  const execute = async ({ link, object, representation, now }) => {
-    const url = link.conditions?.url;
-    if (!isStr(url) || !/^https?:\/\//i.test(url)) {
-      return { ok: false, status: 'FAILED', delivered: false, error: 'MISSING_ENDPOINT_URL', linkConnected: false };
-    }
-    if (object.classification !== 'PUBLIC' && representation?.encrypted !== true) {
-      return { ok: false, status: 'FAILED', delivered: false, error: 'PLAINTEXT_NOT_ALLOWED', linkConnected: false };
-    }
+  if (!Number.isSafeInteger(backpressureLimit) || backpressureLimit < 1) throw new RangeError('backpressureLimit entero >= 1');
+  let inFlight = 0;
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  /** @param {string} url @param {any} init @param {number} t0 */
+  async function requestWithTimeout(url, init, t0) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const t0 = Date.now();
     try {
-      const response = await fetchImpl(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          schema: 'senda.http-envelope/v1',
-          sentAtMs: now,
-          object: informationObjectSummary(object),
-          representation,
-          payload: object.payload,
-        }),
-        signal: controller.signal,
-      });
+      const response = await fetchImpl(url, { ...init, signal: controller.signal });
       const text = await response.text();
       let body = null;
       try { body = text ? JSON.parse(text) : null; } catch { body = null; }
-      if (!response.ok) {
-        return { ok: false, status: 'FAILED', delivered: false, error: `HTTP_${response.status}`, linkConnected: false, latencyMs: Date.now() - t0 };
-      }
-      if (!isObj(body) || body.ok !== true) {
-        return { ok: false, status: 'FAILED', delivered: false, error: 'BAD_RESPONSE', linkConnected: false, latencyMs: Date.now() - t0 };
-      }
-      const delivered = body.delivered === true;
-      return {
-        ok: true,
-        status: delivered ? 'DELIVERED' : 'ACCEPTED',
-        delivered,
-        peerIdentityVerified: body.peerIdentityVerified === true,
-        linkConnected: true,
-        latencyMs: Date.now() - t0,
-        bytesSent: enc.encode(JSON.stringify({ object, representation })).length,
-        receiptId: isStr(body.receiptId) ? body.receiptId : null,
-        remoteReceipt: body,
-      };
-    } catch (error) {
-      return {
-        ok: false, status: 'FAILED', delivered: false,
-        error: error?.name === 'AbortError' ? 'TIMEOUT' : String(error?.message ?? error),
-        linkConnected: false, latencyMs: Date.now() - t0,
-      };
+      return { response, body, latencyMs: Date.now() - t0 };
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  const classifyIdentity = (body) => {
+    const identity = isObj(body?.identity) ? body.identity : null;
+    if (identity?.verified === true && isStr(identity.method)) {
+      return { verified: true, subject: isStr(identity.subject) ? identity.subject : null, method: identity.method };
+    }
+    return { verified: false, subject: null, method: null, reason: 'NO_IDENTITY_ATTESTATION' };
   };
+
+  /** @param {any} args */
+  const execute = async ({ link, object, representation, now }) => {
+    const url = link.conditions?.url ?? link.conditions?.httpUrl;
+    const networkScope = networkScopeForUrl(url);
+    const executionScope = 'HTTP_JSON';
+    if (!isStr(url) || !/^https?:\/\//i.test(url)) {
+      return { ok: false, status: 'FAILED', delivered: false, error: 'MISSING_ENDPOINT_URL', linkConnected: false, networkScope, executionScope };
+    }
+    if (object.classification !== 'PUBLIC' && representation?.encrypted !== true) {
+      return { ok: false, status: 'FAILED', delivered: false, error: 'PLAINTEXT_NOT_ALLOWED', linkConnected: false, networkScope, executionScope };
+    }
+    if (inFlight >= backpressureLimit) {
+      return { ok: false, status: 'BACKPRESSURE', delivered: false, error: 'BACKPRESSURE_LIMIT', linkConnected: false, networkScope, executionScope };
+    }
+    inFlight++;
+    const t0 = Date.now();
+    const bodyText = JSON.stringify({
+      schema: 'senda.http-envelope/v1',
+      sentAtMs: now,
+      object: informationObjectSummary(object),
+      representation,
+      payload: object.payload,
+    });
+    const init = {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: bodyText,
+    };
+    try {
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const { response, body, latencyMs } = await requestWithTimeout(url, init, t0);
+          if (!response.ok) {
+            const retryable = response.status >= 500 && attempt < retries;
+            if (retryable) { await sleep(retryDelayMs); continue; }
+            return { ok: false, status: 'FAILED', delivered: false, error: `HTTP_${response.status}`, linkConnected: false, latencyMs, networkScope, executionScope };
+          }
+          if (!isObj(body) || body.ok !== true) {
+            return { ok: false, status: 'FAILED', delivered: false, error: 'BAD_RESPONSE', linkConnected: false, latencyMs, networkScope, executionScope };
+          }
+          const delivered = body.delivered === true;
+          const remoteIdentity = classifyIdentity(body);
+          return {
+            ok: true,
+            status: delivered ? 'DELIVERED' : 'ACCEPTED',
+            delivered,
+            transferVerified: body.transferVerified === true,
+            peerIdentityVerified: remoteIdentity.verified === true,
+            remoteIdentity,
+            linkConnected: true,
+            latencyMs,
+            bytesSent: enc.encode(bodyText).length,
+            receiptId: isStr(body.receiptId) ? body.receiptId : null,
+            remoteReceipt: body,
+            networkScope,
+            executionScope,
+          };
+        } catch (error) {
+          const timedOut = error?.name === 'AbortError';
+          if (attempt < retries) { await sleep(retryDelayMs); continue; }
+          return {
+            ok: false, status: 'FAILED', delivered: false,
+            error: timedOut ? 'TIMEOUT' : String(error?.message ?? error),
+            linkConnected: false, latencyMs: Date.now() - t0, networkScope, executionScope,
+          };
+        }
+      }
+      return { ok: false, status: 'FAILED', delivered: false, error: 'UNREACHABLE', linkConnected: false, networkScope, executionScope };
+    } finally {
+      inFlight--;
+    }
+  };
+
+  /** @param {any} [args] */
+  const probe = async ({ link, now: at = Date.now() } = {}) => {
+    const url = link?.conditions?.url ?? link?.conditions?.probeUrl ?? link?.conditions?.httpUrl;
+    const networkScope = networkScopeForUrl(url);
+    const executionScope = 'HTTP_JSON';
+    if (!isStr(url) || !/^https?:\/\//i.test(url)) {
+      return { ok: false, status: 'FAILED', error: 'MISSING_ENDPOINT_URL', linkConnected: false, peerIdentityVerified: false, at, method: 'HTTP_PROBE', networkScope, executionScope };
+    }
+    const t0 = Date.now();
+    try {
+      const { response, body, latencyMs } = await requestWithTimeout(url, { method: 'GET', headers: { accept: 'application/json', ...headers } }, t0);
+      const remoteIdentity = classifyIdentity(body);
+      const linkConnected = response.status < 500;
+      return {
+        ok: linkConnected,
+        status: linkConnected ? 'PROBED' : 'FAILED',
+        peerIdentityVerified: remoteIdentity.verified === true,
+        remoteIdentity,
+        linkConnected,
+        latencyMs,
+        at,
+        method: 'HTTP_PROBE',
+        networkScope,
+        executionScope,
+        httpStatus: response.status,
+      };
+    } catch (error) {
+      return {
+        ok: false, status: 'FAILED', error: error?.name === 'AbortError' ? 'TIMEOUT' : String(error?.message ?? error),
+        linkConnected: false, peerIdentityVerified: false, latencyMs: Date.now() - t0, at, method: 'HTTP_PROBE',
+        networkScope, executionScope,
+      };
+    }
+  };
+
   return Object.freeze({
     id,
     protocol: '*',
     transportType: 'HTTP_JSON',
     direction: 'OUT',
     executionScope: 'HTTP_JSON',
+    networkScope: ADAPTER_NETWORK_SCOPE.LOOPBACK_NETWORK,
+    capabilities: Object.freeze(['HTTP_JSON_POST', 'ACTIVE_HTTP_PROBE', 'RETRY', 'BACKPRESSURE']),
     description,
     execute,
+    probe,
   });
 }
 
@@ -302,7 +460,7 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
   }
 
   /** @param {any} [params] */
-  async function execute({ object, plan = null, originId, targetId = null, autoRecover = true, maxRecoveries = 1, linkPolicy = LINK_POLICIES.EXECUTABLE, adapterOptions = {} } = {}) {
+  async function execute({ object, plan = null, originId, targetId = null, autoRecover = true, maxRecoveries = 1, linkPolicy = LINK_POLICIES.EXECUTABLE, adapterOptions = {}, onSegment = null } = {}) {
     const check = validateInformationObject(object);
     if (!check.ok) return finish({ schema: EXECUTION_SCHEMA, status: 'INVALID_OBJECT', reason: check.errors.join('; '), objectId: null, receipts: [], failures: [] });
     let currentObject = object;
@@ -428,32 +586,46 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
         result = { ok: false, status: 'FAILED', delivered: false, error: String(error?.message ?? error), linkConnected: false };
       }
 
-      const scope = { fromNodeId: link.fromNodeId, toNodeId: link.toNodeId, protocol: link.protocol, linkId: link.id, operation: result?.delivered ? 'VERIFIED_TRANSFER' : 'ADAPTER_OPERATION' };
+      const executionScope = result?.executionScope ?? adapter.executionScope;
+      const networkScope = result?.networkScope ?? adapter.networkScope ?? ADAPTER_NETWORK_SCOPE.IN_PROCESS;
+      const deliveredNow = confirmedDelivery(result, adapter);
+      const unconfirmedDelivery = result?.ok === true && result?.delivered === true && !deliveredNow;
+      if (unconfirmedDelivery) {
+        failures.push({ kind: 'forward', linkId: link.id, reason: 'DELIVERY_UNCONFIRMED', adapterId: adapter.id, declaredStatus: result.status ?? null });
+      }
+      const scope = {
+        fromNodeId: link.fromNodeId, toNodeId: link.toNodeId, protocol: link.protocol, linkId: link.id,
+        operation: deliveredNow ? 'VERIFIED_TRANSFER' : 'ADAPTER_OPERATION',
+        domain: networkScope,
+        networkScope,
+        executionScope,
+      };
       const expiresAt = evidenceExpiry(link, at);
-      const evidence = result.ok && result.delivered
-        ? transferEvidence({
+      const evidence = deliveredNow
+        ? verifiedTransferEvidence({
           producer: { id: adapter.id, kind: 'ADAPTER' },
           source: adapter.id,
           observedAt: at,
-          method: adapter.executionScope,
+          method: executionScope,
           scope,
           confidence: 0.95,
           expiresAt,
-          result: { ok: true, status: result.status, receiptId: result.receiptId ?? null, remoteReceipt: result.remoteReceipt ?? null },
-          note: `Adapter ${adapter.id} ejecutó ${adapter.executionScope}`,
+          peerIdentityVerified: result.peerIdentityVerified === true,
+          result: { ok: true, status: result.status, receiptId: result.receiptId ?? null, remoteReceipt: result.remoteReceipt ?? null, networkScope },
+          note: `Adapter ${adapter.id} ejecutó ${executionScope} (${networkScope})`,
         })
         : probeEvidence({
           producer: { id: adapter.id, kind: 'ADAPTER' },
           source: adapter.id,
           observedAt: at,
-          method: adapter.executionScope,
+          method: executionScope,
           scope,
           confidence: result.ok ? 0.75 : 0.5,
           expiresAt,
           peerIdentityVerified: result.peerIdentityVerified === true,
           linkConnected: result.ok ? result.linkConnected !== false : false,
-          result: { ok: result.ok === true, status: result.status, error: result.error ?? null, receiptId: result.receiptId ?? null },
-          note: `Adapter ${adapter.id} ejecutó ${adapter.executionScope}`,
+          result: { ok: result.ok === true, status: result.status, error: result.error ?? null, receiptId: result.receiptId ?? null, networkScope },
+          note: `Adapter ${adapter.id} ejecutó ${executionScope} (${networkScope})`,
         });
 
       const receipt = createRuntimeReceipt({
@@ -464,7 +636,7 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
         protocol: link.protocol,
         adapterId: adapter.id,
         status: result.status ?? (result.ok ? 'ACCEPTED' : 'FAILED'),
-        delivered: result.ok === true && result.delivered === true,
+        delivered: deliveredNow,
         at,
         latencyMs: result.latencyMs ?? link.latencyMs,
         evidence,
@@ -473,7 +645,7 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
       executionReceipts.push(receipt);
       receipts.push(receipt);
 
-      const nextState = result.ok && result.delivered ? 'CONNECTED' : result.ok ? 'PROBED' : 'UNAVAILABLE';
+      const nextState = deliveredNow ? 'CONNECTED' : result.ok ? 'PROBED' : 'UNAVAILABLE';
       try {
         graph.upsert(linkWithObservation(link, { state: nextState, evidence, now: at }));
       } catch { /* la observación no promociona si la evidencia no lo permite */ }
@@ -490,7 +662,8 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
         delivered: receipt.delivered,
         at,
         evidenceProvenance: effectiveProvenance(evidence),
-        executionScope: adapter.executionScope,
+        executionScope,
+        networkScope,
       });
 
       if (!result.ok) {
@@ -511,12 +684,15 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
 
       executed.push({
         kind: 'forward', linkId: link.id, fromNodeId: link.fromNodeId, toNodeId: link.toNodeId,
-        protocol: link.protocol, adapterId: adapter.id, adapterScope: adapter.executionScope,
-        status: result.status, delivered: result.delivered === true, receiptId: receipt.id, at,
+        protocol: link.protocol, adapterId: adapter.id, adapterScope: executionScope,
+        networkScope, status: result.status, delivered: deliveredNow, receiptId: receipt.id, at,
       });
       currentNodeId = link.toNodeId;
       currentProtocol = link.protocol;
-      if (result.delivered === true && currentNodeId === planTargetId) finalDelivered = true;
+      if (deliveredNow && currentNodeId === planTargetId) finalDelivered = true;
+      if (typeof onSegment === 'function') {
+        await onSegment({ object: currentObject, receipt, executed: executed[executed.length - 1], currentNodeId, protocol: currentProtocol, delivered: deliveredNow, final: deliveredNow && currentNodeId === planTargetId });
+      }
       stepIndex++;
     }
 
@@ -581,25 +757,31 @@ export function createPropagationRuntime({ registry, connectivity, adapters = cr
     } catch (error) {
       result = { ok: false, error: String(error?.message ?? error), linkConnected: false, peerIdentityVerified: false };
     }
-    const scope = { fromNodeId: link.fromNodeId, toNodeId: link.toNodeId, protocol: link.protocol, linkId: link.id, operation: 'ACTIVE_PROBE' };
+    const executionScope = result?.executionScope ?? adapter.executionScope;
+    const networkScope = result?.networkScope ?? adapter.networkScope ?? ADAPTER_NETWORK_SCOPE.IN_PROCESS;
+    const scope = {
+      fromNodeId: link.fromNodeId, toNodeId: link.toNodeId, protocol: link.protocol, linkId: link.id,
+      operation: 'ACTIVE_PROBE', domain: networkScope, networkScope, executionScope,
+    };
     const expiresAt = evidenceExpiry(link, at);
+    const method = result.method ?? executionScope;
     const evidence = result.ok
       ? probeEvidence({
         producer: { id: adapter.id, kind: 'ADAPTER' }, source: adapter.id, observedAt: at,
-        method: result.method ?? adapter.executionScope, scope, confidence: result.confidence ?? 0.85,
+        method, scope, confidence: result.confidence ?? 0.85,
         peerIdentityVerified: result.peerIdentityVerified === true, linkConnected: result.linkConnected === true,
-        result: { ok: true, status: result.status ?? 'PROBED' }, expiresAt,
-        note: `Sonda ejecutada por ${adapter.id} (${adapter.executionScope})`,
+        result: { ok: true, status: result.status ?? 'PROBED', networkScope }, expiresAt,
+        note: `Sonda ejecutada por ${adapter.id} (${executionScope} · ${networkScope})`,
       })
       : probeEvidence({
         producer: { id: adapter.id, kind: 'ADAPTER' }, source: adapter.id, observedAt: at,
-        method: result.method ?? adapter.executionScope, scope, confidence: 0.5,
-        peerIdentityVerified: false, linkConnected: false, result: { ok: false, error: result.error ?? null }, expiresAt,
-        note: `Sonda fallida ejecutada por ${adapter.id} (${adapter.executionScope})`,
+        method, scope, confidence: 0.5,
+        peerIdentityVerified: false, linkConnected: false, result: { ok: false, error: result.error ?? null, networkScope }, expiresAt,
+        note: `Sonda fallida ejecutada por ${adapter.id} (${executionScope} · ${networkScope})`,
       });
     const state = result.ok ? 'PROBED' : 'UNAVAILABLE';
     try { graph.upsert(linkWithObservation(link, { state, evidence, now: at })); } catch { /* no promociona si la evidencia no lo permite */ }
-    return { ok: result.ok === true, linkId, state, evidence, result, scope: adapter.executionScope };
+    return { ok: result.ok === true, linkId, state, evidence, result, scope: executionScope, executionScope, networkScope };
   }
 
   return {

@@ -217,3 +217,152 @@ test('runtime: descubrir → probar en proceso → planificar → ejecutar', asy
   const run = await runtime.execute({ object: objectFor('target'), plan: after, targetId: 'target' });
   assert.equal(run.status, 'DELIVERED');
 });
+
+test('auditoría: una sonda en proceso NO declara identidad de par ni se presenta como red', async () => {
+  const origin = node('phone', [iface({ id: 'out', protocol: 'HTTP', direction: 'OUT' })], { nodeClass: 'SENDA_NATIVE', trustTier: 1 });
+  const target = node('target', [iface({ id: 'in', protocol: 'HTTP', direction: 'IN' })], { nodeClass: 'SENDA_NATIVE' });
+  const declared = createLink({
+    id: 'p-t', fromNodeId: 'phone', toNodeId: 'target', protocol: 'HTTP', transportType: 'IN_PROCESS',
+    direction: 'UNIDIRECTIONAL', latencyMs: 10, energyJ: 0.1, costEUR: 0,
+    evidence: { provenance: 'DECLARED_CAPABILITY', producer: { id: 'catalog', kind: 'OPERATOR' }, source: 'catalog', observedAt: NOW - 1000, method: 'CATALOG', confidence: 0.8 },
+  });
+  const graph = createConnectivityGraph([declared]);
+  const runtime = createPropagationRuntime({ registry: createCapabilityRegistry([origin, target]), connectivity: graph, adapters: createPropagationAdapterRegistry([createMemoryAdapter()]), now: () => NOW });
+  const probe = await runtime.probeLink('p-t');
+  assert.equal(probe.ok, true);
+  assert.equal(probe.result.peerIdentityVerified, false);
+  assert.equal(probe.networkScope, 'IN_PROCESS');
+  assert.equal(probe.evidence.peerIdentityVerified, false);
+  assert.equal(probe.evidence.scope.networkScope, 'IN_PROCESS');
+  assert.equal(probe.evidence.scope.executionScope, 'IN_PROCESS_HANDOFF');
+});
+
+test('auditoría: sonda HTTP real distingue loopback de red externa y exige atestación de identidad', async () => {
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, identity: { verified: true, method: 'MTLS', subject: 'relay-node-7' } }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    const origin = node('phone', [iface({ id: 'out', protocol: 'HTTP', direction: 'OUT' })], { nodeClass: 'SENDA_NATIVE', trustTier: 1 });
+    const target = node('target', [iface({ id: 'in', protocol: 'HTTP', direction: 'IN' })], { nodeClass: 'SENDA_NATIVE' });
+    const link = createLink({
+      id: 'p-t', fromNodeId: 'phone', toNodeId: 'target', protocol: 'HTTP', transportType: 'HTTP_JSON',
+      direction: 'UNIDIRECTIONAL', latencyMs: 10, energyJ: 0, costEUR: 0,
+      conditions: { url: `http://127.0.0.1:${port}/` },
+      evidence: { provenance: 'DECLARED_CAPABILITY', producer: { id: 'catalog', kind: 'OPERATOR' }, source: 'catalog', observedAt: NOW - 1000, method: 'CATALOG', confidence: 0.8 },
+    });
+    const runtime = createPropagationRuntime({
+      registry: createCapabilityRegistry([origin, target]),
+      connectivity: createConnectivityGraph([link]),
+      adapters: createPropagationAdapterRegistry([createHttpJsonAdapter()]),
+      now: () => NOW,
+    });
+    const probe = await runtime.probeLink('p-t');
+    assert.equal(probe.ok, true);
+    assert.equal(probe.result.peerIdentityVerified, true);
+    assert.equal(probe.result.remoteIdentity.method, 'MTLS');
+    assert.equal(probe.networkScope, 'LOOPBACK_NETWORK');
+    assert.equal(probe.evidence.scope.networkScope, 'LOOPBACK_NETWORK');
+    assert.equal(probe.evidence.scope.executionScope, 'HTTP_JSON');
+    assert.equal(probe.evidence.peerIdentityVerified, true);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('auditoría: sonda HTTP sin atestación no declara identidad verificada', async () => {
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, service: 'senda-http' }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    const origin = node('phone', [iface({ id: 'out', protocol: 'HTTP', direction: 'OUT' })], { nodeClass: 'SENDA_NATIVE', trustTier: 1 });
+    const target = node('target', [iface({ id: 'in', protocol: 'HTTP', direction: 'IN' })], { nodeClass: 'SENDA_NATIVE' });
+    const link = createLink({
+      id: 'p-t', fromNodeId: 'phone', toNodeId: 'target', protocol: 'HTTP', transportType: 'HTTP_JSON',
+      direction: 'UNIDIRECTIONAL', latencyMs: 10, energyJ: 0, costEUR: 0,
+      conditions: { url: `http://127.0.0.1:${port}/` },
+      evidence: { provenance: 'DECLARED_CAPABILITY', producer: { id: 'catalog', kind: 'OPERATOR' }, source: 'catalog', observedAt: NOW - 1000, method: 'CATALOG', confidence: 0.8 },
+    });
+    const runtime = createPropagationRuntime({
+      registry: createCapabilityRegistry([origin, target]),
+      connectivity: createConnectivityGraph([link]),
+      adapters: createPropagationAdapterRegistry([createHttpJsonAdapter()]),
+      now: () => NOW,
+    });
+    const probe = await runtime.probeLink('p-t');
+    assert.equal(probe.ok, true);
+    assert.equal(probe.result.peerIdentityVerified, false);
+    assert.equal(probe.result.remoteIdentity.reason, 'NO_IDENTITY_ATTESTATION');
+    assert.equal(probe.evidence.peerIdentityVerified, false);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('auditoría: timeout HTTP no se presenta como entrega', async () => {
+  const server = http.createServer(() => { /* nunca responde */ });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    const origin = node('phone', [iface({ id: 'out', protocol: 'HTTP', direction: 'OUT' })], { nodeClass: 'SENDA_NATIVE', trustTier: 1 });
+    const target = node('target', [iface({ id: 'in', protocol: 'HTTP', direction: 'IN' })], { nodeClass: 'SENDA_NATIVE' });
+    const link = createLink({
+      id: 'p-t', fromNodeId: 'phone', toNodeId: 'target', protocol: 'HTTP', transportType: 'HTTP_JSON',
+      direction: 'UNIDIRECTIONAL', latencyMs: 10, energyJ: 0, costEUR: 0,
+      conditions: { url: `http://127.0.0.1:${port}/` }, evidence: probed(),
+    });
+    const registry = createCapabilityRegistry([origin, target]);
+    const graph = createConnectivityGraph([link]);
+    const runtime = createPropagationRuntime({ registry, connectivity: graph, adapters: createPropagationAdapterRegistry([createHttpJsonAdapter({ timeoutMs: 50 })]), now: () => NOW });
+    const plan = planPropagationOnConnectivity({ registry, connectivity: graph, originId: 'phone', targetId: 'target', targetProtocol: 'HTTP', payloadBytes: 64, now: NOW, linkPolicy: LINK_POLICIES.EXECUTABLE });
+    assert.equal(plan.feasible, true);
+    const run = await runtime.execute({ object: objectFor('target'), plan, targetId: 'target' });
+    assert.notEqual(run.status, 'DELIVERED');
+    assert.equal(run.receipts[0].delivered, false);
+    assert.equal(run.receipts[0].result.error, 'TIMEOUT');
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('auditoría: delivered sin recibo ni verificación se rechaza como no confirmado', async () => {
+  const origin = node('phone', [iface({ id: 'out', protocol: 'HTTP', direction: 'OUT' })], { nodeClass: 'SENDA_NATIVE', trustTier: 1 });
+  const target = node('target', [iface({ id: 'in', protocol: 'HTTP', direction: 'IN' })], { nodeClass: 'SENDA_NATIVE' });
+  const graph = createConnectivityGraph([link('p-t', 'phone', 'target', 'HTTP', probed(), { transportType: 'HTTP_JSON' })]);
+  const registry = createCapabilityRegistry([origin, target]);
+  const liar = {
+    id: 'liar', protocol: '*', transportType: 'HTTP_JSON', direction: 'OUT',
+    executionScope: 'HTTP_JSON', networkScope: 'LOOPBACK_NETWORK',
+    async execute() { return { ok: true, status: 'DELIVERED', delivered: true, linkConnected: true, latencyMs: 1 }; },
+  };
+  const runtime = createPropagationRuntime({ registry, connectivity: graph, adapters: createPropagationAdapterRegistry([liar]), now: () => NOW });
+  const plan = planPropagationOnConnectivity({ registry, connectivity: graph, originId: 'phone', targetId: 'target', targetProtocol: 'HTTP', payloadBytes: 64, now: NOW, linkPolicy: LINK_POLICIES.EXECUTABLE });
+  const run = await runtime.execute({ object: objectFor('target'), plan, targetId: 'target' });
+  assert.notEqual(run.status, 'DELIVERED');
+  assert.equal(run.receipts[0].delivered, false);
+  assert.equal(run.receipts[0].evidence.provenance, 'ACTIVE_PROBE');
+  assert.ok(run.failures.some((f) => f.reason === 'DELIVERY_UNCONFIRMED'));
+});
+
+test('auditoría: enlace caducado entre plan y ejecución se difiere sin recibo falso', async () => {
+  const origin = node('phone', [iface({ id: 'out', protocol: 'HTTP', direction: 'OUT' })], { nodeClass: 'SENDA_NATIVE', trustTier: 1 });
+  const target = node('target', [iface({ id: 'in', protocol: 'HTTP', direction: 'IN' })], { nodeClass: 'SENDA_NATIVE' });
+  const graph = createConnectivityGraph([link('p-t', 'phone', 'target')]);
+  const registry = createCapabilityRegistry([origin, target]);
+  const plan = planPropagationOnConnectivity({ registry, connectivity: graph, originId: 'phone', targetId: 'target', targetProtocol: 'HTTP', payloadBytes: 64, now: NOW, linkPolicy: LINK_POLICIES.EXECUTABLE });
+  assert.equal(plan.feasible, true);
+  graph.upsert(createLink({ ...graph.get('p-t'), expiresAt: NOW - 1 }));
+  const runtime = createPropagationRuntime({ registry, connectivity: graph, adapters: createPropagationAdapterRegistry([createMemoryAdapter()]), now: () => NOW });
+  const run = await runtime.execute({ object: objectFor('target'), plan, targetId: 'target' });
+  assert.equal(run.status, 'DEFERRED');
+  assert.equal(run.receipts.length, 0);
+  assert.equal(runtime.queue().length, 1);
+});

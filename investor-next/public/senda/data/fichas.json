@@ -4123,10 +4123,13 @@
      ],
      "testFiles": [
       "senda/connectivity-graph.test.mjs",
+      "senda/propagation-durable-queue.test.mjs",
+      "senda/propagation-integration.test.mjs",
+      "senda/propagation-intelligence.test.mjs",
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 20
+     "tests": 46
     },
     {
      "module": "evidence-model",
@@ -4139,10 +4142,14 @@
      "testFiles": [
       "senda/connectivity-graph.test.mjs",
       "senda/evidence-model.test.mjs",
+      "senda/propagation-discovery.test.mjs",
+      "senda/propagation-durable-queue.test.mjs",
+      "senda/propagation-integration.test.mjs",
+      "senda/propagation-intelligence.test.mjs",
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 24
+     "tests": 55
     },
     {
      "module": "gateway-fabric",
@@ -4156,10 +4163,12 @@
      ],
      "testFiles": [
       "senda/gateway-fabric.test.mjs",
+      "senda/propagation-durable-queue.test.mjs",
+      "senda/propagation-integration.test.mjs",
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 21
+     "tests": 42
     },
     {
      "module": "information-object",
@@ -4169,9 +4178,25 @@
      "bases": [],
      "testFiles": [
       "senda/information-object.test.mjs",
+      "senda/propagation-adapters.test.mjs",
+      "senda/propagation-durable-queue.test.mjs",
+      "senda/propagation-integration.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 12
+     "tests": 42
+    },
+    {
+     "module": "propagation-intelligence",
+     "inCore": true,
+     "what": "Inteligencia de propagación multiobjetivo y temporal (UF-03).",
+     "science": "No introduce pesos mágicos ni ML. Compara rutas con un orden lexicográfico DECLARADO sobre objetivos medibles/declarados: base epistémica, probabilidad, pérdida semántica, margen de plazo, latencia, coste, energía, saltos y diversidad de dominios de fallo. Expone el frente de Pareto para que el operador vea los compromisos reales.\n Integra `adaptive-router.mjs`: convierte los enlaces de las rutas candidatas en portadores con dominio de fallo y evidencia, y delega la asignación de fragmentos en el motor existente.\n Límites honestos:\n - Los objetivos provienen de la evidencia y las capacidades declaradas; no se miden radios.\n - El orden es una POLÍTICA, no una verdad física. Cambiarla cambia la decisión y así se declara.\n - No se usa aprendizaje automático; primero se compara un algoritmo determinista y auditable.",
+     "bases": [
+      "DETERMINISTIC_MULTI_OBJECTIVE"
+     ],
+     "testFiles": [
+      "senda/propagation-intelligence.test.mjs"
+     ],
+     "tests": 5
     },
     {
      "module": "propagation-planner",
@@ -4187,7 +4212,7 @@
       "senda/propagation-planner-connectivity.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 14
+     "tests": 20
     },
     {
      "module": "propagation-runtime",
@@ -4196,9 +4221,12 @@
      "science": "Ejecuta un plan de `propagation-planner.mjs` segmento a segmento con adaptadores reales. No convierte un plan en una entrega: solo un adaptador que ejecutó una operación puede emitir ACTIVE_PROBE o VERIFIED_TRANSFER. Un resultado ACCEPTED/QUEUED no es DELIVERED.\n Componentes:\n - registro de adaptadores;\n - adaptador en proceso (handoff real dentro del mismo runtime);\n - adaptador HTTP JSON (transferencia real por HTTP cuando se inyecta fetch y un endpoint);\n - ejecutor de segmentos con recuperación y cola de diferidos;\n - recibos con hash (sin fingir firma);\n - snapshot de observabilidad para el operador.",
      "bases": [],
      "testFiles": [
+      "senda/propagation-adapters.test.mjs",
+      "senda/propagation-durable-queue.test.mjs",
+      "senda/propagation-integration.test.mjs",
       "senda/propagation-runtime.test.mjs"
      ],
-     "tests": 7
+     "tests": 37
     }
    ]
   },

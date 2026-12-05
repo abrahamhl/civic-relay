@@ -166,3 +166,11 @@ export * as cborDeterministic from './cbor-det.mjs';
 export * as coseSign1 from './cose-sign1.mjs';
 export * as sendaBundle from './senda-bundle.mjs';
 export { blake2b } from './blake2b.mjs';
+
+// UF-03: adaptadores reales, CAP, cola durable, descubrimiento federado, inteligencia e integración.
+export * from './cap-message.mjs';
+export * from './propagation-adapters.mjs';
+export * from './propagation-durable-queue.mjs';
+export * from './propagation-discovery.mjs';
+export * from './propagation-intelligence.mjs';
+export * from './propagation-integration.mjs';
